@@ -616,11 +616,9 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                                         : Colors.grey.shade600,
                                   ),
                                   const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      p.name,
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
+                                  Text(
+                                    p.name,
+                                    style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
@@ -1448,6 +1446,8 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                               ),
                               title: Text(
                                 pos.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -1455,7 +1455,7 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                               ),
                               subtitle: Padding(
                                 padding: const EdgeInsets.only(top: 2),
-                                child: Row(
+                                child: Wrap(
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(

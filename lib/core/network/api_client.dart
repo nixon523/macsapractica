@@ -327,6 +327,8 @@ class ApiClient {
 
   /// Notifica al backend la terminación de la sesión para liberar la sesión activa en BD.
   Future<void> logout() async {
+    final token = _sessionManager.token;
+    if (token == null || token.isEmpty) return;
     try {
       await post('/autenticacion/logout');
     } catch (_) {

@@ -364,6 +364,12 @@ class _UserListViewState extends State<UserListView> {
                       )
                     : null;
 
+                final refreshBtn = IconButton(
+                  icon: const Icon(Icons.refresh, size: 20),
+                  tooltip: 'Actualizar usuarios y empleados',
+                  onPressed: () => vm.loadAll(),
+                );
+
                 if (isCompact) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,6 +384,8 @@ class _UserListViewState extends State<UserListView> {
                       Row(
                         children: [
                           Expanded(child: buildRoleDropdown()),
+                          const SizedBox(width: 4),
+                          refreshBtn,
                           if (createBtn != null) ...[
                             const SizedBox(width: 8),
                             createBtn,
@@ -401,7 +409,9 @@ class _UserListViewState extends State<UserListView> {
                         children: [
                           Expanded(child: searchField),
                           const SizedBox(width: 8),
-                          buildRoleDropdown(width: 230),
+                          buildRoleDropdown(width: 200),
+                          const SizedBox(width: 4),
+                          refreshBtn,
                           if (createBtn != null) ...[
                             const SizedBox(width: 8),
                             createBtn,
@@ -418,7 +428,9 @@ class _UserListViewState extends State<UserListView> {
                     const SizedBox(width: 10),
                     Expanded(child: searchField),
                     const SizedBox(width: 8),
-                    buildRoleDropdown(width: 240),
+                    buildRoleDropdown(width: 220),
+                    const SizedBox(width: 4),
+                    refreshBtn,
                     if (createBtn != null) ...[
                       const SizedBox(width: 8),
                       createBtn,
@@ -990,6 +1002,10 @@ class _UserFormDialogState extends State<_UserFormDialog> {
   }
 
   Future<void> _openEmployeePicker(UserListViewModel vm) async {
+    if (vm.employees.isEmpty) {
+      await vm.loadAll();
+    }
+    if (!mounted) return;
     final picked = await showDialog<Employee>(
       context: context,
       builder: (ctx) => _UserEmployeeSearchDialog(
@@ -1116,6 +1132,15 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                 ),
                               ),
                             ),
+                            IconButton(
+                              icon: const Icon(Icons.refresh, size: 16, color: Color(0xFF0055A5)),
+                              tooltip: 'Recargar catálogo de empleados',
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              onPressed: () => vm.loadAll(),
+                            ),
+                            const SizedBox(width: 6),
                             if (_selectedEmployee != null)
                               InkWell(
                                 onTap: () =>
@@ -1136,9 +1161,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                         ),
                         const SizedBox(height: 8),
                         InkWell(
-                          onTap: vm.employees.isEmpty
-                              ? null
-                              : () => _openEmployeePicker(vm),
+                          onTap: () => _openEmployeePicker(vm),
                           borderRadius: BorderRadius.circular(6),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -1162,7 +1185,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                   child: _selectedEmployee == null
                                       ? Text(
                                           vm.employees.isEmpty
-                                              ? 'No hay empleados cargados en el catálogo'
+                                              ? 'Toca para cargar empleados del catálogo...'
                                               : 'Seleccionar empleado para auto-asignar nombre y rol...',
                                           style: TextStyle(
                                             fontSize: 12.5,
@@ -1192,9 +1215,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                 ),
                                 const SizedBox(width: 8),
                                 OutlinedButton(
-                                  onPressed: vm.employees.isEmpty
-                                      ? null
-                                      : () => _openEmployeePicker(vm),
+                                  onPressed: () => _openEmployeePicker(vm),
                                   style: OutlinedButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
                                     foregroundColor: const Color(0xFF0055A5),
@@ -1614,13 +1635,16 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final cleanQ = _clean(_query);
+    final vm = context.watch<UserListViewModel>();
+    final employeeList = vm.employees.isNotEmpty ? vm.employees : widget.employees;
+    final userList = vm.users.isNotEmpty ? vm.users : widget.users;
 
     final linkedUserByEmpId = <int, AppUser>{
-      for (final u in widget.users)
+      for (final u in userList)
         if (u.employeeId != null) u.employeeId!: u,
     };
 
-    final filtered = widget.employees.where((e) {
+    final filtered = employeeList.where((e) {
       if (cleanQ.isEmpty) return true;
       return _clean(e.fullName).contains(cleanQ) ||
           _clean(e.position).contains(cleanQ) ||
@@ -1670,6 +1694,11 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                    tooltip: 'Recargar empleados',
+                    onPressed: () => context.read<UserListViewModel>().loadAll(),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20),

@@ -147,17 +147,16 @@ class AuthViewModel extends ChangeNotifier {
 
   void logout() {
     try {
+      if (getIt.isRegistered<ApiClient>()) {
+        getIt<ApiClient>().logout();
+      }
+    } catch (_) {
+    } finally {
       _sessionManager.clear();
       _currentUser = null;
       _errorMessage = '';
       _successMessage = '';
       notifyListeners();
-    } finally {
-      try {
-        if (getIt.isRegistered<ApiClient>()) {
-          getIt<ApiClient>().logout();
-        }
-      } catch (_) {}
     }
   }
 

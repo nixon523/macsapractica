@@ -505,6 +505,12 @@ class _PreventiveScheduleListViewState
                       Row(
                         children: [
                           Expanded(child: _buildDateMenuButton(isDark, borderColor)),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            icon: const Icon(Icons.refresh, size: 20),
+                            tooltip: 'Actualizar',
+                            onPressed: _loadData,
+                          ),
                         ],
                       ),
                       if (canManage) ...[
@@ -545,6 +551,12 @@ class _PreventiveScheduleListViewState
                       Expanded(child: _buildSearchField(isDark, borderColor)),
                       const SizedBox(width: 12),
                       _buildDateMenuButton(isDark, borderColor),
+                      const SizedBox(width: 8),
+                      IconButton.outlined(
+                        icon: const Icon(Icons.refresh, size: 20),
+                        tooltip: 'Actualizar planes preventivos',
+                        onPressed: _loadData,
+                      ),
                       if (canManage) ...[
                         const SizedBox(width: 10),
                         OutlinedButton.icon(

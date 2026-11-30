@@ -406,7 +406,8 @@ class _AreaPaginatedListView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 650;
+              final isCompact = constraints.maxWidth < 800;
+              final useShortLabels = constraints.maxWidth < 950;
               final searchField = TextField(
                 controller: searchCtrl,
                 textCapitalization: TextCapitalization.characters,
@@ -442,13 +443,18 @@ class _AreaPaginatedListView extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  IconButton.outlined(
+                    tooltip: 'Actualizar Áreas',
+                    onPressed: () => context.read<AreaListViewModel>().fetchAreas(forceRefresh: true),
+                    icon: const Icon(Icons.refresh, size: 20),
+                  ),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                     onPressed: () => AssetReportFilterDialog.showMultiAreaReport(context),
                     icon: const Icon(Icons.description_outlined, size: 18),
-                    label: Text(isCompact ? 'Reportes' : 'Reportes de Activos (PDF / Excel)'),
+                    label: Text(useShortLabels ? 'Reportes' : 'Reportes de Activos (PDF / Excel)'),
                   ),
                   if (canManage && onCreateArea != null)
                     FilledButton.icon(

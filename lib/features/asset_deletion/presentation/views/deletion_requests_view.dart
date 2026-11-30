@@ -370,12 +370,28 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
             Row(
               children: [
                 _buildDateRangeButton(),
+                const SizedBox(width: 8),
+                IconButton.outlined(
+                  icon: const Icon(Icons.refresh, size: 20),
+                  tooltip: 'Actualizar solicitudes',
+                  onPressed: _loadData,
+                ),
                 const SizedBox(width: 12),
                 Expanded(child: _buildPresetsRow()),
               ],
             )
           else ...[
-            _buildDateRangeButton(),
+            Row(
+              children: [
+                Expanded(child: _buildDateRangeButton()),
+                const SizedBox(width: 8),
+                IconButton.outlined(
+                  icon: const Icon(Icons.refresh, size: 20),
+                  tooltip: 'Actualizar solicitudes',
+                  onPressed: _loadData,
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

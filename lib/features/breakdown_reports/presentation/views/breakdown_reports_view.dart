@@ -398,6 +398,12 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                         children: [
                           Expanded(child: _buildDateMenuButton(isDark, borderColor)),
                           const SizedBox(width: 8),
+                          IconButton.outlined(
+                            icon: const Icon(Icons.refresh, size: 20),
+                            tooltip: 'Actualizar',
+                            onPressed: _loadData,
+                          ),
+                          const SizedBox(width: 8),
                           IconButton.filledTonal(
                             icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
                             tooltip: 'Exportar Reporte',
@@ -415,6 +421,12 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                       Expanded(child: _buildSearchField(isDark, borderColor)),
                       const SizedBox(width: 12),
                       _buildDateMenuButton(isDark, borderColor),
+                      const SizedBox(width: 8),
+                      IconButton.outlined(
+                        icon: const Icon(Icons.refresh, size: 20),
+                        tooltip: 'Actualizar incidencias',
+                        onPressed: _loadData,
+                      ),
                       const SizedBox(width: 10),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
