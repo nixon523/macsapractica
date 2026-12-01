@@ -653,6 +653,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
       (null, 'Todos los Estados'),
       (WorkOrderStatus.pending, 'Pendiente'),
       (WorkOrderStatus.inProgress, 'En Progreso'),
+      (WorkOrderStatus.reviewPending, 'Por Validar'),
       (WorkOrderStatus.completed, 'Completada'),
       (WorkOrderStatus.cancelled, 'Cancelada'),
     ];

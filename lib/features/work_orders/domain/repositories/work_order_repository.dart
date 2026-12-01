@@ -42,6 +42,7 @@ abstract class WorkOrderRepository {
     double? horasReales,
     String? trabajoRealizado,
     String? observaciones,
+    String? approvalType,
   });
 
   /// Actualiza los detalles de ejecución de mantenimiento, materiales, informe y firmas.

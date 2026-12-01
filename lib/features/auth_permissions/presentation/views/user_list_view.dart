@@ -835,6 +835,9 @@ const _permissionGroups = <String, List<({String code, String label})>>{
   'Órdenes de Trabajo': [
     (code: AppPermissions.workOrderView, label: 'Ver OTs y Reportes'),
     (code: AppPermissions.workOrderCreate, label: 'Crear / Gestionar OTs'),
+    (code: AppPermissions.workOrderExecute, label: 'Ejecutar OTs (Iniciar / Pausar / Enviar a Revisión)'),
+    (code: AppPermissions.workOrderApprove, label: 'Aprobar Cierre de OT (Jefatura de Mantenimiento)'),
+    (code: AppPermissions.workOrderApproveQuality, label: 'Aprobar Cierre de OT (Calidad / Inocuidad)'),
     (code: AppPermissions.workOrderPrint, label: 'Imprimir / Exportar OTs'),
   ],
   'Planes Preventivos': [

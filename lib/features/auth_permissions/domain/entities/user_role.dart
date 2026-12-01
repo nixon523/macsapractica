@@ -17,6 +17,7 @@ class AppPermissions {
   static const workOrderCreate = 'work_order.create';
   static const workOrderExecute = 'work_order.execute';
   static const workOrderApprove = 'work_order.approve';
+  static const workOrderApproveQuality = 'work_order.approve_quality';
   static const workOrderPrint = 'work_order.print';
   static const preventiveView = 'preventive.view';
   static const preventiveManage = 'preventive.manage';
@@ -33,6 +34,7 @@ class AppPermissions {
 enum UserRole {
   admin('admin', 'Administrador'),
   jefe('jefe', 'Jefe de Mantenimiento'),
+  calidad('calidad', 'Calidad / Inocuidad'),
   jefeArea('jefe_area', 'Jefe de Área'),
   tecnico('tecnico', 'Personal de Mantenimiento'),
   reportador('reportador', 'Supervisor (Reportador)'),
@@ -59,6 +61,8 @@ enum UserRole {
           'Acceso total absoluto del sistema. Único rol autorizado para gestionar usuarios y aprobar bajas definitivas.',
         UserRole.jefe =>
           'Gestión integral de mantenimiento: activos, órdenes de trabajo, preventivos, averías, reportes de operación y aprobación formal de cierres de OTs.',
+        UserRole.calidad =>
+          'Control de Calidad e Inocuidad: consulta OTs, activos y Kardex; aprueba (segunda firma) o devuelve órdenes de trabajo ejecutadas antes del cierre definitivo.',
         UserRole.jefeArea =>
           'Acceso operativo limitado: consulta dashboard, equipos, OTs y preventivos; reporta/ve averías y registra reportes de operación.',
         UserRole.tecnico =>
@@ -91,6 +95,9 @@ enum UserRole {
     if (p.contains('jefe') || p.contains('coordinador') || p.contains('encargado')) {
       return UserRole.jefeArea;
     }
+    if (p.contains('calidad') || p.contains('inocuidad') || p.contains('haccp')) {
+      return UserRole.calidad;
+    }
     if (p.contains('tecnico') || isMaintenance || p.contains('mecanico') || p.contains('electrico') || p.contains('electricista')) {
       return UserRole.tecnico;
     }
@@ -114,6 +121,7 @@ enum UserRole {
             AppPermissions.workOrderCreate,
             AppPermissions.workOrderExecute,
             AppPermissions.workOrderApprove,
+            AppPermissions.workOrderApproveQuality,
             AppPermissions.workOrderPrint,
             AppPermissions.preventiveView,
             AppPermissions.preventiveManage,
@@ -137,6 +145,7 @@ enum UserRole {
             AppPermissions.workOrderCreate,
             AppPermissions.workOrderExecute,
             AppPermissions.workOrderApprove,
+            AppPermissions.workOrderApproveQuality,
             AppPermissions.workOrderPrint,
             AppPermissions.preventiveView,
             AppPermissions.preventiveManage,
@@ -147,6 +156,18 @@ enum UserRole {
             AppPermissions.operationReportView,
             AppPermissions.operationReportEdit,
             AppPermissions.employeeManage,
+          },
+        UserRole.calidad => {
+            AppPermissions.dashboardView,
+            AppPermissions.assetView,
+            AppPermissions.workOrderView,
+            AppPermissions.workOrderApproveQuality,
+            AppPermissions.workOrderPrint,
+            AppPermissions.preventiveView,
+            AppPermissions.kardexView,
+            AppPermissions.breakdownReport,
+            AppPermissions.breakdownView,
+            AppPermissions.operationReportView,
           },
         UserRole.jefeArea => {
             AppPermissions.dashboardView,

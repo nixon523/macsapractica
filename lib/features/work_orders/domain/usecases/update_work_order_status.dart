@@ -14,6 +14,7 @@ class UpdateWorkOrderStatusParams {
     this.horasReales,
     this.trabajoRealizado,
     this.observaciones,
+    this.approvalType,
   });
 
   final String workOrderId;
@@ -26,6 +27,7 @@ class UpdateWorkOrderStatusParams {
   final double? horasReales;
   final String? trabajoRealizado;
   final String? observaciones;
+  final String? approvalType;
 }
 
 class UpdateWorkOrderStatusUseCase
@@ -47,6 +49,7 @@ class UpdateWorkOrderStatusUseCase
       horasReales: params.horasReales,
       trabajoRealizado: params.trabajoRealizado,
       observaciones: params.observaciones,
+      approvalType: params.approvalType,
     );
   }
 }

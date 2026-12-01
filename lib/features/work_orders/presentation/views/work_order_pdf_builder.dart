@@ -454,7 +454,7 @@ class WorkOrderPdfBuilder {
               pw.Spacer(),
 
               // ═══════════════════════════════════════
-              // FIRMAS INSTITUCIONALES (JEFE DE ÁREA / EJECUTÓ / APROBÓ)
+              // FIRMAS INSTITUCIONALES (JEFE DE ÁREA / EJECUTÓ / MANTENIMIENTO / CALIDAD)
               // ═══════════════════════════════════════
               pw.SizedBox(height: 8),
               pw.Row(
@@ -463,21 +463,27 @@ class WorkOrderPdfBuilder {
                 children: [
                   _buildSignatureBox(
                     label: 'JEFE DE ÁREA',
-                    roleSublabel: 'Área donde se realizó el trabajo',
+                    roleSublabel: 'Recepción del trabajo',
                     name: order.areaHeadResponsible,
-                    width: 160,
+                    width: 126,
                   ),
                   _buildSignatureBox(
                     label: 'EJECUTÓ',
-                    roleSublabel: 'Responsable Mantenimiento',
+                    roleSublabel: 'Personal Mantenimiento',
                     name: order.maintenanceResponsible ?? order.assignedTo,
-                    width: 160,
+                    width: 126,
                   ),
                   _buildSignatureBox(
-                    label: 'APROBÓ',
-                    roleSublabel: 'Jefatura de Mantenimiento',
-                    name: order.maintenanceHeadResponsible,
-                    width: 160,
+                    label: 'APROBÓ MTTO',
+                    roleSublabel: 'Jefatura Mantenimiento',
+                    name: order.aprobadoPorNombreUsuario ?? order.maintenanceHeadResponsible,
+                    width: 126,
+                  ),
+                  _buildSignatureBox(
+                    label: 'APROBÓ CALIDAD',
+                    roleSublabel: 'Calidad / Inocuidad',
+                    name: order.aprobadoCalidadPorNombreUsuario ?? order.accHaccpResponsible,
+                    width: 126,
                   ),
                 ],
               ),

@@ -98,6 +98,9 @@ class WorkOrder {
     this.aprobadoPorUsuarioId,
     this.aprobadoPorNombreUsuario,
     this.aprobadoEn,
+    this.aprobadoCalidadPorUsuarioId,
+    this.aprobadoCalidadPorNombreUsuario,
+    this.aprobadoCalidadEn,
   });
 
   final String id;
@@ -158,6 +161,36 @@ class WorkOrder {
   final int? aprobadoPorUsuarioId;
   final String? aprobadoPorNombreUsuario;
   final DateTime? aprobadoEn;
+  final int? aprobadoCalidadPorUsuarioId;
+  final String? aprobadoCalidadPorNombreUsuario;
+  final DateTime? aprobadoCalidadEn;
+
+  bool get hasMaintenanceApproval =>
+      aprobadoEn != null ||
+      (aprobadoPorNombreUsuario != null &&
+          aprobadoPorNombreUsuario!.trim().isNotEmpty);
+
+  bool get hasQualityApproval =>
+      aprobadoCalidadEn != null ||
+      (aprobadoCalidadPorNombreUsuario != null &&
+          aprobadoCalidadPorNombreUsuario!.trim().isNotEmpty);
+
+  int get approvalCount =>
+      (hasMaintenanceApproval ? 1 : 0) + (hasQualityApproval ? 1 : 0);
+
+  bool get hasCompleteDoubleApproval =>
+      hasMaintenanceApproval && hasQualityApproval;
+
+  String get detailedStatusLabel {
+    if (status != WorkOrderStatus.reviewPending) return statusLabel;
+    if (hasMaintenanceApproval && !hasQualityApproval) {
+      return 'Por Validar (1/2 · Falta Calidad)';
+    }
+    if (!hasMaintenanceApproval && hasQualityApproval) {
+      return 'Por Validar (1/2 · Falta Mtto)';
+    }
+    return 'Por Validar (0/2)';
+  }
 
   bool get isOpen =>
       status == WorkOrderStatus.pending ||
@@ -231,6 +264,9 @@ class WorkOrder {
     int? aprobadoPorUsuarioId,
     String? aprobadoPorNombreUsuario,
     DateTime? aprobadoEn,
+    int? aprobadoCalidadPorUsuarioId,
+    String? aprobadoCalidadPorNombreUsuario,
+    DateTime? aprobadoCalidadEn,
   }) {
     return WorkOrder(
       id: id ?? this.id,
@@ -275,6 +311,11 @@ class WorkOrder {
       aprobadoPorNombreUsuario:
           aprobadoPorNombreUsuario ?? this.aprobadoPorNombreUsuario,
       aprobadoEn: aprobadoEn ?? this.aprobadoEn,
+      aprobadoCalidadPorUsuarioId:
+          aprobadoCalidadPorUsuarioId ?? this.aprobadoCalidadPorUsuarioId,
+      aprobadoCalidadPorNombreUsuario:
+          aprobadoCalidadPorNombreUsuario ?? this.aprobadoCalidadPorNombreUsuario,
+      aprobadoCalidadEn: aprobadoCalidadEn ?? this.aprobadoCalidadEn,
     );
   }
 }

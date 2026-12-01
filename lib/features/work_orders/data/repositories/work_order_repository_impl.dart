@@ -83,6 +83,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     double? horasReales,
     String? trabajoRealizado,
     String? observaciones,
+    String? approvalType,
   }) {
     return _remoteDataSource.updateStatus(
       workOrderId: workOrderId,
@@ -95,6 +96,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
       horasReales: horasReales,
       trabajoRealizado: trabajoRealizado,
       observaciones: observaciones,
+      approvalType: approvalType,
     );
   }
 

@@ -244,6 +244,9 @@ BEGIN
            ot.AprobadoPorUsuarioId,
            ot.AprobadoPorNombreUsuario,
            ot.AprobadoEn,
+           ot.AprobadoCalidadPorUsuarioId,
+           ot.AprobadoCalidadPorNombreUsuario,
+           ot.AprobadoCalidadEn,
            ra.ImagenUrl AS BreakdownImageData,
            m.MaterialsJson,
            t.WorkTypesCsv,
@@ -324,6 +327,9 @@ BEGIN
            ot.AprobadoPorUsuarioId,
            ot.AprobadoPorNombreUsuario,
            ot.AprobadoEn,
+           ot.AprobadoCalidadPorUsuarioId,
+           ot.AprobadoCalidadPorNombreUsuario,
+           ot.AprobadoCalidadEn,
            ra.ImagenUrl AS BreakdownImageData,
            -- Aliases camelCase
            ot.OrdenTrabajoId AS WorkOrderId,
@@ -434,7 +440,8 @@ CREATE OR ALTER PROCEDURE dbo.uspOrdenTrabajoActualizarEstado
     @FechaReprogramacion   DATETIME2(3) = NULL,
     @HorasReales           DECIMAL(6,2) = NULL,
     @TrabajoRealizado      NVARCHAR(MAX) = NULL,
-    @Observaciones         NVARCHAR(MAX) = NULL
+    @Observaciones         NVARCHAR(MAX) = NULL,
+    @TipoAprobacion        NVARCHAR(20) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -446,12 +453,18 @@ BEGIN
         DECLARE @FInicio DATETIME2(3);
         DECLARE @FUltimaPausa DATETIME2(3);
         DECLARE @MinPausa INT;
+        DECLARE @MantAprobadaEn DATETIME2(3);
+        DECLARE @CalidadAprobadaEn DATETIME2(3);
+        DECLARE @RepId BIGINT;
 
         SELECT @EstadoActual = Estado,
                @FInicio = FechaInicioReal,
                @FUltimaPausa = FechaUltimaPausa,
-               @MinPausa = COALESCE(MinutosPausaAcumulados, 0)
-          FROM dbo.OrdenTrabajo
+               @MinPausa = COALESCE(MinutosPausaAcumulados, 0),
+               @MantAprobadaEn = AprobadoEn,
+               @CalidadAprobadaEn = AprobadoCalidadEn,
+               @RepId = ReporteId
+          FROM dbo.OrdenTrabajo WITH (UPDLOCK, HOLDLOCK)
          WHERE OrdenTrabajoId = @WorkOrderId;
 
         IF @EstadoActual IS NULL
@@ -461,11 +474,12 @@ BEGIN
             RETURN;
         END;
 
-        DECLARE @KardexAccion NVARCHAR(50) = 'WORK_ORDER_STATUS_CHANGED';
+        DECLARE @KardexAccion NVARCHAR(40) = 'WORK_ORDER_STATUS_CHANGED';
         DECLARE @KardexDetalle NVARCHAR(500) = CONCAT(N'Estado de OT ', @WorkOrderId, N' cambiado de ', @EstadoActual, N' a ', @NewStatus, N'.');
+        DECLARE @DobleAprobacionCompleta BIT = 0;
 
         -- Transición: Iniciar o Reanudar ('inProgress')
-        IF @NewStatus = 'inProgress'
+        IF @NewStatus = 'inProgress' AND @EstadoActual <> 'reviewPending'
         BEGIN
             IF @FInicio IS NULL
             BEGIN
@@ -501,6 +515,28 @@ BEGIN
                  WHERE OrdenTrabajoId = @WorkOrderId;
             END;
         END
+        -- Transición: Reabrir / Devolver desde 'reviewPending' a 'inProgress'
+        ELSE IF @EstadoActual = 'reviewPending' AND @NewStatus = 'inProgress'
+        BEGIN
+            UPDATE dbo.OrdenTrabajo
+               SET Estado = 'inProgress',
+                   AprobadoPorUsuarioId = NULL,
+                   AprobadoPorNombreUsuario = NULL,
+                   AprobadoEn = NULL,
+                   AprobadoCalidadPorUsuarioId = NULL,
+                   AprobadoCalidadPorNombreUsuario = NULL,
+                   AprobadoCalidadEn = NULL,
+                   ActualizadoEn = SYSUTCDATETIME()
+             WHERE OrdenTrabajoId = @WorkOrderId;
+
+            SET @KardexAccion = 'WORK_ORDER_REOPENED';
+            SET @KardexDetalle = CONCAT(
+                N'OT ', @WorkOrderId, N' reabierta y devuelta a ejecución por ', @UserName,
+                CASE WHEN NULLIF(LTRIM(RTRIM(COALESCE(@Observaciones, N''))), N'') IS NOT NULL
+                     THEN CONCAT(N'. Observaciones: ', LTRIM(RTRIM(@Observaciones)))
+                     ELSE N'.' END
+            );
+        END
         -- Transición: Pausar ('paused')
         ELSE IF @NewStatus = 'paused'
         BEGIN
@@ -533,37 +569,107 @@ BEGIN
              WHERE OrdenTrabajoId = @WorkOrderId;
 
             SET @KardexAccion = 'WORK_ORDER_SUBMITTED_FOR_REVIEW';
-            SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' finalizada por técnico ', @UserName, N'. Enviada a revisión (Horas reales: ', CAST(@HorasFinales AS VARCHAR(10)), N'h).');
+            SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' finalizada por técnico ', @UserName, N'. Enviada a doble validación (Horas reales: ', CAST(@HorasFinales AS VARCHAR(10)), N'h).');
         END
-        -- Transición: Aprobar y Cerrar ('completed')
+        -- Transición: Aprobar Mantenimiento o Calidad ('completed' con doble aprobación)
         ELSE IF @NewStatus = 'completed'
         BEGIN
-            UPDATE dbo.OrdenTrabajo
-               SET Estado = 'completed',
-                   EstaCompletada = 1,
-                   AprobadoPorUsuarioId = @UserId,
-                   AprobadoPorNombreUsuario = @UserName,
-                   AprobadoEn = SYSUTCDATETIME(),
-                   ActualizadoEn = SYSUTCDATETIME()
-             WHERE OrdenTrabajoId = @WorkOrderId;
-
-            -- Resolver reporte de avería vinculado si aplica
-            DECLARE @repId BIGINT;
-            SELECT @repId = ReporteId FROM dbo.OrdenTrabajo WHERE OrdenTrabajoId = @WorkOrderId;
-            IF @repId IS NOT NULL
+            IF @EstadoActual = 'completed'
             BEGIN
-                UPDATE dbo.ReporteAveria
-                   SET Estado = 'resolved',
-                       ResueltoPorUsuarioId = @UserId,
-                       ResueltoPorNombreUsuario = @UserName,
-                       ResueltoEn = SYSUTCDATETIME()
-                 WHERE ReporteId = @repId;
+                RAISERROR(N'La orden de trabajo ya está aprobada y cerrada.', 16, 1);
+                ROLLBACK TRANSACTION;
+                RETURN;
             END;
 
-            SET @KardexAccion = 'WORK_ORDER_APPROVED';
-            SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' aprobada y cerrada definitivamente por ', @UserName, N'.');
+            DECLARE @TipoAprob NVARCHAR(20) = LOWER(LTRIM(RTRIM(COALESCE(@TipoAprobacion, N'maintenance'))));
+            IF @TipoAprob NOT IN ('maintenance', 'quality')
+            BEGIN
+                RAISERROR(N'Tipo de aprobación inválido. Debe ser maintenance o quality.', 16, 1);
+                ROLLBACK TRANSACTION;
+                RETURN;
+            END;
+
+            IF @TipoAprob = 'quality'
+            BEGIN
+                IF @CalidadAprobadaEn IS NOT NULL
+                BEGIN
+                    RAISERROR(N'Esta orden de trabajo ya cuenta con la aprobación de Calidad.', 16, 1);
+                    ROLLBACK TRANSACTION;
+                    RETURN;
+                END;
+
+                SET @CalidadAprobadaEn = SYSUTCDATETIME();
+                UPDATE dbo.OrdenTrabajo
+                   SET AprobadoCalidadPorUsuarioId = @UserId,
+                       AprobadoCalidadPorNombreUsuario = @UserName,
+                       AprobadoCalidadEn = @CalidadAprobadaEn,
+                       ResponsableAccHaccp = COALESCE(NULLIF(LTRIM(RTRIM(ResponsableAccHaccp)), N''), @UserName),
+                       ActualizadoEn = SYSUTCDATETIME()
+                 WHERE OrdenTrabajoId = @WorkOrderId;
+
+                SET @KardexAccion = 'WORK_ORDER_QUALITY_APPROVED';
+                SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' aprobada por Calidad (', @UserName, N').');
+            END
+            ELSE
+            BEGIN
+                IF @MantAprobadaEn IS NOT NULL
+                BEGIN
+                    RAISERROR(N'Esta orden de trabajo ya cuenta con la aprobación de Mantenimiento.', 16, 1);
+                    ROLLBACK TRANSACTION;
+                    RETURN;
+                END;
+
+                SET @MantAprobadaEn = SYSUTCDATETIME();
+                UPDATE dbo.OrdenTrabajo
+                   SET AprobadoPorUsuarioId = @UserId,
+                       AprobadoPorNombreUsuario = @UserName,
+                       AprobadoEn = @MantAprobadaEn,
+                       ResponsableJefeMantenimiento = COALESCE(NULLIF(LTRIM(RTRIM(ResponsableJefeMantenimiento)), N''), @UserName),
+                       ActualizadoEn = SYSUTCDATETIME()
+                 WHERE OrdenTrabajoId = @WorkOrderId;
+
+                SET @KardexAccion = 'WORK_ORDER_MAINTENANCE_APPROVED';
+                SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' aprobada por Jefatura de Mantenimiento (', @UserName, N').');
+            END;
+
+            IF @MantAprobadaEn IS NOT NULL AND @CalidadAprobadaEn IS NOT NULL
+            BEGIN
+                SET @DobleAprobacionCompleta = 1;
+
+                UPDATE dbo.OrdenTrabajo
+                   SET Estado = 'completed',
+                       EstaCompletada = 1,
+                       ActualizadoEn = SYSUTCDATETIME()
+                 WHERE OrdenTrabajoId = @WorkOrderId;
+
+                -- Resolver reporte de avería vinculado si aplica
+                IF @RepId IS NOT NULL
+                BEGIN
+                    UPDATE dbo.ReporteAveria
+                       SET Estado = 'resolved',
+                           ResueltoPorUsuarioId = @UserId,
+                           ResueltoPorNombreUsuario = @UserName,
+                           ResueltoEn = SYSUTCDATETIME()
+                     WHERE ReporteId = @RepId;
+                END;
+
+                INSERT INTO dbo.BitacoraKardex (UsuarioId, NombreUsuario, Accion, Modulo, EntidadId, Detalles)
+                VALUES (@UserId, @UserName, @KardexAccion, 'WORK_ORDERS', @WorkOrderId, @KardexDetalle);
+
+                SET @KardexAccion = 'WORK_ORDER_APPROVED';
+                SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' cerrada definitivamente al completar doble aprobación (Mantenimiento + Calidad). Última firma: ', @UserName, N'.');
+            END
+            ELSE
+            BEGIN
+                SET @DobleAprobacionCompleta = 0;
+
+                UPDATE dbo.OrdenTrabajo
+                   SET Estado = 'reviewPending',
+                       ActualizadoEn = SYSUTCDATETIME()
+                 WHERE OrdenTrabajoId = @WorkOrderId;
+            END;
         END
-        -- Transición: Reprogramar ('rescheduled' o 'pending' con nueva fecha)
+        -- Transición: Reprogramar ('rescheduled' o 'unfulfilled' con nueva fecha)
         ELSE IF @NewStatus IN ('rescheduled', 'unfulfilled') OR @FechaReprogramacion IS NOT NULL
         BEGIN
             UPDATE dbo.OrdenTrabajo
@@ -576,7 +682,7 @@ BEGIN
             SET @KardexAccion = 'WORK_ORDER_RESCHEDULED';
             SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' reprogramada por ', @UserName, N'. Motivo: ', COALESCE(@MotivoReprogramacion, N'Sin motivo'));
         END
-        -- Cualquier otro cambio genérico (ej. 'cancelled', o reabierta a 'inProgress')
+        -- Cualquier otro cambio genérico (ej. 'cancelled')
         ELSE
         BEGIN
             UPDATE dbo.OrdenTrabajo
@@ -588,11 +694,6 @@ BEGIN
             BEGIN
                 SET @KardexAccion = 'WORK_ORDER_CANCELLED';
                 SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' cancelada por ', @UserName, N'.');
-            END
-            ELSE IF @EstadoActual = 'reviewPending' AND @NewStatus = 'inProgress'
-            BEGIN
-                SET @KardexAccion = 'WORK_ORDER_REOPENED';
-                SET @KardexDetalle = CONCAT(N'OT ', @WorkOrderId, N' reabierta con observaciones por ', @UserName, N'.');
             END;
         END;
 
@@ -601,6 +702,18 @@ BEGIN
         VALUES (@UserId, @UserName, @KardexAccion, 'WORK_ORDERS', @WorkOrderId, @KardexDetalle);
 
         COMMIT TRANSACTION;
+
+        SELECT OrdenTrabajoId AS WorkOrderId,
+               Estado AS Status,
+               AprobadoPorUsuarioId,
+               AprobadoPorNombreUsuario,
+               AprobadoEn,
+               AprobadoCalidadPorUsuarioId,
+               AprobadoCalidadPorNombreUsuario,
+               AprobadoCalidadEn,
+               @DobleAprobacionCompleta AS DoubleApprovalComplete
+          FROM dbo.OrdenTrabajo
+         WHERE OrdenTrabajoId = @WorkOrderId;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;

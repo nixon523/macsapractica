@@ -11,6 +11,7 @@ import '../../../auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../../breakdown_reports/domain/usecases/resolve_breakdown_report.dart';
 import '../../../employees/presentation/viewmodels/employee_list_viewmodel.dart';
 import '../../domain/entities/work_order.dart';
+import '../../domain/usecases/get_all_work_orders.dart';
 import '../viewmodels/work_order_create_viewmodel.dart';
 import '../viewmodels/work_order_detail_viewmodel.dart';
 import 'work_order_pdf_builder.dart';
@@ -29,11 +30,32 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
   late final WorkOrderDetailViewModel _viewModel =
       getIt<WorkOrderDetailViewModel>();
   late WorkOrder _currentOrder = widget.order;
+  bool _isRefreshing = false;
 
   @override
   void dispose() {
     _viewModel.dispose();
     super.dispose();
+  }
+
+  Future<bool> _reloadFromServer() async {
+    if (!getIt.isRegistered<GetAllWorkOrdersUseCase>()) return false;
+    if (mounted) setState(() => _isRefreshing = true);
+    try {
+      final orders = await getIt<GetAllWorkOrdersUseCase>()(
+        const GetAllWorkOrdersParams(),
+      );
+      final fresh = orders.where((o) => o.id == _currentOrder.id).firstOrNull;
+      if (fresh != null && mounted) {
+        setState(() => _currentOrder = fresh);
+        return true;
+      }
+    } catch (_) {
+      // Fallback silencioso si no hay red
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
+    return false;
   }
 
   Future<void> _printWorkOrder() async {
@@ -51,10 +73,12 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     double? horasReales,
     String? trabajoRealizado,
     String? observaciones,
+    String? approvalType,
   }) async {
     final user = context.read<AuthViewModel>().currentUser;
     if (user == null) return;
 
+    final wasReviewPending = _currentOrder.status == WorkOrderStatus.reviewPending;
     final ok = await _viewModel.updateStatus(
       order: _currentOrder,
       status: status,
@@ -66,38 +90,99 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
       horasReales: horasReales,
       trabajoRealizado: trabajoRealizado,
       observaciones: observaciones,
+      approvalType: approvalType,
     );
     if (!mounted) return;
 
     if (ok) {
-      setState(() {
-        _currentOrder = _currentOrder.copyWith(
-          status: status,
-          motivoPausa: motivoPausa ?? (status == WorkOrderStatus.inProgress ? null : _currentOrder.motivoPausa),
-          unfulfillmentReason: motivoReprogramacion ?? _currentOrder.unfulfillmentReason,
-          reprogramDate: fechaReprogramacion ?? _currentOrder.reprogramDate,
-          actualHours: horasReales ?? _currentOrder.actualHours,
-          workDoneDescription: trabajoRealizado ?? _currentOrder.workDoneDescription,
-          fechaInicioReal: (status == WorkOrderStatus.inProgress && _currentOrder.fechaInicioReal == null)
-              ? DateTime.now()
-              : _currentOrder.fechaInicioReal,
-          fechaFinReal: (status == WorkOrderStatus.reviewPending || status == WorkOrderStatus.completed)
-              ? DateTime.now()
-              : _currentOrder.fechaFinReal,
-          aprobadoPorNombreUsuario: status == WorkOrderStatus.completed
-              ? (user.displayName != null && user.displayName!.isNotEmpty
-                  ? user.displayName!
-                  : user.username)
-              : _currentOrder.aprobadoPorNombreUsuario,
-          aprobadoEn: status == WorkOrderStatus.completed
-              ? DateTime.now()
-              : _currentOrder.aprobadoEn,
-        );
-      });
+      final refreshed = await _reloadFromServer();
+      if (!mounted) return;
 
-      // Si se completó la OT y tiene un reporte de avería vinculado,
-      // resolver la avería automáticamente.
-      if (status == WorkOrderStatus.completed &&
+      final approverName = (user.displayName != null && user.displayName!.isNotEmpty)
+          ? user.displayName!
+          : user.username;
+
+      if (!refreshed) {
+        setState(() {
+          if (status == WorkOrderStatus.completed) {
+            final isQuality = approvalType == 'quality';
+            final nextMaintApproved = isQuality ? _currentOrder.hasMaintenanceApproval : true;
+            final nextQualityApproved = isQuality ? true : _currentOrder.hasQualityApproval;
+            final bothApproved = nextMaintApproved && nextQualityApproved;
+
+            _currentOrder = _currentOrder.copyWith(
+              status: bothApproved ? WorkOrderStatus.completed : WorkOrderStatus.reviewPending,
+              isCompleted: bothApproved ? true : _currentOrder.isCompleted,
+              aprobadoPorNombreUsuario: !isQuality ? approverName : _currentOrder.aprobadoPorNombreUsuario,
+              aprobadoEn: !isQuality ? DateTime.now() : _currentOrder.aprobadoEn,
+              maintenanceHeadResponsible: !isQuality && (_currentOrder.maintenanceHeadResponsible?.trim().isEmpty ?? true)
+                  ? approverName
+                  : _currentOrder.maintenanceHeadResponsible,
+              aprobadoCalidadPorNombreUsuario: isQuality ? approverName : _currentOrder.aprobadoCalidadPorNombreUsuario,
+              aprobadoCalidadEn: isQuality ? DateTime.now() : _currentOrder.aprobadoCalidadEn,
+              accHaccpResponsible: isQuality && (_currentOrder.accHaccpResponsible?.trim().isEmpty ?? true)
+                  ? approverName
+                  : _currentOrder.accHaccpResponsible,
+            );
+          } else if (wasReviewPending && status == WorkOrderStatus.inProgress) {
+            _currentOrder = WorkOrder(
+              id: _currentOrder.id,
+              correlativeNumber: _currentOrder.correlativeNumber,
+              assetId: _currentOrder.assetId,
+              assetName: _currentOrder.assetName,
+              areaId: _currentOrder.areaId,
+              areaName: _currentOrder.areaName,
+              description: _currentOrder.description,
+              status: WorkOrderStatus.inProgress,
+              priority: _currentOrder.priority,
+              requestedWorkTypes: _currentOrder.requestedWorkTypes,
+              assignedTo: _currentOrder.assignedTo,
+              assignedStaffCount: _currentOrder.assignedStaffCount,
+              estimatedHours: _currentOrder.estimatedHours,
+              actualHours: _currentOrder.actualHours,
+              materials: _currentOrder.materials,
+              workDoneDescription: _currentOrder.workDoneDescription,
+              isCompleted: _currentOrder.isCompleted,
+              unfulfillmentReason: _currentOrder.unfulfillmentReason,
+              reprogramDate: _currentOrder.reprogramDate,
+              accHaccpResponsible: _currentOrder.accHaccpResponsible,
+              maintenanceResponsible: _currentOrder.maintenanceResponsible,
+              areaHeadResponsible: _currentOrder.areaHeadResponsible,
+              maintenanceHeadResponsible: _currentOrder.maintenanceHeadResponsible,
+              scheduledDate: _currentOrder.scheduledDate,
+              reportId: _currentOrder.reportId,
+              preventiveScheduleId: _currentOrder.preventiveScheduleId,
+              breakdownImageData: _currentOrder.breakdownImageData,
+              createdByUserId: _currentOrder.createdByUserId,
+              createdByUserName: _currentOrder.createdByUserName,
+              createdAt: _currentOrder.createdAt,
+              fechaInicioReal: _currentOrder.fechaInicioReal,
+              fechaFinReal: _currentOrder.fechaFinReal,
+              minutosPausaAcumulados: _currentOrder.minutosPausaAcumulados,
+              fechaUltimaPausa: _currentOrder.fechaUltimaPausa,
+              motivoPausa: _currentOrder.motivoPausa,
+            );
+          } else {
+            _currentOrder = _currentOrder.copyWith(
+              status: status,
+              motivoPausa: motivoPausa ?? (status == WorkOrderStatus.inProgress ? null : _currentOrder.motivoPausa),
+              unfulfillmentReason: motivoReprogramacion ?? _currentOrder.unfulfillmentReason,
+              reprogramDate: fechaReprogramacion ?? _currentOrder.reprogramDate,
+              actualHours: horasReales ?? _currentOrder.actualHours,
+              workDoneDescription: trabajoRealizado ?? _currentOrder.workDoneDescription,
+              fechaInicioReal: (status == WorkOrderStatus.inProgress && _currentOrder.fechaInicioReal == null)
+                  ? DateTime.now()
+                  : _currentOrder.fechaInicioReal,
+              fechaFinReal: status == WorkOrderStatus.reviewPending
+                  ? DateTime.now()
+                  : _currentOrder.fechaFinReal,
+            );
+          }
+        });
+      }
+
+      // Si se completó la OT con doble aprobación y tiene avería vinculada, resolverla.
+      if (_currentOrder.status == WorkOrderStatus.completed &&
           _currentOrder.reportId != null) {
         try {
           final resolveUseCase = getIt<ResolveBreakdownReportUseCase>();
@@ -109,15 +194,19 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
             ),
           );
         } catch (_) {
-          // La OT se completó correctamente
+          // La OT se completó correctamente en el servidor
         }
       }
 
       if (!mounted) return;
-      AppFeedback.showSuccess(
-        context,
-        'Estado de la OT actualizado a ${_currentOrder.statusLabel}.',
-      );
+      final successMessage = status == WorkOrderStatus.completed
+          ? (_currentOrder.status == WorkOrderStatus.completed
+              ? 'Doble aprobación completada. La OT ha sido cerrada definitivamente.'
+              : (approvalType == 'quality'
+                  ? 'Aprobación de Calidad registrada. Falta la aprobación de Mantenimiento para cerrar.'
+                  : 'Aprobación de Mantenimiento registrada. Falta la aprobación de Calidad para cerrar.'))
+          : 'Estado de la OT actualizado a ${_currentOrder.statusLabel}.';
+      AppFeedback.showSuccess(context, successMessage);
     } else {
       AppFeedback.showError(
         context,
@@ -316,39 +405,52 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     }
   }
 
-  Future<void> _approveAndClose() async {
+  Future<void> _approveAndClose(String approvalType) async {
+    final isQuality = approvalType == 'quality';
+    final willCompleteOrder = isQuality
+        ? _currentOrder.hasMaintenanceApproval
+        : _currentOrder.hasQualityApproval;
+    final areaLabel = isQuality ? 'Calidad / Inocuidad' : 'Jefatura de Mantenimiento';
+    final titleText = willCompleteOrder
+        ? 'Aprobar y Cerrar OT ($areaLabel)'
+        : 'Registrar Aprobación ($areaLabel)';
+    final bodyText = willCompleteOrder
+        ? '¿Confirmas la aprobación de $areaLabel para la orden ${_currentOrder.displayCorrelative}? Con esta segunda firma la OT quedará cerrada definitivamente y registrada en Kardex.'
+        : '¿Confirmas la aprobación de $areaLabel para la orden ${_currentOrder.displayCorrelative}? La OT permanecerá en validación hasta recibir la firma de ${isQuality ? "Jefatura de Mantenimiento" : "Calidad"}.';
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.verified_outlined, color: Color(0xFF059669)),
-            SizedBox(width: 8),
-            Text('Aprobar y Cerrar OT'),
+            Icon(
+              isQuality ? Icons.health_and_safety_outlined : Icons.verified_outlined,
+              color: const Color(0xFF059669),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(titleText)),
           ],
         ),
-        content: Text(
-          '¿Confirmas la aprobación del informe técnico y el cierre formal de la orden ${_currentOrder.displayCorrelative}? Esta acción quedará registrada en Kardex.',
-          style: const TextStyle(fontSize: 13),
-        ),
+        content: Text(bodyText, style: const TextStyle(fontSize: 13)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF059669)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Aprobar y Cerrar'),
+            child: Text(willCompleteOrder ? 'Aprobar y Cerrar' : 'Registrar Aprobación'),
           ),
         ],
       ),
     );
 
     if (confirmed == true && mounted) {
-      await _changeStatus(WorkOrderStatus.completed);
+      await _changeStatus(WorkOrderStatus.completed, approvalType: approvalType);
     }
   }
 
   Future<void> _reopenOrder() async {
     final obsCtrl = TextEditingController();
+    final hasPartialApproval = _currentOrder.approvalCount > 0;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -367,6 +469,13 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               'Indica las observaciones o detalles que el personal técnico debe corregir o completar:',
               style: TextStyle(fontSize: 13),
             ),
+            if (hasPartialApproval) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Nota: al reabrir la orden, las aprobaciones parciales registradas se reiniciarán para una nueva doble validación.',
+                style: TextStyle(fontSize: 12, color: Color(0xFFB45309), fontWeight: FontWeight.w600),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: obsCtrl,
@@ -715,9 +824,12 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final canPrint = authVm.hasPermission(AppPermissions.workOrderPrint);
     final canExecute = authVm.hasPermission(AppPermissions.workOrderExecute) ||
         authVm.hasPermission(AppPermissions.workOrderCreate);
-    final canApprove = authVm.hasPermission(AppPermissions.workOrderApprove) ||
+    final canApproveMaintenance = authVm.hasPermission(AppPermissions.workOrderApprove) ||
         authVm.currentUser?.role == UserRole.admin ||
         authVm.currentUser?.role == UserRole.jefe;
+    final canApproveQuality = authVm.hasPermission(AppPermissions.workOrderApproveQuality) ||
+        authVm.currentUser?.role == UserRole.admin ||
+        authVm.currentUser?.role == UserRole.calidad;
     final canCancel = authVm.hasPermission(AppPermissions.workOrderCreate);
 
     return ChangeNotifierProvider<WorkOrderDetailViewModel>.value(
@@ -742,6 +854,17 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
             ],
           ),
           actions: [
+            IconButton(
+              icon: _isRefreshing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh),
+              tooltip: 'Actualizar estado de la OT',
+              onPressed: _isRefreshing ? null : _reloadFromServer,
+            ),
             if (canPrint)
               IconButton(
                 icon: const Icon(Icons.print_outlined),
@@ -757,14 +880,16 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               order: order,
               isProcessing: _viewModel.isProcessing,
               canExecute: canExecute,
-              canApprove: canApprove,
+              canApproveMaintenance: canApproveMaintenance,
+              canApproveQuality: canApproveQuality,
               canCancel: canCancel,
               onStart: () => _changeStatus(WorkOrderStatus.inProgress),
               onPause: _showPauseDialog,
               onResume: () => _changeStatus(WorkOrderStatus.inProgress),
               onFinishReport: _editExecutionDetails,
               onReschedule: _showRescheduleDialog,
-              onApprove: _approveAndClose,
+              onApproveMaintenance: () => _approveAndClose('maintenance'),
+              onApproveQuality: () => _approveAndClose('quality'),
               onReopen: _reopenOrder,
               onCancel: _confirmCancel,
               onPrint: canPrint ? _printWorkOrder : null,
@@ -781,14 +906,16 @@ class _WorkOrderDetail extends StatelessWidget {
     required this.order,
     required this.isProcessing,
     required this.canExecute,
-    required this.canApprove,
+    required this.canApproveMaintenance,
+    required this.canApproveQuality,
     required this.canCancel,
     required this.onStart,
     required this.onPause,
     required this.onResume,
     required this.onFinishReport,
     required this.onReschedule,
-    required this.onApprove,
+    required this.onApproveMaintenance,
+    required this.onApproveQuality,
     required this.onReopen,
     required this.onCancel,
     this.onPrint,
@@ -797,14 +924,16 @@ class _WorkOrderDetail extends StatelessWidget {
   final WorkOrder order;
   final bool isProcessing;
   final bool canExecute;
-  final bool canApprove;
+  final bool canApproveMaintenance;
+  final bool canApproveQuality;
   final bool canCancel;
   final VoidCallback onStart;
   final VoidCallback onPause;
   final VoidCallback onResume;
   final VoidCallback onFinishReport;
   final VoidCallback onReschedule;
-  final VoidCallback onApprove;
+  final VoidCallback onApproveMaintenance;
+  final VoidCallback onApproveQuality;
   final VoidCallback onReopen;
   final VoidCallback onCancel;
   final VoidCallback? onPrint;
@@ -917,7 +1046,12 @@ class _WorkOrderDetail extends StatelessWidget {
                                 fontFamily: 'monospace',
                               ),
                             ),
-                            _Tag(label: order.statusLabel, color: statusColor),
+                            _Tag(
+                              label: order.status == WorkOrderStatus.reviewPending
+                                  ? order.detailedStatusLabel
+                                  : order.statusLabel,
+                              color: statusColor,
+                            ),
                             _Tag(label: 'Prioridad ${order.priorityLabel}', color: priorityColor),
                           ],
                         ),
@@ -1187,8 +1321,14 @@ class _WorkOrderDetail extends StatelessWidget {
                   if (order.aprobadoPorNombreUsuario != null)
                     _InfoTile(
                       icon: Icons.verified_user_outlined,
-                      label: 'Aprobado Por',
+                      label: 'Aprobación Mantenimiento',
                       value: '${order.aprobadoPorNombreUsuario!}${order.aprobadoEn != null ? " (${_formatDateTime(order.aprobadoEn)})" : ""}',
+                    ),
+                  if (order.aprobadoCalidadPorNombreUsuario != null)
+                    _InfoTile(
+                      icon: Icons.health_and_safety_outlined,
+                      label: 'Aprobación Calidad',
+                      value: '${order.aprobadoCalidadPorNombreUsuario!}${order.aprobadoCalidadEn != null ? " (${_formatDateTime(order.aprobadoCalidadEn)})" : ""}',
                     ),
                   if (order.unfulfillmentReason != null)
                     _InfoTile(icon: Icons.warning_amber_outlined, label: 'Motivo No Cumplimiento', value: order.unfulfillmentReason!),
@@ -1198,6 +1338,8 @@ class _WorkOrderDetail extends StatelessWidget {
                     _InfoTile(icon: Icons.person_pin_outlined, label: '2. Jefe de Área', value: order.areaHeadResponsible!),
                   if (order.maintenanceHeadResponsible != null && order.maintenanceHeadResponsible!.isNotEmpty)
                     _InfoTile(icon: Icons.admin_panel_settings_outlined, label: '3. Jefe Mantenimiento', value: order.maintenanceHeadResponsible!),
+                  if (order.accHaccpResponsible != null && order.accHaccpResponsible!.isNotEmpty)
+                    _InfoTile(icon: Icons.verified_outlined, label: '4. Calidad / Inocuidad', value: order.accHaccpResponsible!),
                 ],
               ),
             ),
@@ -1395,7 +1537,7 @@ class _WorkOrderDetail extends StatelessWidget {
           ],
         ],
 
-        // 4. Estado: REVISIÓN PENDIENTE (POR VALIDAR)
+        // 4. Estado: REVISIÓN PENDIENTE (DOBLE APROBACIÓN)
         if (order.status == WorkOrderStatus.reviewPending) ...[
           Container(
             padding: const EdgeInsets.all(14),
@@ -1405,44 +1547,110 @@ class _WorkOrderDetail extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFD8B4FE)),
             ),
-            child: const Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.hourglass_top_rounded, color: Color(0xFF7C3AED), size: 22),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Informe Técnico Enviado — Pendiente de Aprobación',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6B21A8), fontSize: 13),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.hourglass_top_rounded, color: Color(0xFF7C3AED), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Doble Aprobación para Cierre (${order.approvalCount}/2 completadas)',
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6B21A8), fontSize: 13),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Para cerrar definitivamente la OT se requiere la firma de Jefatura de Mantenimiento y la firma de Calidad / Inocuidad.',
+                            style: TextStyle(color: Color(0xFF581C87), fontSize: 12),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'El trabajo fue concluido por el personal técnico. Requiere validación y cierre formal por parte de la Jefatura de Mantenimiento.',
-                        style: TextStyle(color: Color(0xFF581C87), fontSize: 12),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _ApprovalStepTile(
+                  title: '1. Jefatura de Mantenimiento',
+                  approved: order.hasMaintenanceApproval,
+                  approverName: order.aprobadoPorNombreUsuario,
+                  approvedAt: order.aprobadoEn,
+                ),
+                const SizedBox(height: 6),
+                _ApprovalStepTile(
+                  title: '2. Calidad / Inocuidad',
+                  approved: order.hasQualityApproval,
+                  approverName: order.aprobadoCalidadPorNombreUsuario,
+                  approvedAt: order.aprobadoCalidadEn,
                 ),
               ],
             ),
           ),
-          if (canApprove) ...[
+          if (canApproveMaintenance && !order.hasMaintenanceApproval) ...[
             SizedBox(
               height: 46,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
-                onPressed: isProcessing ? null : onApprove,
-                icon: const Icon(Icons.check_circle_outline, size: 22),
-                label: const Text(
-                  'Aprobar y Cerrar Orden de Trabajo',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+                onPressed: isProcessing ? null : onApproveMaintenance,
+                icon: const Icon(Icons.verified_user_outlined, size: 20),
+                label: Text(
+                  order.hasQualityApproval
+                      ? 'Aprobar y Cerrar OT (Mantenimiento)'
+                      : 'Aprobar por Jefatura de Mantenimiento',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
               ),
             ),
             const SizedBox(height: 8),
+          ],
+          if (canApproveQuality && !order.hasQualityApproval) ...[
+            SizedBox(
+              height: 46,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
+                onPressed: isProcessing ? null : onApproveQuality,
+                icon: const Icon(Icons.health_and_safety_outlined, size: 20),
+                label: Text(
+                  order.hasMaintenanceApproval
+                      ? 'Aprobar y Cerrar OT (Calidad)'
+                      : 'Aprobar por Calidad / Inocuidad',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if ((canApproveMaintenance && order.hasMaintenanceApproval && !order.hasQualityApproval) ||
+              (canApproveQuality && order.hasQualityApproval && !order.hasMaintenanceApproval)) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFBBF7D0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_outline, size: 18, color: Color(0xFF16A34A)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      !order.hasQualityApproval
+                          ? 'La aprobación de Mantenimiento ya fue registrada. Falta la validación de Calidad para cerrar la OT.'
+                          : 'La aprobación de Calidad ya fue registrada. Falta la validación de Jefatura de Mantenimiento para cerrar la OT.',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF14532D), fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (canApproveMaintenance || canApproveQuality) ...[
             Row(
               children: [
                 Expanded(
@@ -1456,17 +1664,19 @@ class _WorkOrderDetail extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SizedBox(
-                    height: 42,
-                    child: OutlinedButton.icon(
-                      onPressed: isProcessing ? null : onFinishReport,
-                      icon: const Icon(Icons.edit_note, size: 18),
-                      label: const Text('Editar Informe'),
+                if (canExecute || canApproveMaintenance) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: OutlinedButton.icon(
+                        onPressed: isProcessing ? null : onFinishReport,
+                        icon: const Icon(Icons.edit_note, size: 18),
+                        label: const Text('Editar Informe'),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ] else ...[
@@ -1482,7 +1692,7 @@ class _WorkOrderDetail extends StatelessWidget {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Tu informe técnico fue registrado. Espera a que el Jefe de Mantenimiento revise y apruebe el cierre.',
+                      'El informe técnico fue registrado. Espera la doble aprobación (Jefatura de Mantenimiento y Calidad) para el cierre formal.',
                       style: TextStyle(fontSize: 12, color: Colors.black87),
                     ),
                   ),
@@ -1558,6 +1768,7 @@ class _WorkOrderDetail extends StatelessWidget {
               border: Border.all(color: const Color(0xFF86EFAC)),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.verified, color: Color(0xFF16A34A), size: 24),
                 const SizedBox(width: 10),
@@ -1571,7 +1782,12 @@ class _WorkOrderDetail extends StatelessWidget {
                       ),
                       if (order.aprobadoPorNombreUsuario != null)
                         Text(
-                          'Aprobada por: ${order.aprobadoPorNombreUsuario}${order.aprobadoEn != null ? " el ${_formatDateTime(order.aprobadoEn)}" : ""}',
+                          'Mantenimiento: ${order.aprobadoPorNombreUsuario}${order.aprobadoEn != null ? " (${_formatDateTime(order.aprobadoEn)})" : ""}',
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF15803D)),
+                        ),
+                      if (order.aprobadoCalidadPorNombreUsuario != null)
+                        Text(
+                          'Calidad: ${order.aprobadoCalidadPorNombreUsuario}${order.aprobadoCalidadEn != null ? " (${_formatDateTime(order.aprobadoCalidadEn)})" : ""}',
                           style: const TextStyle(fontSize: 12, color: Color(0xFF15803D)),
                         ),
                     ],
@@ -1582,6 +1798,70 @@ class _WorkOrderDetail extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _ApprovalStepTile extends StatelessWidget {
+  const _ApprovalStepTile({
+    required this.title,
+    required this.approved,
+    this.approverName,
+    this.approvedAt,
+  });
+
+  final String title;
+  final bool approved;
+  final String? approverName;
+  final DateTime? approvedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = approved ? const Color(0xFFF0FDF4) : Colors.white;
+    final borderColor = approved ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0);
+    final iconColor = approved ? const Color(0xFF16A34A) : const Color(0xFF94A3B8);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            approved ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 18,
+            color: iconColor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: approved ? const Color(0xFF14532D) : const Color(0xFF334155),
+                  ),
+                ),
+                Text(
+                  approved
+                      ? 'Aprobada por ${approverName ?? "Autorizado"}${approvedAt != null ? " · ${_formatDateTime(approvedAt)}" : ""}'
+                      : 'Pendiente de firma',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: approved ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

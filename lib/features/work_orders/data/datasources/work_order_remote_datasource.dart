@@ -171,6 +171,7 @@ class WorkOrderRemoteDataSource {
     double? horasReales,
     String? trabajoRealizado,
     String? observaciones,
+    String? approvalType,
   }) async {
     await _apiClient.patch(
       ApiEndpoints.updateWorkOrderStatus(workOrderId),
@@ -182,6 +183,7 @@ class WorkOrderRemoteDataSource {
         if (horasReales != null) 'horasReales': horasReales,
         if (trabajoRealizado != null) 'trabajoRealizado': trabajoRealizado,
         if (observaciones != null) 'observaciones': observaciones,
+        if (approvalType != null) 'approvalType': approvalType,
       },
     );
   }

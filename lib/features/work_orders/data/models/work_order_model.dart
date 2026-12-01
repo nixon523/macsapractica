@@ -43,6 +43,9 @@ class WorkOrderModel extends WorkOrder {
     super.aprobadoPorUsuarioId,
     super.aprobadoPorNombreUsuario,
     super.aprobadoEn,
+    super.aprobadoCalidadPorUsuarioId,
+    super.aprobadoCalidadPorNombreUsuario,
+    super.aprobadoCalidadEn,
   });
 
   factory WorkOrderModel.fromJson(Map<String, dynamic> map, [String? docId]) {
@@ -235,6 +238,9 @@ class WorkOrderModel extends WorkOrder {
       aprobadoPorUsuarioId: (map['aprobadoPorUsuarioId'] ?? map['AprobadoPorUsuarioId'] as num?)?.toInt(),
       aprobadoPorNombreUsuario: (map['aprobadoPorNombreUsuario'] ?? map['AprobadoPorNombreUsuario'])?.toString(),
       aprobadoEn: parseDate(map['aprobadoEn'] ?? map['AprobadoEn']),
+      aprobadoCalidadPorUsuarioId: (map['aprobadoCalidadPorUsuarioId'] ?? map['AprobadoCalidadPorUsuarioId'] as num?)?.toInt(),
+      aprobadoCalidadPorNombreUsuario: (map['aprobadoCalidadPorNombreUsuario'] ?? map['AprobadoCalidadPorNombreUsuario'])?.toString(),
+      aprobadoCalidadEn: parseDate(map['aprobadoCalidadEn'] ?? map['AprobadoCalidadEn']),
     );
   }
 
@@ -277,6 +283,8 @@ class WorkOrderModel extends WorkOrder {
       if (motivoPausa != null) 'motivoPausa': motivoPausa,
       if (aprobadoPorNombreUsuario != null) 'aprobadoPorNombreUsuario': aprobadoPorNombreUsuario,
       if (aprobadoEn != null) 'aprobadoEn': aprobadoEn?.toIso8601String(),
+      if (aprobadoCalidadPorNombreUsuario != null) 'aprobadoCalidadPorNombreUsuario': aprobadoCalidadPorNombreUsuario,
+      if (aprobadoCalidadEn != null) 'aprobadoCalidadEn': aprobadoCalidadEn?.toIso8601String(),
       if (breakdownImageData != null && breakdownImageData!.isNotEmpty)
         'breakdownImageData': breakdownImageData,
     };

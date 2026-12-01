@@ -26,17 +26,18 @@ GO
 BEGIN TRY
     BEGIN TRANSACTION;
 
-    -- 20.1 Catálogo de Roles (5 Roles Jerárquicos)
+    -- 20.1 Catálogo de Roles (Roles Jerárquicos)
     INSERT INTO dbo.Rol (CodigoRol, Nombre)
     VALUES
         (N'admin',      N'Administrador General'),
         (N'jefe',       N'Jefe de Mantenimiento'),
+        (N'calidad',    N'Calidad / Inocuidad'),
         (N'tecnico',    N'Personal de Mantenimiento'),
         (N'jefe_area',  N'Jefe de Área / Operaciones'),
         (N'reportador', N'Supervisor (Reportador)'),
         (N'lector',     N'Gerente (Solo Lectura / Auditoría)');
 
-    -- 20.2 Catálogo de Permisos Granulares (22 Permisos)
+    -- 20.2 Catálogo de Permisos Granulares
     INSERT INTO dbo.Permiso (CodigoPermiso)
     VALUES
         (N'dashboard.view'),
@@ -50,6 +51,7 @@ BEGIN TRY
         (N'work_order.create'),
         (N'work_order.execute'),
         (N'work_order.approve'),
+        (N'work_order.approve_quality'),
         (N'work_order.print'),
         (N'preventive.view'),
         (N'preventive.manage'),
@@ -90,6 +92,20 @@ BEGIN TRY
         (N'jefe', N'operation_report.edit'),
         (N'jefe', N'kardex.view'),
         (N'jefe', N'employee.manage');
+
+    -- calidad: Calidad / Inocuidad (Doble aprobación de OTs)
+    INSERT INTO dbo.RolPermiso (CodigoRol, CodigoPermiso)
+    VALUES
+        (N'calidad', N'dashboard.view'),
+        (N'calidad', N'asset.view'),
+        (N'calidad', N'work_order.view'),
+        (N'calidad', N'work_order.approve_quality'),
+        (N'calidad', N'work_order.print'),
+        (N'calidad', N'preventive.view'),
+        (N'calidad', N'kardex.view'),
+        (N'calidad', N'breakdown.report'),
+        (N'calidad', N'breakdown.view'),
+        (N'calidad', N'operation_report.view');
 
     -- tecnico: Ejecución y Reporte Técnico en Campo
     INSERT INTO dbo.RolPermiso (CodigoRol, CodigoPermiso)

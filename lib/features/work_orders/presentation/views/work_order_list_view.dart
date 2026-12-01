@@ -8,7 +8,7 @@ import '../viewmodels/work_order_list_viewmodel.dart';
 import 'work_order_create_view.dart';
 import 'work_order_detail_view.dart';
 
-enum _WorkOrderFilter { all, pending, inProgress, completed, cancelled }
+enum _WorkOrderFilter { all, pending, inProgress, reviewPending, completed, cancelled }
 
 enum _WorkOrderTypeFilter { all, preventive, corrective }
 
@@ -64,6 +64,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
       _WorkOrderFilter.all => null,
       _WorkOrderFilter.pending => WorkOrderStatus.pending,
       _WorkOrderFilter.inProgress => WorkOrderStatus.inProgress,
+      _WorkOrderFilter.reviewPending => WorkOrderStatus.reviewPending,
       _WorkOrderFilter.completed => WorkOrderStatus.completed,
       _WorkOrderFilter.cancelled => WorkOrderStatus.cancelled,
     };
@@ -167,12 +168,12 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
   }
 
   Future<void> _openDetail(WorkOrder order) async {
-    final updated = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => WorkOrderDetailView(order: order),
       ),
     );
-    if (updated == true && mounted) {
+    if (mounted) {
       _loadData();
     }
   }
@@ -408,6 +409,12 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                   label: 'En Progreso',
                   isDark: isDark,
                   accentColor: const Color(0xFF0055A5),
+                ),
+                _buildCleanTab(
+                  filter: _WorkOrderFilter.reviewPending,
+                  label: 'Por Validar',
+                  isDark: isDark,
+                  accentColor: const Color(0xFF7C3AED),
                 ),
                 _buildCleanTab(
                   filter: _WorkOrderFilter.completed,
@@ -997,7 +1004,9 @@ class _CleanWorkOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = _getStatusColor(order.status);
-    final statusLabel = _getStatusLabel(order.status);
+    final statusLabel = order.status == WorkOrderStatus.reviewPending
+        ? order.detailedStatusLabel
+        : _getStatusLabel(order.status);
     final timeFormatted = _formatTimestamp(order.createdAt);
     final fullDate = order.createdAt != null
         ? '${order.createdAt!.day.toString().padLeft(2, '0')}/${order.createdAt!.month.toString().padLeft(2, '0')}/${order.createdAt!.year} ${order.createdAt!.hour.toString().padLeft(2, '0')}:${order.createdAt!.minute.toString().padLeft(2, '0')}'

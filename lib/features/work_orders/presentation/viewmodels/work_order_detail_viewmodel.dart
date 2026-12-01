@@ -36,6 +36,7 @@ class WorkOrderDetailViewModel extends ChangeNotifier {
     double? horasReales,
     String? trabajoRealizado,
     String? observaciones,
+    String? approvalType,
   }) async {
     _isProcessing = true;
     _errorMessage = '';
@@ -54,6 +55,7 @@ class WorkOrderDetailViewModel extends ChangeNotifier {
           horasReales: horasReales,
           trabajoRealizado: trabajoRealizado,
           observaciones: observaciones,
+          approvalType: approvalType,
         ),
       );
 

@@ -57,5 +57,57 @@ void main() {
       expect(model.materials.first.quantity, 2.5);
       expect(model.materials.first.unit, 'gal');
     });
+
+    test('parsea correctamente los campos de doble aprobación (Mantenimiento + Calidad)', () {
+      final row = {
+        'WorkOrderId': 'OT-2026-0099',
+        'AssetCode': 'A005-001',
+        'AssetName': 'Selladora Automática',
+        'Description': 'Cambio de resistencia térmica',
+        'Status': 'reviewPending',
+        'Priority': 'medium',
+        'AprobadoPorUsuarioId': 2,
+        'AprobadoPorNombreUsuario': 'Carlos Mantenimiento',
+        'AprobadoEn': '2026-12-01T10:15:00.000Z',
+        'AprobadoCalidadPorUsuarioId': 8,
+        'AprobadoCalidadPorNombreUsuario': 'Ana Calidad',
+        'AprobadoCalidadEn': '2026-12-01T11:30:00.000Z',
+      };
+
+      final model = WorkOrderModel.fromJson(row);
+
+      expect(model.hasMaintenanceApproval, isTrue);
+      expect(model.hasQualityApproval, isTrue);
+      expect(model.hasCompleteDoubleApproval, isTrue);
+      expect(model.approvalCount, 2);
+      expect(model.aprobadoPorNombreUsuario, 'Carlos Mantenimiento');
+      expect(model.aprobadoCalidadPorNombreUsuario, 'Ana Calidad');
+
+      final onlyMaint = WorkOrderModel.fromJson({
+        'WorkOrderId': 'OT-2026-0100',
+        'AssetCode': 'A005-001',
+        'AssetName': 'Selladora Automática',
+        'Description': 'Ajuste',
+        'Status': 'reviewPending',
+        'AprobadoPorNombreUsuario': 'Carlos Mantenimiento',
+      });
+      expect(onlyMaint.hasMaintenanceApproval, isTrue);
+      expect(onlyMaint.hasQualityApproval, isFalse);
+      expect(onlyMaint.approvalCount, 1);
+      expect(onlyMaint.detailedStatusLabel, 'Por Validar (1/2 · Falta Calidad)');
+
+      final onlyQuality = WorkOrderModel.fromJson({
+        'WorkOrderId': 'OT-2026-0101',
+        'AssetCode': 'A005-001',
+        'AssetName': 'Selladora Automática',
+        'Description': 'Ajuste',
+        'Status': 'reviewPending',
+        'AprobadoCalidadPorNombreUsuario': 'Ana Calidad',
+      });
+      expect(onlyQuality.hasMaintenanceApproval, isFalse);
+      expect(onlyQuality.hasQualityApproval, isTrue);
+      expect(onlyQuality.approvalCount, 1);
+      expect(onlyQuality.detailedStatusLabel, 'Por Validar (1/2 · Falta Mtto)');
+    });
   });
 }

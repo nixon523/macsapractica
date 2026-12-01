@@ -6,6 +6,7 @@ void main() {
     test('fromCode mapea códigos conocidos y usa lector como fallback', () {
       expect(UserRole.fromCode('admin'), UserRole.admin);
       expect(UserRole.fromCode('jefe'), UserRole.jefe);
+      expect(UserRole.fromCode('calidad'), UserRole.calidad);
       expect(UserRole.fromCode('jefe_area'), UserRole.jefeArea);
       expect(UserRole.fromCode('lector'), UserRole.lector);
       expect(UserRole.fromCode('reportador'), UserRole.reportador);
@@ -152,9 +153,30 @@ void main() {
       expect(perms, isNot(contains(AppPermissions.userManage)));
     });
 
+    test('el rol calidad incluye aprobación de calidad de OTs sin creación ni edición operativa', () {
+      final perms = UserRole.calidad.defaultPermissions;
+
+      expect(
+        perms,
+        containsAll([
+          AppPermissions.dashboardView,
+          AppPermissions.assetView,
+          AppPermissions.workOrderView,
+          AppPermissions.workOrderApproveQuality,
+          AppPermissions.workOrderPrint,
+          AppPermissions.kardexView,
+          AppPermissions.breakdownView,
+        ]),
+      );
+      expect(perms, isNot(contains(AppPermissions.workOrderApprove)));
+      expect(perms, isNot(contains(AppPermissions.workOrderCreate)));
+      expect(perms, isNot(contains(AppPermissions.userManage)));
+    });
+
     test('suggestFromPosition sugiere el rol adecuado según el puesto del empleado', () {
       expect(UserRole.suggestFromPosition('Jefe de Mantenimiento'), UserRole.jefe);
       expect(UserRole.suggestFromPosition('Jefe de Aseguramiento de Calidad'), UserRole.jefeArea);
+      expect(UserRole.suggestFromPosition('Inspector de Calidad'), UserRole.calidad);
       expect(UserRole.suggestFromPosition('Supervisor de Planta y Producción'), UserRole.reportador);
       expect(UserRole.suggestFromPosition('Gerente de Operaciones'), UserRole.lector);
     });
