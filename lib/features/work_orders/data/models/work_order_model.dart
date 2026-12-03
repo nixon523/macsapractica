@@ -46,6 +46,8 @@ class WorkOrderModel extends WorkOrder {
     super.aprobadoCalidadPorUsuarioId,
     super.aprobadoCalidadPorNombreUsuario,
     super.aprobadoCalidadEn,
+    super.esPersonalExterno,
+    super.assignedEmployeeIds,
   });
 
   factory WorkOrderModel.fromJson(Map<String, dynamic> map, [String? docId]) {
@@ -183,6 +185,25 @@ class WorkOrderModel extends WorkOrder {
     }
 
     final isCompletedVal = map['isCompleted'] ?? map['IsCompleted'];
+    final rawExternal = map['esPersonalExterno'] ?? map['EsPersonalExterno'];
+    final isExternal = rawExternal == true || rawExternal == 1 || rawExternal?.toString() == '1';
+
+    final rawEmpIds = map['assignedEmployeeIds'] ??
+        map['AssignedEmployeeIds'] ??
+        map['AssignedEmployeeIdsCsv'] ??
+        map['assignedEmployeeIdsCsv'];
+    final List<int> empIds = [];
+    if (rawEmpIds is List) {
+      for (final item in rawEmpIds) {
+        final parsed = int.tryParse(item.toString());
+        if (parsed != null && parsed > 0) empIds.add(parsed);
+      }
+    } else if (rawEmpIds is String && rawEmpIds.trim().isNotEmpty) {
+      for (final part in rawEmpIds.split(',')) {
+        final parsed = int.tryParse(part.trim());
+        if (parsed != null && parsed > 0) empIds.add(parsed);
+      }
+    }
 
     return WorkOrderModel(
       id: id,
@@ -241,6 +262,8 @@ class WorkOrderModel extends WorkOrder {
       aprobadoCalidadPorUsuarioId: (map['aprobadoCalidadPorUsuarioId'] ?? map['AprobadoCalidadPorUsuarioId'] as num?)?.toInt(),
       aprobadoCalidadPorNombreUsuario: (map['aprobadoCalidadPorNombreUsuario'] ?? map['AprobadoCalidadPorNombreUsuario'])?.toString(),
       aprobadoCalidadEn: parseDate(map['aprobadoCalidadEn'] ?? map['AprobadoCalidadEn']),
+      esPersonalExterno: isExternal,
+      assignedEmployeeIds: empIds,
     );
   }
 
@@ -262,6 +285,8 @@ class WorkOrderModel extends WorkOrder {
       'requestedWorkTypes': requestedWorkTypes,
       'assignedTo': assignedTo,
       'assignedStaffCount': assignedStaffCount,
+      'esPersonalExterno': esPersonalExterno,
+      'assignedEmployeeIds': assignedEmployeeIds,
       'estimatedHours': estimatedHours,
       'actualHours': actualHours,
       'materials': materials.map((m) => m.toMap()).toList(),

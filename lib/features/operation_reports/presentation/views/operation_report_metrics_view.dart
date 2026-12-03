@@ -78,32 +78,47 @@ class _OperationReportMetricsViewState
         children: [
           // Encabezado
           Container(
+            width: double.infinity,
             color: colors.primaryContainer.withValues(alpha: 0.2),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Icon(Icons.precision_manufacturing, color: colors.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.nombreActivo,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold)),
-                      Text(
-                        '${_fmt(_desde)} – ${_fmt(_hasta)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurface.withValues(alpha: 0.6)),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final showInlineButton = constraints.maxWidth >= 380;
+                return Row(
+                  children: [
+                    Icon(Icons.precision_manufacturing, color: colors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.nombreActivo,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            '${_fmt(_desde)} – ${_fmt(_hasta)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (showInlineButton) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _pickRange,
+                        child: const Text('Cambiar rango'),
                       ),
                     ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: _pickRange,
-                  child: const Text('Cambiar rango'),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
           Expanded(
@@ -154,15 +169,17 @@ class _MetricsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       children: [
         // KPI Principal: Disponibilidad
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(isMobile ? 18 : 24),
             child: Column(
               children: [
                 Text(
@@ -177,7 +194,7 @@ class _MetricsBody extends StatelessWidget {
                   style: theme.textTheme.headlineLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: _dispColor(m.disponibilidadPct, colors),
-                    fontSize: 56,
+                    fontSize: screenWidth < 360 ? 44 : 56,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -205,30 +222,51 @@ class _MetricsBody extends StatelessWidget {
 
         // MTBF / MTTR
         if (m.mtbfHoras != null || m.mttrHoras != null) ...[
-          Row(
-            children: [
-              if (m.mtbfHoras != null)
-                Expanded(
-                  child: _KpiCard(
-                    label: 'MTBF',
-                    subtitle: 'Tiempo medio entre fallos',
-                    value: '${m.mtbfHoras!.toStringAsFixed(1)}h',
-                    color: colors.primary,
-                    icon: Icons.timer_outlined,
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final mtbfCard = m.mtbfHoras != null
+                  ? _KpiCard(
+                      label: 'MTBF',
+                      subtitle: 'Tiempo medio entre fallos',
+                      value: '${m.mtbfHoras!.toStringAsFixed(1)}h',
+                      color: colors.primary,
+                      icon: Icons.timer_outlined,
+                    )
+                  : null;
+              final mttrCard = m.mttrHoras != null
+                  ? _KpiCard(
+                      label: 'MTTR',
+                      subtitle: 'Tiempo medio de reparación',
+                      value: '${m.mttrHoras!.toStringAsFixed(1)}h',
+                      color: colors.error,
+                      icon: Icons.build_circle_outlined,
+                    )
+                  : null;
+
+              if (constraints.maxWidth < 360) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ?mtbfCard,
+                    if (mtbfCard != null && mttrCard != null)
+                      const SizedBox(height: 12),
+                    ?mttrCard,
+                  ],
+                );
+              }
+
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (mtbfCard != null) Expanded(child: mtbfCard),
+                    if (mtbfCard != null && mttrCard != null)
+                      const SizedBox(width: 12),
+                    if (mttrCard != null) Expanded(child: mttrCard),
+                  ],
                 ),
-              const SizedBox(width: 12),
-              if (m.mttrHoras != null)
-                Expanded(
-                  child: _KpiCard(
-                    label: 'MTTR',
-                    subtitle: 'Tiempo medio de reparación',
-                    value: '${m.mttrHoras!.toStringAsFixed(1)}h',
-                    color: colors.error,
-                    icon: Icons.build_circle_outlined,
-                  ),
-                ),
-            ],
+              );
+            },
           ),
           const SizedBox(height: 16),
         ],
@@ -283,11 +321,17 @@ class _KpiCard extends StatelessWidget {
               children: [
                 Icon(icon, color: color, size: 20),
                 const SizedBox(width: 6),
-                Text(label,
+                Expanded(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: color)),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: color,
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),

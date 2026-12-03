@@ -1,3 +1,4 @@
+import '../../../../core/utils/text_sanitizer.dart';
 import '../../domain/entities/unit_of_measure.dart';
 
 class UnitOfMeasureModel extends UnitOfMeasure {
@@ -13,8 +14,8 @@ class UnitOfMeasureModel extends UnitOfMeasure {
       id: json['id'] is int
           ? json['id'] as int
           : int.tryParse(json['id']?.toString() ?? json['UnidadMedidaId']?.toString() ?? '0') ?? 0,
-      code: (json['code'] ?? json['Codigo'] ?? '').toString().trim(),
-      name: (json['name'] ?? json['Nombre'] ?? '').toString().trim(),
+      code: TextSanitizer.fixEncoding((json['code'] ?? json['Codigo'] ?? '').toString()).trim(),
+      name: TextSanitizer.fixEncoding((json['name'] ?? json['Nombre'] ?? '').toString()).trim(),
       isActive: json['isActive'] == true ||
           json['Activo'] == true ||
           json['isActive'] == 1 ||

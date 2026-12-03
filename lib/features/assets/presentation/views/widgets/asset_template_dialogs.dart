@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:macsapractica/app/widgets/app_dialog.dart';
 import 'package:macsapractica/features/assets/domain/entities/area.dart';
 import 'package:macsapractica/features/assets/domain/entities/asset.dart';
 import 'package:macsapractica/features/assets/domain/entities/asset_template.dart';
 import 'package:macsapractica/features/assets/domain/usecases/asset_template_usecases.dart';
 import 'package:macsapractica/features/assets/presentation/viewmodels/area_list_viewmodel.dart';
 import 'package:macsapractica/features/assets/presentation/viewmodels/asset_template_viewmodel.dart';
+import 'package:macsapractica/features/auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import 'area_search_dialog.dart';
 
 /// Diálogo para guardar un árbol de activo como plantilla reutilizable.
@@ -85,88 +87,78 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
   Widget build(BuildContext context) {
     final vm = context.watch<AssetTemplateViewModel>();
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.teal.shade50,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.bookmark_add, color: Colors.teal.shade700, size: 24),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text(
-              'Guardar como Plantilla',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+    return AppDialog(
+      maxWidth: 480,
+      scrollable: true,
+      icon: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.teal.shade50,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(Icons.bookmark_add, color: Colors.teal.shade700, size: 24),
       ),
-      content: SizedBox(
-        width: math.min(MediaQuery.sizeOf(context).width * 0.92, 480.0),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.teal.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.teal.shade200),
+      title: const Text(
+        'Guardar como Plantilla',
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.teal.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.teal.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Activo origen: ${widget.sourceAsset.id} (${widget.sourceAsset.name})',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Colors.teal.shade900,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Activo origen: ${widget.sourceAsset.id} (${widget.sourceAsset.name})',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: Colors.teal.shade900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Se registrará la estructura jerárquica de este equipo y sus componentes para usarla como molde al crear nuevos equipos idénticos.',
-                        style: TextStyle(fontSize: 12, color: Colors.teal.shade900),
-                      ),
-                    ],
+                  const SizedBox(height: 4),
+                  Text(
+                    'Se registrará la estructura jerárquica de este equipo y sus componentes para usarla como molde al crear nuevos equipos idénticos.',
+                    style: TextStyle(fontSize: 12, color: Colors.teal.shade900),
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la plantilla *',
-                    hintText: 'Ej: Plantilla Máquina Clasificadora',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.bookmark_outline),
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'El nombre es obligatorio.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _descCtrl,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripción / Aplicación (opcional)',
-                    hintText: 'Detalles sobre para qué equipos o líneas se aplica esta plantilla...',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.description_outlined),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Nombre de la plantilla *',
+                hintText: 'Ej: Plantilla Máquina Clasificadora',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.bookmark_outline),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'El nombre es obligatorio.'
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _descCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Descripción / Aplicación (opcional)',
+                hintText: 'Detalles sobre para qué equipos o líneas se aplica esta plantilla...',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.description_outlined),
+              ),
+            ),
+          ],
         ),
       ),
       actions: [
@@ -258,8 +250,11 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Eliminar Plantilla'),
-        content: Text('¿Seguro que deseas eliminar la plantilla "${template.name}"? Esta acción no se puede deshacer.'),
+        content: SingleChildScrollView(
+          child: Text('¿Seguro que deseas eliminar la plantilla "${template.name}"? Esta acción no se puede deshacer.'),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
@@ -284,6 +279,9 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AssetTemplateViewModel>();
+    final authVm = context.watch<AuthViewModel>();
+    final canManageTemplates = authVm.hasPermission('asset.template_manage');
+    final canInstantiate = authVm.hasPermission('asset.create');
     final templates = vm.templates.where((t) {
       if (_filter.isEmpty) return true;
       return t.name.toLowerCase().contains(_filter) ||
@@ -291,99 +289,117 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
           t.sourceAssetCode.toLowerCase().contains(_filter);
     }).toList();
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.auto_awesome_motion, color: Color(0xFF0055A5), size: 24),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text(
-              'Catálogo de Plantillas de Activos',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: math.min(MediaQuery.sizeOf(context).width * 0.92, 620.0),
-        height: 480,
-        child: Column(
-          children: [
-            TextField(
-              controller: _searchCtrl,
-              decoration: InputDecoration(
-                hintText: 'Buscar plantilla por nombre o activo...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _filter.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () => _searchCtrl.clear(),
-                      )
-                    : null,
-                border: const OutlineInputBorder(),
-                isDense: true,
+    final media = MediaQuery.of(context);
+    final isCompact = media.size.width < 520;
+    final dialogWidth = math.min(media.size.width * 0.92, 620.0);
+    final maxHeight = math.max(
+      260.0,
+      (media.size.height - media.viewInsets.bottom) * 0.85,
+    );
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: dialogWidth,
+          maxHeight: math.min(600.0, maxHeight),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(isCompact ? 16 : 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.auto_awesome_motion, color: Color(0xFF0055A5), size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Catálogo de Plantillas de Activos',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: vm.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : templates.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade400),
-                              const SizedBox(height: 12),
-                              Text(
-                                _filter.isNotEmpty
-                                    ? 'No se encontraron plantillas con ese filtro.'
-                                    : 'Aún no hay plantillas registradas.\nGuarda una estructura desde el detalle de cualquier activo.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                              ),
-                            ],
-                          ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchCtrl,
+                decoration: InputDecoration(
+                  hintText: 'Buscar plantilla por nombre o activo...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _filter.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () => _searchCtrl.clear(),
                         )
-                      : ListView.separated(
-                          itemCount: templates.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (ctx, idx) {
-                            final item = templates[idx];
-                            return ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              leading: CircleAvatar(
-                                backgroundColor: Colors.teal.shade50,
-                                child: Icon(Icons.account_tree_outlined, color: Colors.teal.shade800),
+                      : null,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: vm.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : templates.isEmpty
+                        ? Center(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade400),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    _filter.isNotEmpty
+                                        ? 'No se encontraron plantillas con ese filtro.'
+                                        : 'Aún no hay plantillas registradas.\nGuarda una estructura desde el detalle de cualquier activo.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                                  ),
+                                ],
                               ),
-                              title: Text(
-                                item.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                              ),
-                              subtitle: Column(
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: templates.length,
+                            separatorBuilder: (_, _) => const Divider(height: 1),
+                            itemBuilder: (ctx, idx) {
+                              final item = templates[idx];
+                              final infoColumn = Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Text(
+                                    item.name,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
                                   if (item.description != null && item.description!.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
                                     Text(
                                       item.description!,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 12),
                                     ),
-                                    const SizedBox(height: 2),
                                   ],
-                                  Row(
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -400,7 +416,6 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                       Text(
                                         'Molde: ${item.sourceAssetCode}',
                                         style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
@@ -408,27 +423,76 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
                                     ],
                                   ),
                                 ],
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
+                              );
+
+                              final actions = Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
-                                    tooltip: 'Eliminar plantilla',
-                                    onPressed: () => _confirmDelete(item),
-                                  ),
-                                  FilledButton.tonalIcon(
-                                    icon: const Icon(Icons.add, size: 16),
-                                    label: const Text('Crear Activo'),
-                                    onPressed: () => _instantiate(item),
-                                  ),
+                                  if (canManageTemplates)
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                                      tooltip: 'Eliminar plantilla',
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () => _confirmDelete(item),
+                                    ),
+                                  if (canInstantiate)
+                                    FilledButton.tonalIcon(
+                                      icon: const Icon(Icons.add, size: 16),
+                                      label: const Text('Crear Activo'),
+                                      onPressed: () => _instantiate(item),
+                                    ),
                                 ],
-                              ),
-                            );
-                          },
-                        ),
-            ),
-          ],
+                              );
+
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                child: isCompact
+                                    ? Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              CircleAvatar(
+                                                backgroundColor: Colors.teal.shade50,
+                                                child: Icon(Icons.account_tree_outlined, color: Colors.teal.shade800),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(child: infoColumn),
+                                            ],
+                                          ),
+                                          if (canManageTemplates || canInstantiate) ...[
+                                            const SizedBox(height: 8),
+                                            Align(
+                                              alignment: Alignment.centerRight,
+                                              child: actions,
+                                            ),
+                                          ],
+                                        ],
+                                      )
+                                    : Row(
+                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                        children: [
+                                          CircleAvatar(
+                                            backgroundColor: Colors.teal.shade50,
+                                            child: Icon(Icons.account_tree_outlined, color: Colors.teal.shade800),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(child: infoColumn),
+                                          if (canManageTemplates || canInstantiate) ...[
+                                            const SizedBox(width: 8),
+                                            actions,
+                                          ],
+                                        ],
+                                      ),
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -562,181 +626,171 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
     final areaVm = context.watch<AreaListViewModel>();
     final areas = areaVm.state.areas;
 
-    return AlertDialog(
-      title: Row(
+    return AppDialog(
+      maxWidth: 500,
+      scrollable: true,
+      icon: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(Icons.add_business, color: Colors.blue.shade700, size: 24),
+      ),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.blue.shade50,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.add_business, color: Colors.blue.shade700, size: 24),
+          const Text(
+            'Crear Equipo desde Plantilla',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Crear Equipo desde Plantilla',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  widget.template.name,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                ),
-              ],
-            ),
+          Text(
+            widget.template.name,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
           ),
         ],
       ),
-      content: SizedBox(
-        width: math.min(MediaQuery.sizeOf(context).width * 0.92, 500.0),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Info banner
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.blue.shade200),
-                  ),
-                  child: Text(
-                    'Se generarán ${widget.template.totalNodes} componentes jerárquicos automáticamente en el área seleccionada.',
-                    style: TextStyle(fontSize: 12, color: Colors.blue.shade900),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Selector de Área
-                Text(
-                  'Área Destino *',
-                  style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: _isProcessing ? null : () => _pickArea(areas),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade400),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.location_on_outlined, size: 20, color: Color(0xFF0055A5)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _selectedAreaId != null
-                                ? '$_selectedAreaId - ${_selectedAreaName ?? ""}'
-                                : 'Seleccione área destino...',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: _selectedAreaId != null ? FontWeight.w600 : FontWeight.normal,
-                              color: _selectedAreaId != null ? Colors.black87 : Colors.grey.shade600,
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.arrow_drop_down, color: Colors.grey),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Nombre equipo raíz
-                TextFormField(
-                  controller: _nameCtrl,
-                  enabled: !_isProcessing,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre del equipo raíz *',
-                    hintText: 'Ej: Clasificadora 3',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.label_outline),
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'El nombre del activo raíz es obligatorio.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-
-                // Serie
-                TextFormField(
-                  controller: _serialCtrl,
-                  enabled: !_isProcessing,
-                  decoration: const InputDecoration(
-                    labelText: 'N° de Serie nuevo equipo (opcional)',
-                    hintText: 'Dejar vacío si aún no se tiene la serie',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.qr_code),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Observaciones
-                TextFormField(
-                  controller: _observationsCtrl,
-                  enabled: !_isProcessing,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Observaciones (opcional)',
-                    hintText: 'Notas de instalación o condiciones...',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.notes_outlined),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Switch Atributos técnicos
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _copyAttributes,
-                  onChanged: _isProcessing ? null : (val) => setState(() => _copyAttributes = val),
-                  title: const Text(
-                    '¿Copiar atributos técnicos predefinidos?',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Traspasa los valores y unidades de medida registradas en la plantilla a todos los componentes.',
-                    style: TextStyle(fontSize: 11.5),
-                  ),
-                ),
-
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.red.shade200),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.error_outline, size: 18, color: Colors.red.shade800),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: TextStyle(fontSize: 12, color: Colors.red.shade900),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Info banner
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.blue.shade200),
+              ),
+              child: Text(
+                'Se generarán ${widget.template.totalNodes} componentes jerárquicos automáticamente en el área seleccionada.',
+                style: TextStyle(fontSize: 12, color: Colors.blue.shade900),
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+
+            // Selector de Área
+            Text(
+              'Área Destino *',
+              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: _isProcessing ? null : () => _pickArea(areas),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade400),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.location_on_outlined, size: 20, color: Color(0xFF0055A5)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _selectedAreaId != null
+                            ? '$_selectedAreaId - ${_selectedAreaName ?? ""}'
+                            : 'Seleccione área destino...',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: _selectedAreaId != null ? FontWeight.w600 : FontWeight.normal,
+                          color: _selectedAreaId != null ? Colors.black87 : Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Nombre equipo raíz
+            TextFormField(
+              controller: _nameCtrl,
+              enabled: !_isProcessing,
+              decoration: const InputDecoration(
+                labelText: 'Nombre del equipo raíz *',
+                hintText: 'Ej: Clasificadora 3',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.label_outline),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'El nombre del activo raíz es obligatorio.'
+                  : null,
+            ),
+            const SizedBox(height: 16),
+
+            // Serie
+            TextFormField(
+              controller: _serialCtrl,
+              enabled: !_isProcessing,
+              decoration: const InputDecoration(
+                labelText: 'N° de Serie nuevo equipo (opcional)',
+                hintText: 'Dejar vacío si aún no se tiene la serie',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.qr_code),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Observaciones
+            TextFormField(
+              controller: _observationsCtrl,
+              enabled: !_isProcessing,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Observaciones (opcional)',
+                hintText: 'Notas de instalación o condiciones...',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.notes_outlined),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Switch Atributos técnicos
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _copyAttributes,
+              onChanged: _isProcessing ? null : (val) => setState(() => _copyAttributes = val),
+              title: const Text(
+                '¿Copiar atributos técnicos predefinidos?',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Traspasa los valores y unidades de medida registradas en la plantilla a todos los componentes.',
+                style: TextStyle(fontSize: 11.5),
+              ),
+            ),
+
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, size: 18, color: Colors.red.shade800),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
       ),
       actions: [

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/area.dart';
@@ -62,11 +64,21 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
           costCenter.contains(_query);
     }).toList();
 
+    final media = MediaQuery.of(context);
+    final availableHeight = math.max(
+      240.0,
+      (media.size.height - media.viewInsets.bottom) * 0.85,
+    );
+
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 560),
+        constraints: BoxConstraints(
+          maxWidth: 480,
+          maxHeight: math.min(560.0, availableHeight),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,19 +89,25 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: const [
-                      Icon(Icons.apartment_outlined, size: 22, color: Color(0xFF0284C7)),
-                      SizedBox(width: 10),
-                      Text(
-                        'Seleccionar Área',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                  Expanded(
+                    child: Row(
+                      children: const [
+                        Icon(Icons.apartment_outlined, size: 22, color: Color(0xFF0284C7)),
+                        SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            'Seleccionar Área',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, size: 20),

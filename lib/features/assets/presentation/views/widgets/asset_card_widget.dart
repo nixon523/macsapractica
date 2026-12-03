@@ -198,6 +198,39 @@ class AssetCardWidget extends StatelessWidget {
                                 ],
                               ),
                             ],
+                            if (isMobile) ...[
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: levelBg,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: levelColor.withValues(alpha: 0.25),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      levelLabel,
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: levelColor,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!asset.isActive)
+                                    _StatusChip(status: asset.status),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -208,36 +241,37 @@ class AssetCardWidget extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Badge de Nivel con color de activo en la derecha
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: levelBg,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: levelColor.withValues(alpha: 0.25),
+                          if (!isMobile) ...[
+                            // Badge de Nivel con color de activo en la derecha
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: levelBg,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: levelColor.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Text(
+                                levelLabel,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ).copyWith(color: levelColor),
                               ),
                             ),
-                            child: Text(
-                              levelLabel,
-                              style: TextStyle(
-                                fontSize: isMobile ? 9.5 : 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: levelColor,
-                              ),
-                            ),
-                          ),
 
-                          if (!asset.isActive) ...[
-                            const SizedBox(width: 4),
-                            _StatusChip(status: asset.status),
+                            if (!asset.isActive) ...[
+                              const SizedBox(width: 4),
+                              _StatusChip(status: asset.status),
+                            ],
                           ],
 
                           if (onEdit != null) ...[
-                            const SizedBox(width: 2),
+                            if (!isMobile) const SizedBox(width: 2),
                             IconButton(
                               icon: const Icon(Icons.edit_outlined, size: 16),
                               tooltip: 'Editar activo',

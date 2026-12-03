@@ -395,7 +395,9 @@ class WorkOrderPdfBuilder {
                               pw.TableRow(children: [
                                 _fieldCell(
                                   'Cantidad de personal asignado:',
-                                  order.assignedStaffCount != null ? '${order.assignedStaffCount}' : 'N/D',
+                                  order.esPersonalExterno
+                                      ? '${order.assignedStaffCount ?? 1} (Personal Externo)'
+                                      : (order.assignedStaffCount != null ? '${order.assignedStaffCount}' : 'N/D'),
                                 ),
                                 _fieldCell(
                                   'Horas estimadas para la tarea:',
@@ -454,7 +456,8 @@ class WorkOrderPdfBuilder {
               pw.Spacer(),
 
               // ═══════════════════════════════════════
-              // FIRMAS INSTITUCIONALES (JEFE DE ÁREA / EJECUTÓ / MANTENIMIENTO / CALIDAD)
+              // FIRMAS INSTITUCIONALES (EJECUTÓ / CALIDAD / JEFE DE MANTENIMIENTO)
+              // El espacio sobre cada línea queda libre para la firma manuscrita.
               // ═══════════════════════════════════════
               pw.SizedBox(height: 8),
               pw.Row(
@@ -462,28 +465,21 @@ class WorkOrderPdfBuilder {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   _buildSignatureBox(
-                    label: 'JEFE DE ÁREA',
-                    roleSublabel: 'Recepción del trabajo',
-                    name: order.areaHeadResponsible,
-                    width: 126,
-                  ),
-                  _buildSignatureBox(
                     label: 'EJECUTÓ',
-                    roleSublabel: 'Personal Mantenimiento',
-                    name: order.maintenanceResponsible ?? order.assignedTo,
-                    width: 126,
+                    roleSublabel: order.esPersonalExterno
+                        ? 'Personal Externo (Contratista)'
+                        : 'Personal de Mantenimiento',
+                    width: 160,
                   ),
                   _buildSignatureBox(
-                    label: 'APROBÓ MTTO',
-                    roleSublabel: 'Jefatura Mantenimiento',
-                    name: order.aprobadoPorNombreUsuario ?? order.maintenanceHeadResponsible,
-                    width: 126,
-                  ),
-                  _buildSignatureBox(
-                    label: 'APROBÓ CALIDAD',
+                    label: 'CALIDAD',
                     roleSublabel: 'Calidad / Inocuidad',
-                    name: order.aprobadoCalidadPorNombreUsuario ?? order.accHaccpResponsible,
-                    width: 126,
+                    width: 160,
+                  ),
+                  _buildSignatureBox(
+                    label: 'JEFE DE MANTENIMIENTO',
+                    roleSublabel: 'Jefatura de Mantenimiento',
+                    width: 160,
                   ),
                 ],
               ),
@@ -668,10 +664,10 @@ class WorkOrderPdfBuilder {
   }
 
   // ─── Helper: Signature box idéntico al formato oficial Macsa ───
+  // No imprime nombres: el espacio superior es exclusivo para la firma.
   static pw.Widget _buildSignatureBox({
     required String label,
     String? roleSublabel,
-    String? name,
     double width = 160,
   }) {
     return pw.Container(
@@ -680,21 +676,7 @@ class WorkOrderPdfBuilder {
         mainAxisSize: pw.MainAxisSize.min,
         crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
-          pw.Container(
-            height: 18,
-            alignment: pw.Alignment.bottomCenter,
-            child: pw.Text(
-              name != null && name.trim().isNotEmpty ? name.toUpperCase() : '',
-              style: pw.TextStyle(
-                fontSize: 8,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.black,
-              ),
-              textAlign: pw.TextAlign.center,
-              maxLines: 1,
-            ),
-          ),
-          pw.SizedBox(height: 2),
+          pw.SizedBox(height: 20),
           pw.Container(
             width: width,
             height: 1,

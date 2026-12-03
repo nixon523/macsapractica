@@ -73,11 +73,13 @@ class BreakdownReportModel extends BreakdownReport {
               map['CodigoActivo'] ??
               '')
           .toString(),
-      assetName: (map['assetName'] ??
-              map['AssetName'] ??
-              map['NombreActivo'] ??
-              '')
-          .toString(),
+      assetName: TextSanitizer.fixEncoding(
+        (map['assetName'] ??
+                map['AssetName'] ??
+                map['NombreActivo'] ??
+                '')
+            .toString(),
+      ),
       areaId: (map['areaId'] ?? map['AreaId'] ?? '').toString(),
       description: TextSanitizer.cleanDescription((map['description'] ??
               map['Description'] ??
@@ -90,11 +92,13 @@ class BreakdownReportModel extends BreakdownReport {
               map['ReportadoPorUsuarioId'] ??
               '')
           .toString(),
-      reportedByUserName: (map['reportedByUserName'] ??
-              map['ReportedByUserName'] ??
-              map['ReportadoPorNombreUsuario'] ??
-              '')
-          .toString(),
+      reportedByUserName: TextSanitizer.fixEncoding(
+        (map['reportedByUserName'] ??
+                map['ReportedByUserName'] ??
+                map['ReportadoPorNombreUsuario'] ??
+                '')
+            .toString(),
+      ),
       reportedAt: parseDate(map['reportedAt'] ??
           map['ReportedAt'] ??
           map['ReportadoEn']),

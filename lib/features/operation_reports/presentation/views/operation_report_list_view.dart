@@ -9,6 +9,7 @@ import '../../../../features/assets/domain/usecases/get_areas_usecase.dart';
 import '../../../../features/auth_permissions/domain/entities/user_role.dart';
 import '../../../../features/auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../../../app/di/get_it.dart';
+import '../../../../app/widgets/app_dialog.dart';
 import '../../domain/entities/operation_report.dart';
 import '../viewmodels/operation_report_viewmodel.dart';
 import 'operation_report_form_view.dart';
@@ -123,29 +124,33 @@ class _OperationReportListViewState extends State<OperationReportListView> {
     final currentError = vm.viewMode == OperationReportViewMode.weekly
         ? vm.weeklyError
         : vm.monthlyError;
+    final hasParentAppBar = Scaffold.maybeOf(context)?.hasAppBar ?? false;
+
+    void handleRefresh() {
+      if (_selectedAreaId == null) return;
+      if (vm.viewMode == OperationReportViewMode.weekly) {
+        vm.cargarSemana(_selectedAreaId!);
+      } else {
+        vm.cargarMes(_selectedAreaId!);
+      }
+    }
 
     return Scaffold(
       backgroundColor: colors.surface,
-      appBar: AppBar(
-        title: const Text('Disponibilidad Operativa'),
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Actualizar',
-            onPressed: _selectedAreaId == null
-                ? null
-                : () {
-                    if (vm.viewMode == OperationReportViewMode.weekly) {
-                      vm.cargarSemana(_selectedAreaId!);
-                    } else {
-                      vm.cargarMes(_selectedAreaId!);
-                    }
-                  },
-          ),
-        ],
-      ),
+      appBar: hasParentAppBar
+          ? null
+          : AppBar(
+              title: const Text('Disponibilidad Operativa'),
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Actualizar',
+                  onPressed: _selectedAreaId == null ? null : handleRefresh,
+                ),
+              ],
+            ),
       body: Column(
         children: [
           // Selector de Área Limpio y Buscable
@@ -159,6 +164,10 @@ class _OperationReportListViewState extends State<OperationReportListView> {
           _TimeNavigationControlBar(
             vm: vm,
             onPickDate: () => _pickDateOrMonth(context, vm),
+            onRefresh: hasParentAppBar
+                ? (_selectedAreaId == null ? null : handleRefresh)
+                : null,
+            showRefreshButton: hasParentAppBar,
           ),
 
           // Contenido Principal (Semanal o Mensual)
@@ -285,28 +294,24 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final availableHeight = MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
     final filtered = widget.areas.where((a) {
       final q = _query.toLowerCase().trim();
       if (q.isEmpty) return true;
       return a.id.toLowerCase().contains(q) || a.name.toLowerCase().contains(q);
     }).toList();
 
-    return AlertDialog(
-      title: const Row(
-        children: [
-          Icon(Icons.factory, color: Color(0xFF0288D1)),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Seleccionar Área de Proceso',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
+    return AppDialog(
+      scrollable: false,
+      icon: const Icon(Icons.factory, color: Color(0xFF0288D1)),
+      title: const Text(
+        'Seleccionar Área de Proceso',
+        overflow: TextOverflow.ellipsis,
       ),
       content: SizedBox(
         width: double.maxFinite,
-        height: math.min(400.0, MediaQuery.sizeOf(context).height * 0.5),
+        height: math.min(400.0, math.max(180.0, availableHeight * 0.5)),
         child: Column(
           children: [
             TextField(
@@ -391,10 +396,14 @@ class _TimeNavigationControlBar extends StatelessWidget {
   const _TimeNavigationControlBar({
     required this.vm,
     required this.onPickDate,
+    this.onRefresh,
+    this.showRefreshButton = false,
   });
 
   final OperationReportViewModel vm;
   final VoidCallback onPickDate;
+  final VoidCallback? onRefresh;
+  final bool showRefreshButton;
 
   @override
   Widget build(BuildContext context) {
@@ -468,12 +477,15 @@ class _TimeNavigationControlBar extends StatelessWidget {
                     children: [
                       const Icon(Icons.calendar_today, size: 13),
                       const SizedBox(width: 5),
-                      Text(
-                        isWeekly ? vm.weekLabel : vm.monthLabel,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: colors.primary,
-                          fontSize: 12.5,
+                      Flexible(
+                        child: Text(
+                          isWeekly ? vm.weekLabel : vm.monthLabel,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: colors.primary,
+                            fontSize: 12.5,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 2),
@@ -508,6 +520,15 @@ class _TimeNavigationControlBar extends StatelessWidget {
                 icon: const Icon(Icons.today, size: 13),
                 label: const Text('Hoy', style: TextStyle(fontSize: 11)),
               ),
+              if (showRefreshButton)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  tooltip: 'Actualizar',
+                  onPressed: onRefresh,
+                ),
             ],
           ),
         ],
@@ -540,10 +561,10 @@ class _WeeklyGrid extends StatelessWidget {
     final theme  = Theme.of(context);
     final colors = theme.colorScheme;
     final authVm  = context.watch<AuthViewModel>();
-    final canEdit = authVm.hasPermission(AppPermissions.operationReportEdit) ||
-        authVm.hasPermission(AppPermissions.assetEdit);
+    final canEdit = authVm.hasPermission(AppPermissions.operationReportEdit);
     final equipos = vm.weeklyReports.keys.toList();
     final monday  = vm.currentMonday;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return SingleChildScrollView(
       scrollDirection: Axis.vertical,
@@ -608,7 +629,7 @@ class _WeeklyGrid extends StatelessWidget {
                   Tooltip(
                     message: '$codigo – $nombre',
                     child: SizedBox(
-                      width: 220,
+                      width: isMobile ? 155 : 220,
                       child: Text(
                         nombre,
                         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -760,6 +781,7 @@ class _MonthlyGrid extends StatelessWidget {
     final theme     = Theme.of(context);
     final colors    = theme.colorScheme;
     final summaries = vm.monthlySummaries;
+    final isMobile  = MediaQuery.sizeOf(context).width < 600;
 
     return SingleChildScrollView(
       scrollDirection: Axis.vertical,
@@ -790,7 +812,7 @@ class _MonthlyGrid extends StatelessWidget {
                   Tooltip(
                     message: '${s.codigoActivo} – ${s.nombreActivo}',
                     child: SizedBox(
-                      width: 220,
+                      width: isMobile ? 155 : 220,
                       child: Text(
                         s.nombreActivo,
                         style: const TextStyle(fontWeight: FontWeight.w600),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../core/audio/notification_sound.dart';
@@ -143,11 +144,18 @@ Future<void> configureDependencies() async {
   await getIt.reset();
 
   // --- CAPA DE RED Y SESIÓN ---
+  final resolvedApiUrl = await ApiClient.resolveDefaultBaseUrl();
+  if (kDebugMode) {
+    debugPrint('[ApiClient] Base URL activa: $resolvedApiUrl');
+  }
   getIt.registerLazySingleton<SessionManager>(
     () => SessionManager.instance,
   );
   getIt.registerLazySingleton<ApiClient>(
-    () => ApiClient(sessionManager: getIt<SessionManager>()),
+    () => ApiClient(
+      baseUrl: resolvedApiUrl,
+      sessionManager: getIt<SessionManager>(),
+    ),
   );
 
   // --- CAPA DE DATOS (DataSources + Repositorios Impl) ---
@@ -599,6 +607,8 @@ Future<void> configureDependencies() async {
       getAllWorkOrdersUseCase: getIt<GetAllWorkOrdersUseCase>(),
       getAllBreakdownReportsUseCase: getIt<GetAllBreakdownReportsUseCase>(),
       preventiveScheduleRepository: getIt<PreventiveScheduleRepository>(),
+      listarEquiposProcesoUseCase: getIt<ListarEquiposProceso>(),
+      getAreasUseCase: getIt<GetAreasUseCase>(),
     ),
   );
 

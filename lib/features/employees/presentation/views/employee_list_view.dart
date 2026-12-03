@@ -116,32 +116,11 @@ class _EmployeeListViewState extends State<EmployeeListView> {
     final isDark = theme.brightness == Brightness.dark;
     final vm = context.watch<EmployeeListViewModel>();
     final authVm = context.watch<AuthViewModel>();
-    final canManage = authVm.currentUser?.isAdmin == true ||
-        authVm.currentUser?.role.code == 'jefe';
+    final canManage = authVm.hasPermission('employee.manage');
 
     final employees = vm.filteredEmployees;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Catálogo de Empleados y Personal Técnico'),
-        actions: [
-          if (canManage)
-            TextButton.icon(
-              onPressed: _openManagePositionsDialog,
-              icon: const Icon(Icons.work_history_outlined, size: 18),
-              label: const Text('Puestos'),
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF0055A5),
-                textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-            ),
-          IconButton(
-            tooltip: 'Refrescar',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => vm.loadEmployees(),
-          ),
-        ],
-      ),
       floatingActionButton: canManage
           ? FloatingActionButton.extended(
               backgroundColor: const Color(0xFF0055A5),
@@ -153,70 +132,126 @@ class _EmployeeListViewState extends State<EmployeeListView> {
           : null,
       body: Column(
         children: [
-          // Barra de Búsqueda y Filtros
+          // Barra de Búsqueda, Acciones y Filtros
           Container(
             color: isDark ? const Color(0xFF1E293B) : Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged: vm.setSearchQuery,
-                        decoration: InputDecoration(
-                          hintText: 'Buscar por nombre, puesto o área...',
-                          prefixIcon: const Icon(Icons.search, size: 20),
-                          suffixIcon: _searchCtrl.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear, size: 18),
-                                  onPressed: () {
-                                    _searchCtrl.clear();
-                                    vm.setSearchQuery('');
-                                  },
-                                )
-                              : null,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 600;
+                final searchField = TextField(
+                  controller: _searchCtrl,
+                  onChanged: vm.setSearchQuery,
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por nombre, puesto o área...',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: _searchCtrl.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              vm.setSearchQuery('');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                );
+
+                final activeChip = FilterChip(
+                  selected: vm.showOnlyActive,
+                  label: const Text('Solo Activos'),
+                  onSelected: (_) => vm.toggleShowOnlyActive(),
+                );
+
+                final positionsBtn = canManage
+                    ? OutlinedButton.icon(
+                        onPressed: _openManagePositionsDialog,
+                        icon: const Icon(Icons.work_history_outlined, size: 18),
+                        label: const Text('Puestos'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0055A5),
+                          side: BorderSide(color: const Color(0xFF0055A5).withValues(alpha: 0.35)),
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                         ),
+                      )
+                    : null;
+
+                final refreshBtn = IconButton.outlined(
+                  tooltip: 'Refrescar',
+                  icon: const Icon(Icons.refresh, size: 20),
+                  onPressed: () => vm.loadEmployees(),
+                );
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isCompact) ...[
+                      searchField,
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          activeChip,
+                          Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              ?positionsBtn,
+                              refreshBtn,
+                            ],
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    FilterChip(
-                      selected: vm.showOnlyActive,
-                      label: const Text('Solo Activos'),
-                      onSelected: (_) => vm.toggleShowOnlyActive(),
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: searchField),
+                          const SizedBox(width: 10),
+                          activeChip,
+                          if (positionsBtn != null) ...[
+                            const SizedBox(width: 8),
+                            positionsBtn,
+                          ],
+                          const SizedBox(width: 6),
+                          refreshBtn,
+                        ],
+                      ),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          ChoiceChip(
+                            label: Text('Todos (${vm.employees.length})'),
+                            selected: vm.selectedCategory == EmployeeFilterCategory.all,
+                            onSelected: (_) => vm.setCategory(EmployeeFilterCategory.all),
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: Text('Mantenimiento (${vm.employees.where((e) => e.isMaintenance).length})'),
+                            selected: vm.selectedCategory == EmployeeFilterCategory.maintenance,
+                            onSelected: (_) => vm.setCategory(EmployeeFilterCategory.maintenance),
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: Text('Planta / Otros (${vm.employees.where((e) => !e.isMaintenance).length})'),
+                            selected: vm.selectedCategory == EmployeeFilterCategory.other,
+                            onSelected: (_) => vm.setCategory(EmployeeFilterCategory.other),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: Text('Todos (${vm.employees.length})'),
-                        selected: vm.selectedCategory == EmployeeFilterCategory.all,
-                        onSelected: (_) => vm.setCategory(EmployeeFilterCategory.all),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text('Mantenimiento (${vm.employees.where((e) => e.isMaintenance).length})'),
-                        selected: vm.selectedCategory == EmployeeFilterCategory.maintenance,
-                        onSelected: (_) => vm.setCategory(EmployeeFilterCategory.maintenance),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text('Planta / Otros (${vm.employees.where((e) => !e.isMaintenance).length})'),
-                        selected: vm.selectedCategory == EmployeeFilterCategory.other,
-                        onSelected: (_) => vm.setCategory(EmployeeFilterCategory.other),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                );
+              },
             ),
           ),
           const Divider(height: 1),
@@ -249,7 +284,7 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.fromLTRB(16, 16, 16, canManage ? 88 : 16),
                         itemCount: employees.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
@@ -318,32 +353,14 @@ class _EmployeeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        employee.fullName,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          decoration: !employee.isActive ? TextDecoration.lineThrough : null,
-                          color: !employee.isActive ? Colors.grey : null,
-                        ),
-                      ),
-                    ),
-                    if (!employee.isActive)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDC2626).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'INACTIVO / BAJA',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
-                        ),
-                      ),
-                  ],
+                Text(
+                  employee.fullName,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    decoration: !employee.isActive ? TextDecoration.lineThrough : null,
+                    color: !employee.isActive ? Colors.grey : null,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -359,6 +376,18 @@ class _EmployeeCard extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
+                    if (!employee.isActive)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDC2626).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'INACTIVO / BAJA',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                        ),
+                      ),
                     if (employee.isMaintenance)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -566,103 +595,144 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                   (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
             ),
             const SizedBox(height: 14),
-            TextFormField(
-              controller: _positionCtrl,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: 'Puesto o Cargo *',
-                hintText: 'Ej: Técnico Mecánico Industrial',
-                prefixIcon: const Icon(Icons.work_outline),
-                border: const OutlineInputBorder(),
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.tune_rounded, size: 20, color: Color(0xFF0055A5)),
-                      tooltip: 'Agregar, editar o eliminar puestos',
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => const _ManagePositionsDialog(),
-                        );
-                      },
-                    ),
-                    PopupMenuButton<EmployeePosition>(
-                      icon: const Icon(Icons.arrow_drop_down),
-                      tooltip: 'Seleccionar puesto del catálogo',
-                      onSelected: (pos) {
-                        setState(() {
-                          _positionCtrl.text = pos.name;
-                          _isMaintenance = pos.isMaintenance;
-                        });
-                      },
-                      itemBuilder: (ctx) {
-                        final list = vm.positions.isNotEmpty
-                            ? vm.positions
-                            : EmployeeListViewModel.defaultPositionsFallback;
-                        return [
-                          ...list.map(
-                            (p) => PopupMenuItem<EmployeePosition>(
-                              value: p,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    p.isMaintenance
-                                        ? Icons.engineering_outlined
-                                        : Icons.badge_outlined,
-                                    size: 16,
-                                    color: p.isMaintenance
-                                        ? const Color(0xFF0055A5)
-                                        : Colors.grey.shade600,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    p.name,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
-                                ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = MediaQuery.sizeOf(context).width < 420 || constraints.maxWidth < 340;
+                final positionsMenu = PopupMenuButton<EmployeePosition>(
+                  icon: const Icon(Icons.arrow_drop_down),
+                  tooltip: 'Seleccionar puesto del catálogo',
+                  onSelected: (pos) {
+                    setState(() {
+                      _positionCtrl.text = pos.name;
+                      _isMaintenance = pos.isMaintenance;
+                    });
+                  },
+                  itemBuilder: (ctx) {
+                    final list = vm.positions.isNotEmpty
+                        ? vm.positions
+                        : EmployeeListViewModel.defaultPositionsFallback;
+                    return [
+                      ...list.map(
+                        (p) => PopupMenuItem<EmployeePosition>(
+                          value: p,
+                          child: Row(
+                            children: [
+                              Icon(
+                                p.isMaintenance
+                                    ? Icons.engineering_outlined
+                                    : Icons.badge_outlined,
+                                size: 16,
+                                color: p.isMaintenance
+                                    ? const Color(0xFF0055A5)
+                                    : Colors.grey.shade600,
                               ),
-                            ),
-                          ),
-                          const PopupMenuDivider(),
-                          PopupMenuItem<EmployeePosition>(
-                            enabled: false,
-                            child: InkWell(
-                              onTap: () {
-                                Navigator.pop(ctx);
-                                showDialog(
-                                  context: context,
-                                  builder: (dCtx) => const _ManagePositionsDialog(),
-                                );
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 4),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.settings_outlined,
-                                        size: 16, color: Color(0xFF0055A5)),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Administrar Puestos...',
-                                      style: TextStyle(
-                                        color: Color(0xFF0055A5),
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12.5,
-                                      ),
-                                    ),
-                                  ],
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  p.name,
+                                  style: const TextStyle(fontSize: 13),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const PopupMenuDivider(),
+                      PopupMenuItem<EmployeePosition>(
+                        enabled: false,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            showDialog(
+                              context: context,
+                              builder: (dCtx) => const _ManagePositionsDialog(),
+                            );
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Icon(Icons.settings_outlined,
+                                    size: 16, color: Color(0xFF0055A5)),
+                                SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'Administrar Puestos...',
+                                    style: TextStyle(
+                                      color: Color(0xFF0055A5),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ];
-                      },
+                        ),
+                      ),
+                    ];
+                  },
+                );
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      controller: _positionCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: 'Puesto o Cargo *',
+                        hintText: 'Ej: Técnico Mecánico Industrial',
+                        prefixIcon: const Icon(Icons.work_outline),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: isNarrow
+                            ? positionsMenu
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.tune_rounded, size: 20, color: Color(0xFF0055A5)),
+                                    tooltip: 'Agregar, editar o eliminar puestos',
+                                    onPressed: () {
+                                      showDialog(
+                                        context: context,
+                                        builder: (ctx) => const _ManagePositionsDialog(),
+                                      );
+                                    },
+                                  ),
+                                  positionsMenu,
+                                ],
+                              ),
+                      ),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'El puesto es obligatorio.' : null,
                     ),
+                    if (isNarrow) ...[
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            foregroundColor: const Color(0xFF0055A5),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          ),
+                          onPressed: () {
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => const _ManagePositionsDialog(),
+                            );
+                          },
+                          icon: const Icon(Icons.tune_rounded, size: 15),
+                          label: const Text('Administrar puestos', style: TextStyle(fontSize: 12)),
+                        ),
+                      ),
+                    ],
                   ],
-                ),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'El puesto es obligatorio.' : null,
+                );
+              },
             ),
             const SizedBox(height: 14),
             Column(
@@ -764,100 +834,10 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                if (!hasArea) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF64748B).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: const Color(0xFF64748B).withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: const Text(
-                      'TALLER',
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Taller Central / Sin área fija',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          'Personal de base o asignación itinerante',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      selectedArea.id,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0055A5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          selectedArea.name,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (selectedArea.costCenter.isNotEmpty)
-                          Text(
-                            'Centro de Costos: ${selectedArea.costCenter}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                OutlinedButton(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = MediaQuery.sizeOf(context).width < 420 || constraints.maxWidth < 340;
+                final actionButton = OutlinedButton(
                   onPressed: () => _openAreaSearchDialog(context),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
@@ -875,8 +855,124 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                     hasArea ? 'Cambiar' : 'Buscar Área',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
-                ),
-              ],
+                );
+
+                final contentRow = Row(
+                  children: [
+                    if (!hasArea) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF64748B).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: const Color(0xFF64748B).withValues(alpha: 0.25),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: const Text(
+                          'TALLER',
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Taller Central / Sin área fija',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: isNarrow ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const Text(
+                              'Personal de base o asignación itinerante',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          selectedArea.id,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0055A5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selectedArea.name,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: isNarrow ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (selectedArea.costCenter.isNotEmpty)
+                              Text(
+                                'Centro de Costos: ${selectedArea.costCenter}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (!isNarrow) ...[
+                      const SizedBox(width: 8),
+                      actionButton,
+                    ],
+                  ],
+                );
+
+                if (isNarrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      contentRow,
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: actionButton,
+                      ),
+                    ],
+                  );
+                }
+                return contentRow;
+              },
             ),
           ),
         ),
@@ -955,10 +1051,12 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
           ccClean.contains(cleanQuery);
     }).toList();
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 580),
         child: Column(
@@ -1292,10 +1390,12 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
       return p.name.toLowerCase().contains(_query.toLowerCase());
     }).toList();
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 620),
         child: Column(
@@ -1349,39 +1449,38 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
             // Barra de búsqueda y botón Agregar
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: (v) => setState(() => _query = v.trim()),
-                      decoration: InputDecoration(
-                        hintText: 'Buscar puesto o cargo...',
-                        hintStyle: const TextStyle(fontSize: 13),
-                        prefixIcon: const Icon(Icons.search, size: 19),
-                        suffixIcon: _query.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18),
-                                onPressed: () {
-                                  _searchCtrl.clear();
-                                  setState(() => _query = '');
-                                },
-                              )
-                            : null,
-                        filled: true,
-                        fillColor: isDark
-                            ? const Color(0xFF0F172A)
-                            : const Color(0xFFF8FAFC),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = isMobile || constraints.maxWidth < 400;
+                  final searchField = TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                    decoration: InputDecoration(
+                      hintText: 'Buscar puesto o cargo...',
+                      hintStyle: const TextStyle(fontSize: 13),
+                      prefixIcon: const Icon(Icons.search, size: 19),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _query = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: isDark
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton.icon(
+                  );
+
+                  final newPositionBtn = FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF0055A5),
                       padding: const EdgeInsets.symmetric(
@@ -1393,8 +1492,30 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                     onPressed: () => _openEditPositionDialog(),
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Nuevo Puesto'),
-                  ),
-                ],
+                  );
+
+                  if (isCompact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        searchField,
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: newPositionBtn,
+                        ),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(child: searchField),
+                      const SizedBox(width: 10),
+                      newPositionBtn,
+                    ],
+                  );
+                },
               ),
             ),
 

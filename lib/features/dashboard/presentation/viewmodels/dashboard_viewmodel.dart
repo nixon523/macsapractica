@@ -1,21 +1,29 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/usecases/usecase.dart';
+import '../../../assets/domain/entities/area.dart';
+import '../../../assets/domain/usecases/get_areas_usecase.dart';
 import '../../../breakdown_reports/domain/entities/breakdown_report.dart';
 import '../../../breakdown_reports/domain/usecases/get_all_breakdown_reports.dart';
+import '../../../operation_reports/domain/entities/operation_report.dart';
+import '../../../operation_reports/domain/usecases/listar_equipos_proceso.dart';
 import '../../../preventive_schedules/domain/entities/preventive_schedule.dart';
 import '../../../preventive_schedules/domain/repositories/preventive_schedule_repository.dart';
 import '../../../work_orders/domain/entities/work_order.dart';
 import '../../../work_orders/domain/usecases/get_all_work_orders.dart';
 import '../../data/dashboard_repository.dart';
 import '../../domain/entities/cost_center_maintenance_stats.dart';
+import '../../domain/entities/dashboard_analytics.dart';
 import '../../domain/entities/dashboard_stats.dart';
 
-/// Periodo temporal para el gráfico interactivo de balance operativo.
+/// Periodo temporal para el gráfico interactivo y analítica del Dashboard.
 enum DashboardChartPeriod {
   semana('Semana'),
   mes('Mes'),
+  trimestre('Trimestre'),
   ano('Año'),
-  historico('Histórico');
+  historico('Histórico'),
+  personalizado('Rango');
 
   const DashboardChartPeriod(this.label);
   final String label;
@@ -31,6 +39,14 @@ class DashboardChartPoint {
     required this.completedWorkOrdersCount,
     required this.startDate,
     required this.endDate,
+    this.unassignedBreakdownsCount = 0,
+    this.waitingWorkOrdersCount = 0,
+    this.inProgressWorkOrdersCount = 0,
+    this.pausedWorkOrdersCount = 0,
+    this.reviewPendingWorkOrdersCount = 0,
+    this.rescheduledWorkOrdersCount = 0,
+    this.cancelledWorkOrdersCount = 0,
+    this.includeUnassignedInRate = true,
   });
 
   final String label;
@@ -41,33 +57,51 @@ class DashboardChartPoint {
   final DateTime startDate;
   final DateTime endDate;
 
+  final int unassignedBreakdownsCount;
+  final int waitingWorkOrdersCount;
+  final int inProgressWorkOrdersCount;
+  final int pausedWorkOrdersCount;
+  final int reviewPendingWorkOrdersCount;
+  final int rescheduledWorkOrdersCount;
+  final int cancelledWorkOrdersCount;
+  final bool includeUnassignedInRate;
+
   int get totalEvents =>
       averiasCount + pendingWorkOrdersCount + completedWorkOrdersCount;
 
-  double get resolutionRate {
-    final total = pendingWorkOrdersCount + completedWorkOrdersCount;
-    if (total == 0) return 100.0;
+  bool get hasWorkload =>
+      completedWorkOrdersCount > 0 ||
+      pendingWorkOrdersCount > 0 ||
+      (includeUnassignedInRate && unassignedBreakdownsCount > 0) ||
+      averiasCount > 0;
+
+  /// Efectividad real de cierre en el corte (`null` cuando no hay carga registrada).
+  double? get resolutionRate {
+    final total = completedWorkOrdersCount +
+        pendingWorkOrdersCount +
+        (includeUnassignedInRate ? unassignedBreakdownsCount : 0);
+    if (total == 0) return null;
     return (completedWorkOrdersCount / total) * 100.0;
   }
 }
 
 /// ViewModel para el Tablero General de Control y Monitoreo Ejecutivo.
-///
-/// Consolida en tiempo real métricas de alto nivel, órdenes de trabajo pendientes,
-/// reportes de averías activos, agenda de preventivos y el gráfico interactivo
-/// de balance operativo (Averías vs OTs Pendientes vs OTs Completadas).
 class DashboardViewModel extends ChangeNotifier {
   DashboardViewModel({
     required this.dashboardRepository,
     required this.getAllWorkOrdersUseCase,
     required this.getAllBreakdownReportsUseCase,
     required this.preventiveScheduleRepository,
+    this.listarEquiposProcesoUseCase,
+    this.getAreasUseCase,
   });
 
   final DashboardRepository dashboardRepository;
   final GetAllWorkOrdersUseCase getAllWorkOrdersUseCase;
   final GetAllBreakdownReportsUseCase getAllBreakdownReportsUseCase;
   final PreventiveScheduleRepository preventiveScheduleRepository;
+  final ListarEquiposProceso? listarEquiposProcesoUseCase;
+  final GetAreasUseCase? getAreasUseCase;
 
   DashboardStats? _stats;
   DashboardStats? get stats => _stats;
@@ -87,6 +121,10 @@ class DashboardViewModel extends ChangeNotifier {
   List<PreventiveSchedule> _upcomingSchedules = [];
   List<PreventiveSchedule> get upcomingSchedules => _upcomingSchedules;
 
+  final Set<String> _processAssetCodes = <String>{};
+  final Map<String, String> _areaNamesMap = <String, String>{};
+  Map<String, String> get areaNamesMap => Map.unmodifiable(_areaNamesMap);
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
@@ -96,9 +134,18 @@ class DashboardViewModel extends ChangeNotifier {
   DateTime? _lastUpdated;
   DateTime? get lastUpdated => _lastUpdated;
 
-  // Estado del gráfico interactivo
+  // Estado del gráfico interactivo y periodo global de analítica
   DashboardChartPeriod _chartPeriod = DashboardChartPeriod.mes;
   DashboardChartPeriod get chartPeriod => _chartPeriod;
+
+  DashboardWorkOrderFilter _workOrderFilter =
+      DashboardWorkOrderFilter.corrective;
+  DashboardWorkOrderFilter get workOrderFilter => _workOrderFilter;
+
+  DateTime? _customStartDate;
+  DateTime? _customEndDate;
+  DateTime? get customStartDate => _customStartDate;
+  DateTime? get customEndDate => _customEndDate;
 
   // Estado del reporte por Centro de Costo y Tipo de Mantenimiento
   List<CostCenterMaintenanceStats> _costCenterStats = [];
@@ -110,8 +157,20 @@ class DashboardViewModel extends ChangeNotifier {
   bool _onlyWithMaintenance = true;
   bool get onlyWithMaintenance => _onlyWithMaintenance;
 
+  // Estado de productividad y tiempos por colaborador interno
+  List<PersonnelProductivityStats> _personnelProductivity = [];
+  List<PersonnelProductivityStats> get personnelProductivity =>
+      _personnelProductivity;
+
+  bool _isLoadingPersonnel = false;
+  bool get isLoadingPersonnel => _isLoadingPersonnel;
+
+  bool _onlyMaintenancePersonnel = false;
+  bool get onlyMaintenancePersonnel => _onlyMaintenancePersonnel;
+
   List<CostCenterMaintenanceDetail> _selectedCostCenterDetails = [];
-  List<CostCenterMaintenanceDetail> get selectedCostCenterDetails => _selectedCostCenterDetails;
+  List<CostCenterMaintenanceDetail> get selectedCostCenterDetails =>
+      _selectedCostCenterDetails;
 
   bool _isLoadingDetails = false;
   bool get isLoadingDetails => _isLoadingDetails;
@@ -149,11 +208,168 @@ class DashboardViewModel extends ChangeNotifier {
   bool _showCompletedSeries = true;
   bool get showCompletedSeries => _showCompletedSeries;
 
+  /// Determina si un código de activo pertenece a un equipo crítico de proceso
+  /// (directamente o como subcomponente de un padre marcado con EsEquipoProceso).
+  bool isProcessAsset(String assetId) {
+    if (assetId.isEmpty || _processAssetCodes.isEmpty) return false;
+    if (_processAssetCodes.contains(assetId)) return true;
+    return _processAssetCodes.any((code) => assetId.startsWith('$code-'));
+  }
+
+  bool get isFilteredByDate => _chartPeriod != DashboardChartPeriod.historico;
+
+  (DateTime? start, DateTime? end) get _apiDateBounds {
+    if (_chartPeriod == DashboardChartPeriod.historico) return (null, null);
+    return (activePeriodStart, activePeriodEnd);
+  }
+
+  (DateTime start, DateTime end) get activePeriodBounds {
+    final now = DateTime.now();
+    switch (_chartPeriod) {
+      case DashboardChartPeriod.semana:
+        final d = now.subtract(const Duration(days: 6));
+        return (
+          DateTime(d.year, d.month, d.day, 0, 0, 0),
+          DateTime(now.year, now.month, now.day, 23, 59, 59),
+        );
+      case DashboardChartPeriod.mes:
+        final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+        return (
+          DateTime(now.year, now.month, 1, 0, 0, 0),
+          DateTime(now.year, now.month, daysInMonth, 23, 59, 59),
+        );
+      case DashboardChartPeriod.trimestre:
+        final qStartMonth = ((now.month - 1) ~/ 3) * 3 + 1;
+        return (
+          DateTime(now.year, qStartMonth, 1, 0, 0, 0),
+          DateTime(now.year, qStartMonth + 3, 0, 23, 59, 59),
+        );
+
+      case DashboardChartPeriod.ano:
+        return (
+          DateTime(now.year, 1, 1, 0, 0, 0),
+          DateTime(now.year, 12, 31, 23, 59, 59),
+        );
+      case DashboardChartPeriod.historico:
+        return (
+          DateTime(now.year - 3, 1, 1, 0, 0, 0),
+          DateTime(now.year, 12, 31, 23, 59, 59),
+        );
+      case DashboardChartPeriod.personalizado:
+        final s = _customStartDate ?? DateTime(now.year, now.month, 1);
+        final e = _customEndDate ?? now;
+        final start = s.isAfter(e) ? e : s;
+        final end = s.isAfter(e) ? s : e;
+        return (
+          DateTime(start.year, start.month, start.day, 0, 0, 0),
+          DateTime(end.year, end.month, end.day, 23, 59, 59),
+        );
+    }
+  }
+
+  DateTime get activePeriodStart => activePeriodBounds.$1;
+  DateTime get activePeriodEnd => activePeriodBounds.$2;
+
+  String get activePeriodDescription {
+    if (_chartPeriod == DashboardChartPeriod.historico) {
+      return 'Histórico completo';
+    }
+    String fmt(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    if (_chartPeriod == DashboardChartPeriod.trimestre) {
+      final quarter = ((DateTime.now().month - 1) ~/ 3) + 1;
+      return 'Trimestre T$quarter (${fmt(activePeriodStart)} - ${fmt(activePeriodEnd)})';
+    }
+    if (_chartPeriod == DashboardChartPeriod.personalizado) {
+      return 'Rango (${fmt(activePeriodStart)} - ${fmt(activePeriodEnd)})';
+    }
+    return '${_chartPeriod.label} (${fmt(activePeriodStart)} - ${fmt(activePeriodEnd)})';
+  }
+
+  bool _isRefreshingStats = false;
+  bool get isRefreshingStats => _isRefreshingStats;
+
   void setChartPeriod(DashboardChartPeriod period) {
-    if (_chartPeriod == period) return;
+    if (period == DashboardChartPeriod.personalizado &&
+        (_customStartDate == null || _customEndDate == null)) {
+      final now = DateTime.now();
+      _customStartDate = DateTime(now.year, now.month, 1);
+      _customEndDate = now;
+    }
+    if (_chartPeriod == period && period != DashboardChartPeriod.personalizado) {
+      return;
+    }
     _chartPeriod = period;
     _selectedChartPointIndex = null;
     notifyListeners();
+    _refreshPeriodServerMetrics();
+  }
+
+  void setCustomDateRange(DateTime start, DateTime end) {
+    final s = start.isAfter(end) ? end : start;
+    final e = start.isAfter(end) ? start : end;
+    _customStartDate = DateTime(s.year, s.month, s.day, 0, 0, 0);
+    _customEndDate = DateTime(e.year, e.month, e.day, 23, 59, 59);
+    _chartPeriod = DashboardChartPeriod.personalizado;
+    _selectedChartPointIndex = null;
+    notifyListeners();
+    _refreshPeriodServerMetrics();
+  }
+
+  void setWorkOrderFilter(DashboardWorkOrderFilter filter) {
+    if (_workOrderFilter == filter) return;
+    _workOrderFilter = filter;
+    _selectedChartPointIndex = null;
+    notifyListeners();
+  }
+
+  Future<void> _refreshPeriodServerMetrics() async {
+    final (start, end) = _apiDateBounds;
+    _isRefreshingStats = true;
+    notifyListeners();
+    try {
+      final updated = await dashboardRepository.getStats(
+        startDate: start,
+        endDate: end,
+      );
+      _stats = updated;
+    } catch (e) {
+      debugPrint('Error refrescando KPIs por periodo: $e');
+    } finally {
+      _isRefreshingStats = false;
+      notifyListeners();
+    }
+    await Future.wait([
+      loadCostCenterMaintenance(startDate: start, endDate: end),
+      loadPersonnelProductivity(startDate: start, endDate: end),
+    ]);
+  }
+
+  Future<void> toggleOnlyMaintenancePersonnel() async {
+    _onlyMaintenancePersonnel = !_onlyMaintenancePersonnel;
+    final (start, end) = _apiDateBounds;
+    await loadPersonnelProductivity(startDate: start, endDate: end);
+  }
+
+  Future<void> loadPersonnelProductivity({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    _isLoadingPersonnel = true;
+    notifyListeners();
+    try {
+      _personnelProductivity = await dashboardRepository.getPersonnelProductivity(
+        startDate: startDate,
+        endDate: endDate,
+        onlyActive: true,
+        onlyMaintenance: _onlyMaintenancePersonnel,
+      );
+    } catch (e) {
+      debugPrint('Error cargando productividad de personal: $e');
+    } finally {
+      _isLoadingPersonnel = false;
+      notifyListeners();
+    }
   }
 
   void selectChartPoint(int? index) {
@@ -180,11 +396,14 @@ class DashboardViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Puntos calculados para el gráfico según el periodo activo
+  /// Puntos calculados para el gráfico según el periodo y filtro activo.
   List<DashboardChartPoint> get chartPoints => _computeChartPoints(_chartPeriod);
 
   int get totalAveriasInPeriod =>
       chartPoints.fold<int>(0, (sum, p) => sum + p.averiasCount);
+
+  int get totalUnassignedBreakdownsInPeriod =>
+      chartPoints.fold<int>(0, (sum, p) => sum + p.unassignedBreakdownsCount);
 
   int get totalPendingInPeriod =>
       chartPoints.fold<int>(0, (sum, p) => sum + p.pendingWorkOrdersCount);
@@ -192,10 +411,315 @@ class DashboardViewModel extends ChangeNotifier {
   int get totalCompletedInPeriod =>
       chartPoints.fold<int>(0, (sum, p) => sum + p.completedWorkOrdersCount);
 
-  double get overallResolutionRate {
-    final total = totalPendingInPeriod + totalCompletedInPeriod;
-    if (total == 0) return 100.0;
+  int get totalCancelledInPeriod =>
+      chartPoints.fold<int>(0, (sum, p) => sum + p.cancelledWorkOrdersCount);
+
+  /// Efectividad global del periodo (`null` cuando no hay carga laboral en el rango).
+  double? get overallResolutionRate {
+    final includeUnassigned =
+        _workOrderFilter != DashboardWorkOrderFilter.preventive;
+    final total = totalCompletedInPeriod +
+        totalPendingInPeriod +
+        (includeUnassigned ? totalUnassignedBreakdownsInPeriod : 0);
+    if (total == 0) return null;
     return (totalCompletedInPeriod / total) * 100.0;
+  }
+
+  bool _matchesWorkOrderFilter(WorkOrder wo) {
+    switch (_workOrderFilter) {
+      case DashboardWorkOrderFilter.corrective:
+        return wo.isCorrective;
+      case DashboardWorkOrderFilter.preventive:
+        return wo.isPreventive;
+      case DashboardWorkOrderFilter.all:
+        return true;
+    }
+  }
+
+  bool _isInRange(DateTime? date, DateTime start, DateTime end) {
+    if (date == null) return false;
+    final startSec = start.subtract(const Duration(seconds: 1));
+    final endSec = end.add(const Duration(seconds: 1));
+    return date.isAfter(startSec) && date.isBefore(endSec);
+  }
+
+  /// Top de equipos con mayor recurrencia de averías y horas correctivas en el periodo activo.
+  List<AssetFailureSummary> get topFailingAssets {
+    final (start, end) = activePeriodBounds;
+
+    final validBreakdowns = _allBreakdowns.where((b) {
+      if (b.status == BreakdownReportStatus.rejected) return false;
+      if (_chartPeriod == DashboardChartPeriod.historico) return true;
+      return _isInRange(b.reportedAt, start, end);
+    }).toList();
+
+    final periodWos = _allWorkOrders.where((wo) {
+      if (wo.status == WorkOrderStatus.cancelled) return false;
+      if (!_matchesWorkOrderFilter(wo)) return false;
+      if (_chartPeriod == DashboardChartPeriod.historico) return true;
+      final refDate = wo.status == WorkOrderStatus.completed
+          ? wo.effectiveClosureDate
+          : (wo.scheduledDate ?? wo.createdAt);
+      return _isInRange(refDate, start, end);
+    }).toList();
+
+    final Map<String, _AssetAccumulator> map = {};
+
+    _AssetAccumulator ensure(String assetId, String assetName, String areaId) {
+      return map.putIfAbsent(
+        assetId,
+        () => _AssetAccumulator(
+          assetId: assetId,
+          assetName: assetName,
+          areaId: areaId,
+          areaName: _areaNamesMap[areaId] ?? areaId,
+          isProcess: isProcessAsset(assetId),
+        ),
+      );
+    }
+
+    for (final b in validBreakdowns) {
+      final acc = ensure(b.assetId, b.assetName, b.areaId);
+      acc.breakdownCount++;
+      if (b.isOpen) acc.openBreakdownsCount++;
+      if (b.reportedAt != null &&
+          (acc.lastIncidentDate == null ||
+              b.reportedAt!.isAfter(acc.lastIncidentDate!))) {
+        acc.lastIncidentDate = b.reportedAt;
+      }
+      final faultLabel = _normalizeFaultDisplay(b.description);
+      acc.faultFrequency[faultLabel] =
+          (acc.faultFrequency[faultLabel] ?? 0) + 1;
+    }
+
+    for (final wo in periodWos) {
+      final acc = ensure(wo.assetId, wo.assetName, wo.areaId ?? '');
+      acc.totalWorkOrdersCount++;
+      if (wo.isCorrective) acc.correctiveWorkOrdersCount++;
+      acc.totalRealHours += (wo.actualHours ?? 0.0);
+      acc.totalEstimatedHours += (wo.estimatedHours ?? 0.0);
+      acc.totalPausedMinutes += wo.minutosPausaAcumulados;
+      final woDate = wo.status == WorkOrderStatus.completed
+          ? wo.effectiveClosureDate
+          : (wo.scheduledDate ?? wo.createdAt);
+      if (woDate != null &&
+          (acc.lastIncidentDate == null ||
+              woDate.isAfter(acc.lastIncidentDate!))) {
+        acc.lastIncidentDate = woDate;
+      }
+      if (wo.isCorrective && acc.faultFrequency.isEmpty) {
+        final faultLabel = _normalizeFaultDisplay(wo.description);
+        acc.faultFrequency[faultLabel] =
+            (acc.faultFrequency[faultLabel] ?? 0) + 1;
+      }
+    }
+
+    final result = map.values.where((a) {
+      if (_workOrderFilter == DashboardWorkOrderFilter.preventive) {
+        return a.totalWorkOrdersCount > 0;
+      }
+      return a.breakdownCount > 0 || a.correctiveWorkOrdersCount > 0;
+    }).map((acc) {
+      final sortedFaults = acc.faultFrequency.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      final topFault =
+          sortedFaults.isNotEmpty ? sortedFaults.first.key : null;
+      final recentFaults = sortedFaults
+          .take(3)
+          .map((e) => e.value > 1 ? '${e.key} (${e.value})' : e.key)
+          .toList();
+
+      return AssetFailureSummary(
+        assetId: acc.assetId,
+        assetName: acc.assetName,
+        areaId: acc.areaId,
+        areaName: acc.areaName,
+        isProcessEquipment: acc.isProcess,
+        breakdownCount: acc.breakdownCount,
+        openBreakdownsCount: acc.openBreakdownsCount,
+        correctiveWorkOrdersCount: acc.correctiveWorkOrdersCount,
+        totalWorkOrdersCount: acc.totalWorkOrdersCount,
+        totalRealHours: acc.totalRealHours,
+        totalEstimatedHours: acc.totalEstimatedHours,
+        totalPausedMinutes: acc.totalPausedMinutes,
+        lastIncidentDate: acc.lastIncidentDate,
+        topFaultDescription: topFault,
+        recentFaults: recentFaults,
+      );
+    }).toList()
+      ..sort((a, b) {
+        final incCompare = b.totalIncidentsScore.compareTo(a.totalIncidentsScore);
+        if (incCompare != 0) return incCompare;
+        final hoursCompare = b.totalRealHours.compareTo(a.totalRealHours);
+        if (hoursCompare != 0) return hoursCompare;
+        return b.openBreakdownsCount.compareTo(a.openBreakdownsCount);
+      });
+
+    return result;
+  }
+
+  /// Averías más frecuentes agrupadas por descripción de falla en el periodo activo.
+  List<RecurrentFaultSummary> get recurrentFaults {
+    final (start, end) = activePeriodBounds;
+
+    final validBreakdowns = _allBreakdowns.where((b) {
+      if (b.status == BreakdownReportStatus.rejected) return false;
+      if (_chartPeriod == DashboardChartPeriod.historico) return true;
+      return _isInRange(b.reportedAt, start, end);
+    }).toList();
+
+    final woById = <String, WorkOrder>{
+      for (final wo in _allWorkOrders) wo.id: wo,
+    };
+
+    final Map<String, _FaultAccumulator> groups = {};
+    for (final b in validBreakdowns) {
+      final display = _normalizeFaultDisplay(b.description);
+      final key = display.toLowerCase();
+      final acc = groups.putIfAbsent(key, () => _FaultAccumulator(display));
+      acc.occurrences++;
+      acc.assetIds.add(b.assetId);
+      acc.assetNames.add(b.assetName);
+      if (isProcessAsset(b.assetId)) acc.processOccurrences++;
+      if (b.isOpen) acc.openCount++;
+      if (b.reportedAt != null &&
+          (acc.lastReportedAt == null ||
+              b.reportedAt!.isAfter(acc.lastReportedAt!))) {
+        acc.lastReportedAt = b.reportedAt;
+      }
+      if (b.workOrderId != null) {
+        final linkedWo = woById[b.workOrderId!];
+        if (linkedWo != null && linkedWo.actualHours != null) {
+          acc.totalRealHours += linkedWo.actualHours!;
+          acc.measuredOrders++;
+        }
+      }
+    }
+
+    final result = groups.values.map((acc) {
+      return RecurrentFaultSummary(
+        faultLabel: acc.label,
+        occurrences: acc.occurrences,
+        affectedAssetsCount: acc.assetIds.length,
+        assetIds: acc.assetIds.toList(),
+        assetNames: acc.assetNames.toList(),
+        processOccurrences: acc.processOccurrences,
+        totalRealHours: acc.totalRealHours,
+        avgRealHours: acc.measuredOrders > 0
+            ? acc.totalRealHours / acc.measuredOrders
+            : 0.0,
+        openCount: acc.openCount,
+        lastReportedAt: acc.lastReportedAt,
+      );
+    }).toList()
+      ..sort((a, b) {
+        final occCompare = b.occurrences.compareTo(a.occurrences);
+        if (occCompare != 0) return occCompare;
+        return b.totalRealHours.compareTo(a.totalRealHours);
+      });
+
+    return result;
+  }
+
+  /// Consolidado general e individual de tiempos reales por Orden de Trabajo.
+  WorkOrderTimeOverview get workOrderTimeOverview {
+    final (start, end) = activePeriodBounds;
+
+    final filtered = _allWorkOrders.where((wo) {
+      if (wo.status == WorkOrderStatus.cancelled) return false;
+      if (!_matchesWorkOrderFilter(wo)) return false;
+      if (_chartPeriod == DashboardChartPeriod.historico) return true;
+      final refDate = wo.status == WorkOrderStatus.completed
+          ? wo.effectiveClosureDate
+          : (wo.scheduledDate ?? wo.createdAt);
+      return _isInRange(refDate, start, end);
+    }).toList();
+
+    filtered.sort((a, b) {
+      final dateA = (a.status == WorkOrderStatus.completed
+              ? a.effectiveClosureDate
+              : (a.fechaInicioReal ?? a.createdAt ?? a.scheduledDate)) ??
+          DateTime(2000);
+      final dateB = (b.status == WorkOrderStatus.completed
+              ? b.effectiveClosureDate
+              : (b.fechaInicioReal ?? b.createdAt ?? b.scheduledDate)) ??
+          DateTime(2000);
+      return dateB.compareTo(dateA);
+    });
+
+    int closedCount = 0;
+    int openCount = 0;
+    int measuredCount = 0;
+    double totalReal = 0.0;
+    double totalEstimatedForMeasured = 0.0;
+    double totalEstimated = 0.0;
+    int totalPaused = 0;
+
+    final items = <WorkOrderTimeMetric>[];
+    for (final wo in filtered) {
+      if (wo.status == WorkOrderStatus.completed) {
+        closedCount++;
+      } else {
+        openCount++;
+      }
+      final real = wo.actualHours;
+      final est = wo.estimatedHours;
+      if (real != null && real > 0) {
+        measuredCount++;
+        totalReal += real;
+        if (est != null && est > 0) {
+          totalEstimatedForMeasured += est;
+        }
+      }
+      if (est != null && est > 0) {
+        totalEstimated += est;
+      }
+      totalPaused += wo.minutosPausaAcumulados;
+
+      items.add(
+        WorkOrderTimeMetric(
+          workOrder: wo,
+          isProcessEquipment: isProcessAsset(wo.assetId),
+          realHours: real,
+          estimatedHours: est,
+          pausedMinutes: wo.minutosPausaAcumulados,
+          createdAt: wo.createdAt,
+          startedAt: wo.fechaInicioReal,
+          closedAt: wo.status == WorkOrderStatus.completed
+              ? wo.effectiveClosureDate
+              : null,
+        ),
+      );
+    }
+
+    final avgReal = measuredCount > 0 ? totalReal / measuredCount : 0.0;
+    final avgPaused =
+        filtered.isNotEmpty ? totalPaused / filtered.length : 0.0;
+    final variancePct = totalEstimatedForMeasured > 0
+        ? ((totalReal - totalEstimatedForMeasured) /
+                totalEstimatedForMeasured) *
+            100.0
+        : null;
+
+    return WorkOrderTimeOverview(
+      totalOrders: filtered.length,
+      closedOrders: closedCount,
+      openOrders: openCount,
+      ordersWithRealHours: measuredCount,
+      totalRealHours: totalReal,
+      totalEstimatedHours: totalEstimated,
+      avgRealHoursPerMeasuredOrder: avgReal,
+      overallVariancePct: variancePct,
+      totalPausedMinutes: totalPaused,
+      avgPausedMinutes: avgPaused,
+      items: items,
+    );
+  }
+
+  String _normalizeFaultDisplay(String raw) {
+    final cleaned = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleaned.isEmpty) return 'Falla sin descripción';
+    return cleaned.replaceAll(RegExp(r'[.;,]+$'), '');
   }
 
   /// Carga integral de todos los indicadores y listas pendientes del tablero.
@@ -205,8 +729,11 @@ class DashboardViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final results = await Future.wait([
-        dashboardRepository.getStats().catchError(
+      final (apiStart, apiEnd) = _apiDateBounds;
+      final results = await Future.wait<dynamic>([
+        dashboardRepository
+            .getStats(startDate: apiStart, endDate: apiEnd)
+            .catchError(
               (_) => const DashboardStats(
                 totalAssets: 0,
                 pendingWorkOrders: 0,
@@ -226,18 +753,24 @@ class DashboardViewModel extends ChangeNotifier {
         preventiveScheduleRepository
             .getAllSchedules(status: ScheduleStatus.active)
             .catchError((_) => <PreventiveSchedule>[]),
+        if (listarEquiposProcesoUseCase != null)
+          listarEquiposProcesoUseCase!(null)
+              .catchError((_) => <EquipoProceso>[])
+        else
+          Future<List<EquipoProceso>>.value(<EquipoProceso>[]),
+        if (getAreasUseCase != null)
+          getAreasUseCase!(const NoParams()).catchError((_) => <Area>[])
+        else
+          Future<List<Area>>.value(<Area>[]),
       ]);
 
       _stats = results[0] as DashboardStats;
 
-      // 1. Guardar todas las órdenes de trabajo y priorizar pendientes
+      // 1. Guardar todas las órdenes de trabajo y priorizar TODAS las OTs abiertas
+      // (Pendiente, En Progreso, Pausada, Por Validar y Reprogramada).
       _allWorkOrders = results[1] as List<WorkOrder>;
       _pendingWorkOrders = _allWorkOrders
-          .where(
-            (wo) =>
-                wo.status == WorkOrderStatus.pending ||
-                wo.status == WorkOrderStatus.inProgress,
-          )
+          .where((wo) => wo.isOpenWithRescheduled)
           .toList()
         ..sort((a, b) {
           final priorityCompare = b.priority.index.compareTo(a.priority.index);
@@ -259,9 +792,31 @@ class DashboardViewModel extends ChangeNotifier {
         });
 
       // 3. Preventivos: vencidos y próximos primero (menor daysRemaining)
-      final allSchedules = results[3] as List<PreventiveSchedule>;
+      final allSchedules = List<PreventiveSchedule>.from(
+        results[3] as List<PreventiveSchedule>,
+      );
       _upcomingSchedules = allSchedules
         ..sort((a, b) => a.daysRemaining.compareTo(b.daysRemaining));
+
+      // 4. Índice de equipos críticos de proceso
+      final equiposProceso = results[4] as List<EquipoProceso>;
+      _processAssetCodes
+        ..clear()
+        ..addAll(equiposProceso.map((e) => e.codigoActivo));
+
+      // 5. Catálogo de nombres de áreas
+      final areasRaw = results[5] as List;
+      _areaNamesMap.clear();
+      for (final area in areasRaw) {
+        try {
+          final dynamic a = area;
+          final id = a.id?.toString();
+          final name = a.name?.toString();
+          if (id != null && name != null) {
+            _areaNamesMap[id] = name;
+          }
+        } catch (_) {}
+      }
 
       _lastUpdated = DateTime.now();
     } catch (e) {
@@ -271,13 +826,24 @@ class DashboardViewModel extends ChangeNotifier {
       notifyListeners();
     }
 
-    // Cargar estadísticas por Centro de Costo en segundo plano
-    await loadCostCenterMaintenance();
+    // Cargar métricas secundarias en segundo plano respetando el periodo activo
+    final (apiStart, apiEnd) = _apiDateBounds;
+    await Future.wait([
+      loadCostCenterMaintenance(startDate: apiStart, endDate: apiEnd),
+      loadPersonnelProductivity(startDate: apiStart, endDate: apiEnd),
+    ]);
   }
 
   Future<void> toggleOnlyWithMaintenance() async {
     _onlyWithMaintenance = !_onlyWithMaintenance;
-    await loadCostCenterMaintenance();
+    if (_chartPeriod == DashboardChartPeriod.historico) {
+      await loadCostCenterMaintenance();
+    } else {
+      await loadCostCenterMaintenance(
+        startDate: activePeriodStart,
+        endDate: activePeriodEnd,
+      );
+    }
   }
 
   Future<void> loadCostCenterMaintenance({
@@ -293,7 +859,8 @@ class DashboardViewModel extends ChangeNotifier {
         onlyWithMaintenance: _onlyWithMaintenance,
       );
     } catch (e) {
-      debugPrint('Error cargando métricas de mantenimiento por centro de costo: $e');
+      debugPrint(
+          'Error cargando métricas de mantenimiento por centro de costo: $e');
     } finally {
       _isLoadingCostCenters = false;
       notifyListeners();
@@ -332,10 +899,24 @@ class DashboardViewModel extends ChangeNotifier {
   /// Algoritmo de agregación temporal para el gráfico interactivo
   List<DashboardChartPoint> _computeChartPoints(DashboardChartPeriod period) {
     final now = DateTime.now();
+    const monthShortNames = [
+      '',
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic',
+    ];
 
     switch (period) {
       case DashboardChartPeriod.semana:
-        // Últimos 7 días hasta hoy
         return List.generate(7, (i) {
           final dayDate = now.subtract(Duration(days: 6 - i));
           final start =
@@ -353,7 +934,6 @@ class DashboardViewModel extends ChangeNotifier {
         });
 
       case DashboardChartPeriod.mes:
-        // Mes actual dividido en 4 semanas
         final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
         final weekRanges = [
           (1, 7, 'Sem 1'),
@@ -361,23 +941,7 @@ class DashboardViewModel extends ChangeNotifier {
           (15, 21, 'Sem 3'),
           (22, daysInMonth, 'Sem 4'),
         ];
-
-        const monthNames = [
-          '',
-          'Ene',
-          'Feb',
-          'Mar',
-          'Abr',
-          'May',
-          'Jun',
-          'Jul',
-          'Ago',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Dic'
-        ];
-        final monthName = monthNames[now.month];
+        final monthName = monthShortNames[now.month];
 
         return weekRanges.map((range) {
           final start = DateTime(now.year, now.month, range.$1, 0, 0, 0);
@@ -388,23 +952,19 @@ class DashboardViewModel extends ChangeNotifier {
           return _buildPoint(label, sublabel, start, end);
         }).toList();
 
+      case DashboardChartPeriod.trimestre:
+        final qStartMonth = ((now.month - 1) ~/ 3) * 3 + 1;
+        return List.generate(3, (i) {
+          final m = qStartMonth + i;
+          final daysInMonth = DateTime(now.year, m + 1, 0).day;
+          final start = DateTime(now.year, m, 1, 0, 0, 0);
+          final end = DateTime(now.year, m, daysInMonth, 23, 59, 59);
+          final label = monthShortNames[m];
+          final sublabel = '$label ${now.year}';
+          return _buildPoint(label, sublabel, start, end);
+        });
+
       case DashboardChartPeriod.ano:
-        // 12 meses del año actual
-        const monthShortNames = [
-          '',
-          'Ene',
-          'Feb',
-          'Mar',
-          'Abr',
-          'May',
-          'Jun',
-          'Jul',
-          'Ago',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Dic'
-        ];
         return List.generate(12, (i) {
           final m = i + 1;
           final daysInMonth = DateTime(now.year, m + 1, 0).day;
@@ -416,13 +976,12 @@ class DashboardViewModel extends ChangeNotifier {
         });
 
       case DashboardChartPeriod.historico:
-        // Últimos 4 años (ej. 2023, 2024, 2025, 2026)
         final currentYear = now.year;
         final years = [
           currentYear - 3,
           currentYear - 2,
           currentYear - 1,
-          currentYear
+          currentYear,
         ];
         return years.map((y) {
           final start = DateTime(y, 1, 1, 0, 0, 0);
@@ -431,6 +990,61 @@ class DashboardViewModel extends ChangeNotifier {
           final sublabel = 'Año $y';
           return _buildPoint(label, sublabel, start, end);
         }).toList();
+
+      case DashboardChartPeriod.personalizado:
+        final (rangeStart, rangeEnd) = activePeriodBounds;
+        final totalDays = rangeEnd.difference(rangeStart).inDays + 1;
+
+        if (totalDays <= 14) {
+          return List.generate(totalDays, (i) {
+            final d = rangeStart.add(Duration(days: i));
+            final start = DateTime(d.year, d.month, d.day, 0, 0, 0);
+            final end = DateTime(d.year, d.month, d.day, 23, 59, 59);
+            final label = '${d.day}/${d.month}';
+            final sublabel =
+                '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+            return _buildPoint(label, sublabel, start, end);
+          });
+        }
+
+        if (totalDays <= 90) {
+          final points = <DashboardChartPoint>[];
+          var cursor = rangeStart;
+          int idx = 1;
+          while (!cursor.isAfter(rangeEnd)) {
+            final rawEnd = cursor.add(const Duration(days: 6));
+            final bucketEnd = rawEnd.isAfter(rangeEnd) ? rangeEnd : rawEnd;
+            final start = DateTime(cursor.year, cursor.month, cursor.day, 0, 0, 0);
+            final end = DateTime(
+                bucketEnd.year, bucketEnd.month, bucketEnd.day, 23, 59, 59);
+            final label = 'S$idx';
+            final sublabel =
+                '${cursor.day}/${cursor.month} - ${bucketEnd.day}/${bucketEnd.month}';
+            points.add(_buildPoint(label, sublabel, start, end));
+            cursor = bucketEnd.add(const Duration(days: 1));
+            idx++;
+          }
+          return points;
+        }
+
+        // Cortes mensuales dentro del rango personalizado
+        final points = <DashboardChartPoint>[];
+        var cursor = DateTime(rangeStart.year, rangeStart.month, 1);
+        final endMonth = DateTime(rangeEnd.year, rangeEnd.month, 1);
+        while (!cursor.isAfter(endMonth)) {
+          final monthStart = DateTime(cursor.year, cursor.month, 1, 0, 0, 0);
+          final monthLastDay =
+              DateTime(cursor.year, cursor.month + 1, 0, 23, 59, 59);
+          final start =
+              monthStart.isBefore(rangeStart) ? rangeStart : monthStart;
+          final end =
+              monthLastDay.isAfter(rangeEnd) ? rangeEnd : monthLastDay;
+          final label = monthShortNames[cursor.month];
+          final sublabel = '$label ${cursor.year}';
+          points.add(_buildPoint(label, sublabel, start, end));
+          cursor = DateTime(cursor.year, cursor.month + 1, 1);
+        }
+        return points;
     }
   }
 
@@ -442,39 +1056,136 @@ class DashboardViewModel extends ChangeNotifier {
   ) {
     final startSec = start.subtract(const Duration(seconds: 1));
     final endSec = end.add(const Duration(seconds: 1));
+    final includeBreakdowns =
+        _workOrderFilter != DashboardWorkOrderFilter.preventive;
 
-    // 1. Averías reportadas en el periodo
-    final averiasInPeriod = _allBreakdowns.where((b) {
-      if (b.reportedAt == null) return false;
-      return b.reportedAt!.isAfter(startSec) && b.reportedAt!.isBefore(endSec);
-    }).length;
+    // 1. Averías reportadas en el periodo (excl. rechazadas para mantener consistencia operativa)
+    final breakdownsInPeriod = includeBreakdowns
+        ? _allBreakdowns.where((b) {
+            if (b.status == BreakdownReportStatus.rejected) return false;
+            if (b.reportedAt == null) return false;
+            return b.reportedAt!.isAfter(startSec) &&
+                b.reportedAt!.isBefore(endSec);
+          }).toList()
+        : const <BreakdownReport>[];
 
-    // 2. OTs pendientes en el periodo
-    final pendingInPeriod = _allWorkOrders.where((wo) {
-      final isOpen = wo.status == WorkOrderStatus.pending ||
-          wo.status == WorkOrderStatus.inProgress;
-      if (!isOpen) return false;
-      final refDate = wo.scheduledDate ?? wo.createdAt;
-      if (refDate == null) return false;
-      return refDate.isAfter(startSec) && refDate.isBefore(endSec);
-    }).length;
+    final averiasInPeriod = breakdownsInPeriod.length;
+    final unassignedInPeriod = breakdownsInPeriod
+        .where((b) => b.status == BreakdownReportStatus.reported)
+        .length;
 
-    // 3. OTs completadas en el periodo
-    final completedInPeriod = _allWorkOrders.where((wo) {
-      if (wo.status != WorkOrderStatus.completed) return false;
-      final refDate = wo.createdAt ?? wo.scheduledDate;
-      if (refDate == null) return false;
-      return refDate.isAfter(startSec) && refDate.isBefore(endSec);
-    }).length;
+    // 2. OTs abiertas en el periodo (todos los estados activos + reprogramadas)
+    int waiting = 0;
+    int inProgress = 0;
+    int paused = 0;
+    int reviewPending = 0;
+    int rescheduled = 0;
+    int completed = 0;
+    int cancelled = 0;
+
+    for (final wo in _allWorkOrders) {
+      if (!_matchesWorkOrderFilter(wo)) continue;
+
+      if (wo.isOpenWithRescheduled) {
+        final refDate = wo.scheduledDate ?? wo.createdAt;
+        if (refDate == null ||
+            !refDate.isAfter(startSec) ||
+            !refDate.isBefore(endSec)) {
+          continue;
+        }
+        switch (wo.status) {
+          case WorkOrderStatus.pending:
+            waiting++;
+          case WorkOrderStatus.inProgress:
+            inProgress++;
+          case WorkOrderStatus.paused:
+            paused++;
+          case WorkOrderStatus.reviewPending:
+            reviewPending++;
+          case WorkOrderStatus.rescheduled:
+            rescheduled++;
+          case WorkOrderStatus.completed:
+          case WorkOrderStatus.cancelled:
+          case WorkOrderStatus.unfulfilled:
+            break;
+        }
+      } else if (wo.status == WorkOrderStatus.completed) {
+        // Cierre atribuido a fecha real de aprobación / finalización
+        final refDate = wo.effectiveClosureDate;
+        if (refDate != null &&
+            refDate.isAfter(startSec) &&
+            refDate.isBefore(endSec)) {
+          completed++;
+        }
+      } else if (wo.status == WorkOrderStatus.cancelled) {
+        final refDate = wo.fechaFinReal ?? wo.createdAt ?? wo.scheduledDate;
+        if (refDate != null &&
+            refDate.isAfter(startSec) &&
+            refDate.isBefore(endSec)) {
+          cancelled++;
+        }
+      }
+    }
+
+    final pendingInPeriod =
+        waiting + inProgress + paused + reviewPending + rescheduled;
 
     return DashboardChartPoint(
       label: label,
       sublabel: sublabel,
       averiasCount: averiasInPeriod,
       pendingWorkOrdersCount: pendingInPeriod,
-      completedWorkOrdersCount: completedInPeriod,
+      completedWorkOrdersCount: completed,
       startDate: start,
       endDate: end,
+      unassignedBreakdownsCount: unassignedInPeriod,
+      waitingWorkOrdersCount: waiting,
+      inProgressWorkOrdersCount: inProgress,
+      pausedWorkOrdersCount: paused,
+      reviewPendingWorkOrdersCount: reviewPending,
+      rescheduledWorkOrdersCount: rescheduled,
+      cancelledWorkOrdersCount: cancelled,
+      includeUnassignedInRate: includeBreakdowns,
     );
   }
+}
+
+class _AssetAccumulator {
+  _AssetAccumulator({
+    required this.assetId,
+    required this.assetName,
+    required this.areaId,
+    required this.areaName,
+    required this.isProcess,
+  });
+
+  final String assetId;
+  final String assetName;
+  final String areaId;
+  final String areaName;
+  final bool isProcess;
+
+  int breakdownCount = 0;
+  int openBreakdownsCount = 0;
+  int correctiveWorkOrdersCount = 0;
+  int totalWorkOrdersCount = 0;
+  double totalRealHours = 0.0;
+  double totalEstimatedHours = 0.0;
+  int totalPausedMinutes = 0;
+  DateTime? lastIncidentDate;
+  final Map<String, int> faultFrequency = {};
+}
+
+class _FaultAccumulator {
+  _FaultAccumulator(this.label);
+
+  final String label;
+  int occurrences = 0;
+  final Set<String> assetIds = {};
+  final Set<String> assetNames = {};
+  int processOccurrences = 0;
+  double totalRealHours = 0.0;
+  int measuredOrders = 0;
+  int openCount = 0;
+  DateTime? lastReportedAt;
 }

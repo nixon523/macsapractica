@@ -10,6 +10,7 @@ class UpdateUserParams {
     this.role,
     this.newPassword,
     this.permissions,
+    this.hasCustomPermissions,
     this.employeeId,
   });
 
@@ -19,6 +20,7 @@ class UpdateUserParams {
   final UserRole? role;
   final String? newPassword;
   final Set<String>? permissions;
+  final bool? hasCustomPermissions;
   final int? employeeId;
 }
 
@@ -36,6 +38,7 @@ class UpdateUserUseCase implements UseCase<void, UpdateUserParams> {
       role: params.role,
       newPassword: params.newPassword,
       permissions: params.permissions,
+      hasCustomPermissions: params.hasCustomPermissions,
       employeeId: params.employeeId,
     );
   }

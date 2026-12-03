@@ -403,15 +403,17 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                             tooltip: 'Actualizar',
                             onPressed: _loadData,
                           ),
-                          const SizedBox(width: 8),
-                          IconButton.filledTonal(
-                            icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-                            tooltip: 'Exportar Reporte',
-                            onPressed: () => BreakdownReportFilterDialog.show(
-                              context,
-                              initialReports: context.read<BreakdownReportsViewModel>().reports,
+                          if (context.watch<AuthViewModel>().hasPermission('breakdown.export')) ...[
+                            const SizedBox(width: 8),
+                            IconButton.filledTonal(
+                              icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+                              tooltip: 'Exportar Reporte',
+                              onPressed: () => BreakdownReportFilterDialog.show(
+                                context,
+                                initialReports: context.read<BreakdownReportsViewModel>().reports,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ],
@@ -427,24 +429,26 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                         tooltip: 'Actualizar incidencias',
                         onPressed: _loadData,
                       ),
-                      const SizedBox(width: 10),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0055A5),
-                          side: const BorderSide(color: Color(0xFF0055A5)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      if (context.watch<AuthViewModel>().hasPermission('breakdown.export')) ...[
+                        const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF0055A5),
+                            side: const BorderSide(color: Color(0xFF0055A5)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () => BreakdownReportFilterDialog.show(
+                            context,
+                            initialReports: context.read<BreakdownReportsViewModel>().reports,
+                          ),
+                          icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                          label: const Text(
+                            'Exportar Reporte',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
                         ),
-                        onPressed: () => BreakdownReportFilterDialog.show(
-                          context,
-                          initialReports: context.read<BreakdownReportsViewModel>().reports,
-                        ),
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                        label: const Text(
-                          'Exportar Reporte',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
           ),
@@ -557,12 +561,16 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
           children: [
             const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF0055A5)),
             const SizedBox(width: 8),
-            Text(
-              _getPresetLabel(),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : const Color(0xFF1E293B),
+            Flexible(
+              child: Text(
+                _getPresetLabel(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                ),
               ),
             ),
             const SizedBox(width: 6),
@@ -795,102 +803,187 @@ class _CleanReportCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
                     // Fila 1: Código de Equipo, Nombre y Badges
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                    if (isMobile) ...[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0055A5).withValues(alpha: 0.07),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              report.assetId,
+                              style: const TextStyle(
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11.5,
+                                color: Color(0xFF0055A5),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            report.assetName,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          Text(
+                            '· Área: ${report.areaId}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Chip de código de activo
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                width: 6.5,
+                                height: 6.5,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0055A5).withValues(alpha: 0.07),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  report.assetId,
-                                  style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11.5,
-                                    color: Color(0xFF0055A5),
-                                  ),
+                                  color: sevColor,
+                                  shape: BoxShape.circle,
                                 ),
                               ),
-                              // Nombre del equipo
+                              const SizedBox(width: 4.5),
                               Text(
-                                report.assetName,
+                                sevText,
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13.5,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                ),
-                              ),
-                              // Área
-                              Text(
-                                '· Área: ${report.areaId}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: sevColor,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 8),
-
-                        // Severidad + Estado
-                        Wrap(
-                          spacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            // Indicador de severidad
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: isDark ? statusColor.withValues(alpha: 0.15) : statusBg,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              statusText,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                // Chip de código de activo
                                 Container(
-                                  width: 6.5,
-                                  height: 6.5,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: sevColor,
-                                    shape: BoxShape.circle,
+                                    color: const Color(0xFF0055A5).withValues(alpha: 0.07),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    report.assetId,
+                                    style: const TextStyle(
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11.5,
+                                      color: Color(0xFF0055A5),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 4.5),
+                                // Nombre del equipo
                                 Text(
-                                  sevText,
+                                  report.assetName,
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: sevColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  ),
+                                ),
+                                // Área
+                                Text(
+                                  '· Área: ${report.areaId}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
                                   ),
                                 ),
                               ],
                             ),
-                            // Badge de estado
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                              decoration: BoxDecoration(
-                                color: isDark ? statusColor.withValues(alpha: 0.15) : statusBg,
-                                borderRadius: BorderRadius.circular(4),
+                          ),
+                          const SizedBox(width: 8),
+
+                          // Severidad + Estado
+                          Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              // Indicador de severidad
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6.5,
+                                    height: 6.5,
+                                    decoration: BoxDecoration(
+                                      color: sevColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4.5),
+                                  Text(
+                                    sevText,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: sevColor,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              child: Text(
-                                statusText,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: statusColor,
+                              // Badge de estado
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: isDark ? statusColor.withValues(alpha: 0.15) : statusBg,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  statusText,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: statusColor,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            ],
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 8),
 
                     // Fila 2: Descripción limpia (directa, sin cajas excesivas)
@@ -944,31 +1037,39 @@ class _CleanReportCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 10),
-                              const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.photo_camera_outlined, size: 14, color: Color(0xFF0055A5)),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Fotografía de Avería',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF0055A5),
+                              const Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.photo_camera_outlined, size: 14, color: Color(0xFF0055A5)),
+                                        SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            'Fotografía de Avería',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF0055A5),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  SizedBox(height: 2),
-                                  Text(
-                                    'Toca para inspeccionar en pantalla completa',
-                                    style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
-                                  ),
-                                ],
+                                      ],
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Toca para inspeccionar en pantalla completa',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                    ),
+                                  ],
+                                ),
                               ),
                               const SizedBox(width: 8),
                               const Icon(Icons.zoom_in, size: 16, color: Color(0xFF0055A5)),
@@ -988,16 +1089,17 @@ class _CleanReportCard extends StatelessWidget {
                           _buildMetadata(isDark),
                           if (report.status == BreakdownReportStatus.reported) ...[
                             const SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (canReject) ...[
-                                  _buildRejectButton(),
-                                  const SizedBox(width: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  if (canReject) _buildRejectButton(),
+                                  if (canGenerateOt) _buildGenerateOtButton(),
                                 ],
-                                if (canGenerateOt)
-                                  _buildGenerateOtButton(),
-                              ],
+                              ),
                             ),
                           ],
                         ],
@@ -1027,24 +1129,34 @@ class _CleanReportCard extends StatelessWidget {
   }
 
   Widget _buildMetadata(bool isDark) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Icon(
-          Icons.person_outline_rounded,
-          size: 14,
-          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.person_outline_rounded,
+              size: 14,
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                report.reportedByUserName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 4),
-        Text(
-          report.reportedByUserName,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
-          ),
-        ),
-        const SizedBox(width: 8),
         Text(
           '·',
           style: TextStyle(
@@ -1052,7 +1164,6 @@ class _CleanReportCard extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(width: 8),
         Text(
           _formatTimestamp(report.reportedAt),
           style: TextStyle(
@@ -1120,6 +1231,7 @@ class _RejectReportDialogState extends State<_RejectReportDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       title: const Text(

@@ -306,7 +306,7 @@ class _PreventiveScheduleListViewState
     final vm = context.watch<PreventiveScheduleViewModel>();
     final authVm = context.watch<AuthViewModel>();
     final canManage = authVm.hasPermission('preventive.manage');
-    final isAdmin = authVm.currentUser?.role.code == 'admin' || canManage;
+    final isAdmin = canManage;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -679,12 +679,16 @@ class _PreventiveScheduleListViewState
           children: [
             const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF0055A5)),
             const SizedBox(width: 8),
-            Text(
-              _getPresetLabel(),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : const Color(0xFF1E293B),
+            Flexible(
+              child: Text(
+                _getPresetLabel(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                ),
               ),
             ),
             const SizedBox(width: 6),
@@ -1146,28 +1150,66 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                       const SizedBox(height: 8),
 
                       // Equipo y Área
-                      Row(
-                        children: [
-                          Icon(Icons.precision_manufacturing_outlined, size: 14, color: textSecondary),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              '${schedule.assetId} · ${schedule.assetName.isNotEmpty ? schedule.assetName : "Equipo principal"}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: textPrimary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                      if (widget.isMobile)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(Icons.precision_manufacturing_outlined, size: 14, color: textSecondary),
                             ),
-                          ),
-                          Text(
-                            'Área: ${schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId}',
-                            style: TextStyle(fontSize: 12, color: textSecondary),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    '${schedule.assetId} · ${schedule.assetName.isNotEmpty ? schedule.assetName : "Equipo principal"}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Área: ${schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId}',
+                                    style: TextStyle(fontSize: 12, color: textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Icon(Icons.precision_manufacturing_outlined, size: 14, color: textSecondary),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                '${schedule.assetId} · ${schedule.assetName.isNotEmpty ? schedule.assetName : "Equipo principal"}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Área: ${schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId}',
+                                style: TextStyle(fontSize: 12, color: textSecondary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       const SizedBox(height: 4),
 
                       // Título / Tipo de Mantenimiento
@@ -1293,31 +1335,64 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
                                           ),
                                         ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                                            borderRadius: BorderRadius.circular(4),
+                                        if (!widget.isMobile) ...[
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              act.frequencyLabel,
+                                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
+                                            ),
                                           ),
-                                          child: Text(
-                                            act.frequencyLabel,
-                                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: actBg,
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              actStatus,
+                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: actFg),
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: actBg,
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                          child: Text(
-                                            actStatus,
-                                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: actFg),
-                                          ),
-                                        ),
+                                        ],
                                       ],
                                     ),
+                                    if (widget.isMobile) ...[
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              act.frequencyLabel,
+                                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: actBg,
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              actStatus,
+                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: actFg),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                     const SizedBox(height: 4),
                                     Text(
                                       'Actividad: ${act.description}',
@@ -1382,22 +1457,28 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                       const SizedBox(height: 10),
                       Divider(height: 1, thickness: 0.8, color: widget.borderColor),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(Icons.calendar_today_outlined, size: 13, color: textSecondary),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              'Próx: $nextDateStr'
-                              '${schedule.estimatedHours != null ? " · Est: ${schedule.estimatedHours}h" : ""}'
-                              '${schedule.lastWorkOrderId != null ? " · OT: ${schedule.lastWorkOrderId}" : ""}',
-                              style: TextStyle(fontSize: 11.5, color: textSecondary),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (widget.canGenerateOt && !isPaused)
-                            if (widget.activeOt != null)
-                              Container(
+                      Builder(
+                        builder: (context) {
+                          final dateSummaryRow = Row(
+                            children: [
+                              Icon(Icons.calendar_today_outlined, size: 13, color: textSecondary),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  'Próx: $nextDateStr'
+                                  '${schedule.estimatedHours != null ? " · Est: ${schedule.estimatedHours}h" : ""}'
+                                  '${schedule.lastWorkOrderId != null ? " · OT: ${schedule.lastWorkOrderId}" : ""}',
+                                  style: TextStyle(fontSize: 11.5, color: textSecondary),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          );
+
+                          Widget? otActionWidget;
+                          if (widget.canGenerateOt && !isPaused) {
+                            if (widget.activeOt != null) {
+                              otActionWidget = Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF0055A5).withValues(alpha: 0.08),
@@ -1412,19 +1493,23 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                   children: [
                                     const Icon(Icons.pending_actions_rounded, size: 14, color: Color(0xFF0055A5)),
                                     const SizedBox(width: 5),
-                                    Text(
-                                      'OT activa: ${widget.activeOt!.id}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0055A5),
+                                    Flexible(
+                                      child: Text(
+                                        'OT activa: ${widget.activeOt!.id}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF0055A5),
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              )
-                            else if (schedule.canGenerateWorkOrder)
-                              FilledButton.icon(
+                              );
+                            } else if (schedule.canGenerateWorkOrder) {
+                              otActionWidget = FilledButton.icon(
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFF0055A5),
                                   foregroundColor: Colors.white,
@@ -1440,9 +1525,9 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                   hasActivities ? 'Generar OT Consolidada' : 'Generar OT',
                                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                                 ),
-                              )
-                            else
-                              Container(
+                              );
+                            } else {
+                              otActionWidget = Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: innerBg,
@@ -1460,10 +1545,13 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                     ),
                                   ],
                                 ),
-                              ),
-                          if (widget.canGenerateOt || widget.isAdmin) ...[
-                            const SizedBox(width: 4),
-                            PopupMenuButton<String>(
+                              );
+                            }
+                          }
+
+                          Widget? menuButton;
+                          if (widget.canGenerateOt || widget.isAdmin) {
+                            menuButton = PopupMenuButton<String>(
                               icon: Icon(Icons.more_vert_rounded, size: 18, color: textSecondary),
                               tooltip: 'Opciones del Plan',
                               onSelected: (value) {
@@ -1539,7 +1627,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                     child: Row(
                                       children: [
                                         Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 16),
-                                        SizedBox(width: 8),
+                                        const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
                                             isPaused ? 'Reactivar Plan' : 'Pausar Plan',
@@ -1553,9 +1641,43 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                   ),
                                 ],
                               ],
-                            ),
-                          ],
-                        ],
+                            );
+                          }
+
+                          if (widget.isMobile) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                dateSummaryRow,
+                                if (otActionWidget != null || menuButton != null) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (otActionWidget != null)
+                                        Flexible(child: otActionWidget),
+                                      if (menuButton != null) ...[
+                                        const SizedBox(width: 4),
+                                        menuButton,
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            );
+                          }
+
+                          return Row(
+                            children: [
+                              Expanded(child: dateSummaryRow),
+                              ?otActionWidget,
+                              if (menuButton != null) ...[
+                                const SizedBox(width: 4),
+                                menuButton,
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -2043,42 +2165,58 @@ class _CreatePreventivePlanDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Definir Plan Preventivo por Componentes'),
-      content: SizedBox(
-        width: responsiveDialogWidth(context, 740),
-        child: _loadingDependencies
-            ? const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            : Form(
-                key: _formKey,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isNarrow = constraints.maxWidth < 480;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxOptWidth = screenWidth < 600 ? screenWidth * 0.85 : 680.0;
 
-                    // === Área (opcional con toggle transversal) ===
-                    Widget areaSection;
-                    if (_isTransversal) {
-                      areaSection = Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0F9FF),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+    return AppDialog(
+      maxWidth: 740,
+      title: const Text('Definir Plan Preventivo por Componentes'),
+      content: _loadingDependencies
+          ? const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : Form(
+              key: _formKey,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isNarrow = constraints.maxWidth < 480;
+
+                  // === Área (opcional con toggle transversal) ===
+                  Widget areaSection;
+                  if (_isTransversal) {
+                    areaSection = Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F9FF),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Icon(Icons.public, size: 18, color: Color(0xFF0284C7)),
-                                const SizedBox(width: 8),
-                                const Expanded(
-                                  child: Text(
-                                    'Plan Transversal (Multiactivo entre Áreas)',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: (constraints.maxWidth - 28).clamp(120.0, double.infinity)),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: const [
+                                      Icon(Icons.public, size: 18, color: Color(0xFF0284C7)),
+                                      SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          'Plan Transversal (Multiactivo entre Áreas)',
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 TextButton(
@@ -2087,44 +2225,51 @@ class _CreatePreventivePlanDialogState
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            // Buscador de activos global
-                            TextField(
-                              controller: _transversalSearchCtrl,
-                              onChanged: _filterTransversalAssets,
-                              decoration: InputDecoration(
-                                labelText: 'Buscar tipo o nombre de equipo (ej. Aire, Bomba, Compresor...)',
-                                hintText: 'Filtra equipos en todas las áreas...',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                                prefixIcon: const Icon(Icons.search, size: 18),
-                                suffixIcon: _transversalSearchCtrl.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 16),
-                                        onPressed: () {
-                                          _transversalSearchCtrl.clear();
-                                          _filterTransversalAssets('');
-                                        },
-                                      )
-                                    : null,
-                              ),
+                          ),
+                          const SizedBox(height: 8),
+                          // Buscador de activos global
+                          TextField(
+                            controller: _transversalSearchCtrl,
+                            onChanged: _filterTransversalAssets,
+                            decoration: InputDecoration(
+                              labelText: 'Buscar tipo o nombre de equipo (ej. Aire, Bomba, Compresor...)',
+                              hintText: 'Filtra equipos en todas las áreas...',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                              prefixIcon: const Icon(Icons.search, size: 18),
+                              suffixIcon: _transversalSearchCtrl.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear, size: 16),
+                                      onPressed: () {
+                                        _transversalSearchCtrl.clear();
+                                        _filterTransversalAssets('');
+                                      },
+                                    )
+                                  : null,
                             ),
-                            const SizedBox(height: 8),
-                            // Resultados y multi-selección
-                            if (_loadingGlobalEquipments)
-                              const Padding(
-                                padding: EdgeInsets.all(8.0),
-                                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                              )
-                            else ...[
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          ),
+                          const SizedBox(height: 8),
+                          // Resultados y multi-selección
+                          if (_loadingGlobalEquipments)
+                            const Padding(
+                              padding: EdgeInsets.all(8.0),
+                              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            )
+                          else ...[
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 2,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     'Equipos encontrados: ${_transversalSearchResults.length}',
                                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                                   ),
-                                  Row(
+                                  Wrap(
+                                    spacing: 4,
                                     children: [
                                       TextButton(
                                         onPressed: () {
@@ -2150,6 +2295,7 @@ class _CreatePreventivePlanDialogState
                                   ),
                                 ],
                               ),
+                            ),
                               Container(
                                 constraints: const BoxConstraints(maxHeight: 140),
                                 decoration: BoxDecoration(
@@ -2248,7 +2394,7 @@ class _CreatePreventivePlanDialogState
                               elevation: 4,
                               borderRadius: BorderRadius.circular(8),
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxHeight: 220, maxWidth: 680),
+                                constraints: BoxConstraints(maxHeight: 220, maxWidth: maxOptWidth),
                                 child: ListView.builder(
                                   padding: const EdgeInsets.symmetric(vertical: 4),
                                   shrinkWrap: true,
@@ -2385,7 +2531,7 @@ class _CreatePreventivePlanDialogState
                               elevation: 4,
                               borderRadius: BorderRadius.circular(8),
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxHeight: 250, maxWidth: 680),
+                                constraints: BoxConstraints(maxHeight: 250, maxWidth: maxOptWidth),
                                 child: ListView.builder(
                                   padding: const EdgeInsets.symmetric(vertical: 4),
                                   shrinkWrap: true,
@@ -2509,11 +2655,10 @@ class _CreatePreventivePlanDialogState
                       ),
                     );
 
-                    return SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                           TextFormField(
                             controller: _titleCtrl,
                             decoration: const InputDecoration(
@@ -2652,31 +2797,50 @@ class _CreatePreventivePlanDialogState
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Checkbox(
-                                          value: draft.isSelected,
-                                          onChanged: (val) {
-                                            setState(() => draft.isSelected = val ?? false);
-                                          },
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            '${draft.child.id} - ${draft.child.name} (${_assetLevelLabel(draft.child.level)})',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                              color: draft.isSelected ? const Color(0xFF0F172A) : Colors.grey.shade500,
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: Wrap(
+                                        spacing: 4,
+                                        runSpacing: 2,
+                                        alignment: WrapAlignment.spaceBetween,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxWidth: isNarrow
+                                                  ? (constraints.maxWidth - 24).clamp(120.0, double.infinity)
+                                                  : (constraints.maxWidth - 180).clamp(120.0, double.infinity),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Checkbox(
+                                                  value: draft.isSelected,
+                                                  onChanged: (val) {
+                                                    setState(() => draft.isSelected = val ?? false);
+                                                  },
+                                                ),
+                                                Flexible(
+                                                  child: Text(
+                                                    '${draft.child.id} - ${draft.child.name} (${_assetLevelLabel(draft.child.level)})',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: draft.isSelected ? const Color(0xFF0F172A) : Colors.grey.shade500,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                        ),
-                                        if (draft.isSelected)
-                                          TextButton.icon(
-                                            onPressed: () => setState(() => draft.addActivity()),
-                                            icon: const Icon(Icons.add_circle_outline, size: 16),
-                                            label: const Text('Agregar actividad', style: TextStyle(fontSize: 11)),
-                                          ),
-                                      ],
+                                          if (draft.isSelected)
+                                            TextButton.icon(
+                                              onPressed: () => setState(() => draft.addActivity()),
+                                              icon: const Icon(Icons.add_circle_outline, size: 16),
+                                              label: const Text('Agregar actividad', style: TextStyle(fontSize: 11)),
+                                            ),
+                                        ],
+                                      ),
                                     ),
                                     if (draft.isSelected) ...[
                                       ...draft.activities.asMap().entries.map((entry) {
@@ -2771,11 +2935,11 @@ class _CreatePreventivePlanDialogState
                                                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
                                               ),
                                               const SizedBox(height: 4),
-                                              Row(
-                                                children: [
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: TextField(
+                                              if (isNarrow)
+                                                Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                  children: [
+                                                    TextField(
                                                       controller: act.matNameCtrl,
                                                       decoration: const InputDecoration(
                                                         hintText: 'Repuesto (ej. Rodamiento 6204)',
@@ -2783,40 +2947,88 @@ class _CreatePreventivePlanDialogState
                                                         border: OutlineInputBorder(),
                                                       ),
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Expanded(
-                                                    flex: 1,
-                                                    child: TextField(
-                                                      controller: act.matQtyCtrl,
-                                                      keyboardType: TextInputType.number,
-                                                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                                                      decoration: const InputDecoration(
-                                                        hintText: 'Cant.',
-                                                        isDense: true,
-                                                        border: OutlineInputBorder(),
+                                                    const SizedBox(height: 6),
+                                                    Row(
+                                                      children: [
+                                                        Expanded(
+                                                          child: TextField(
+                                                            controller: act.matQtyCtrl,
+                                                            keyboardType: TextInputType.number,
+                                                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                                                            decoration: const InputDecoration(
+                                                              hintText: 'Cant.',
+                                                              isDense: true,
+                                                              border: OutlineInputBorder(),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 6),
+                                                        Expanded(
+                                                          child: TextField(
+                                                            controller: act.matUnitCtrl,
+                                                            decoration: const InputDecoration(
+                                                              hintText: 'Unidad',
+                                                              isDense: true,
+                                                              border: OutlineInputBorder(),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        IconButton(
+                                                          onPressed: () => setState(() => act.addMaterial()),
+                                                          icon: const Icon(Icons.add_circle, color: Color(0xFF0284C7)),
+                                                          tooltip: 'Agregar material',
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                )
+                                              else
+                                                Row(
+                                                  children: [
+                                                    Expanded(
+                                                      flex: 3,
+                                                      child: TextField(
+                                                        controller: act.matNameCtrl,
+                                                        decoration: const InputDecoration(
+                                                          hintText: 'Repuesto (ej. Rodamiento 6204)',
+                                                          isDense: true,
+                                                          border: OutlineInputBorder(),
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Expanded(
-                                                    flex: 1,
-                                                    child: TextField(
-                                                      controller: act.matUnitCtrl,
-                                                      decoration: const InputDecoration(
-                                                        hintText: 'Unidad',
-                                                        isDense: true,
-                                                        border: OutlineInputBorder(),
+                                                    const SizedBox(width: 4),
+                                                    Expanded(
+                                                      flex: 1,
+                                                      child: TextField(
+                                                        controller: act.matQtyCtrl,
+                                                        keyboardType: TextInputType.number,
+                                                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                                                        decoration: const InputDecoration(
+                                                          hintText: 'Cant.',
+                                                          isDense: true,
+                                                          border: OutlineInputBorder(),
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                  IconButton(
-                                                    onPressed: () => setState(() => act.addMaterial()),
-                                                    icon: const Icon(Icons.add_circle, color: Color(0xFF0284C7)),
-                                                    tooltip: 'Agregar material',
-                                                  ),
-                                                ],
-                                              ),
+                                                    const SizedBox(width: 4),
+                                                    Expanded(
+                                                      flex: 1,
+                                                      child: TextField(
+                                                        controller: act.matUnitCtrl,
+                                                        decoration: const InputDecoration(
+                                                          hintText: 'Unidad',
+                                                          isDense: true,
+                                                          border: OutlineInputBorder(),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    IconButton(
+                                                      onPressed: () => setState(() => act.addMaterial()),
+                                                      icon: const Icon(Icons.add_circle, color: Color(0xFF0284C7)),
+                                                      tooltip: 'Agregar material',
+                                                    ),
+                                                  ],
+                                                ),
                                               if (act.materials.isNotEmpty) ...[
                                                 const SizedBox(height: 4),
                                                 Wrap(
@@ -2843,11 +3055,11 @@ class _CreatePreventivePlanDialogState
                               );
                             }),
                           ] else ...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: TextField(
+                            if (isNarrow)
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  TextField(
                                     controller: _matNameCtrl,
                                     decoration: const InputDecoration(
                                       hintText: 'Nombre de insumo/repuesto',
@@ -2855,40 +3067,88 @@ class _CreatePreventivePlanDialogState
                                       border: OutlineInputBorder(),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  flex: 1,
-                                  child: TextField(
-                                    controller: _matQtyCtrl,
-                                    keyboardType: TextInputType.number,
-                                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                                    decoration: const InputDecoration(
-                                      hintText: 'Cant.',
-                                      isDense: true,
-                                      border: OutlineInputBorder(),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _matQtyCtrl,
+                                          keyboardType: TextInputType.number,
+                                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                                          decoration: const InputDecoration(
+                                            hintText: 'Cant.',
+                                            isDense: true,
+                                            border: OutlineInputBorder(),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _matUnitCtrl,
+                                          decoration: const InputDecoration(
+                                            hintText: 'Unidad',
+                                            isDense: true,
+                                            border: OutlineInputBorder(),
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: _addMaterial,
+                                        icon: const Icon(Icons.add_circle, color: Colors.blue),
+                                        tooltip: 'Agregar insumo',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              )
+                            else
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: TextField(
+                                      controller: _matNameCtrl,
+                                      decoration: const InputDecoration(
+                                        hintText: 'Nombre de insumo/repuesto',
+                                        isDense: true,
+                                        border: OutlineInputBorder(),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  flex: 1,
-                                  child: TextField(
-                                    controller: _matUnitCtrl,
-                                    decoration: const InputDecoration(
-                                      hintText: 'Unidad',
-                                      isDense: true,
-                                      border: OutlineInputBorder(),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    flex: 1,
+                                    child: TextField(
+                                      controller: _matQtyCtrl,
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                                      decoration: const InputDecoration(
+                                        hintText: 'Cant.',
+                                        isDense: true,
+                                        border: OutlineInputBorder(),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                IconButton(
-                                  onPressed: _addMaterial,
-                                  icon: const Icon(Icons.add_circle, color: Colors.blue),
-                                  tooltip: 'Agregar insumo',
-                                ),
-                              ],
-                            ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    flex: 1,
+                                    child: TextField(
+                                      controller: _matUnitCtrl,
+                                      decoration: const InputDecoration(
+                                        hintText: 'Unidad',
+                                        isDense: true,
+                                        border: OutlineInputBorder(),
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: _addMaterial,
+                                    icon: const Icon(Icons.add_circle, color: Colors.blue),
+                                    tooltip: 'Agregar insumo',
+                                  ),
+                                ],
+                              ),
                             if (_materials.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Wrap(
@@ -2904,12 +3164,10 @@ class _CreatePreventivePlanDialogState
                             ],
                           ],
                         ],
-                      ),
-                    );
+                      );
                   },
                 ),
               ),
-      ),
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.pop(context, false),
@@ -3048,253 +3306,289 @@ class _AmendPreventivePlanDialogState
 
   @override
   Widget build(BuildContext context) {
+    return AppDialog(
+      maxWidth: 500,
+      icon: const Icon(Icons.admin_panel_settings, color: Colors.blue),
+      title: Text('Modificar Plan: ${widget.schedule.id}'),
+      content: Form(
+        key: _formKey,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 420;
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.admin_panel_settings, color: Colors.blue),
-          const SizedBox(width: 8),
-          Text('Modificar Plan: ${widget.schedule.id}'),
-        ],
-      ),
-      content: SizedBox(
-        width: responsiveDialogWidth(context, 500),
-        child: Form(
-          key: _formKey,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isNarrow = constraints.maxWidth < 420;
+            final docField = TextFormField(
+              controller: _docNumberCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Nº Oficio / Doc. Gerencial *',
+                hintText: 'Ej: OF-GER-2026-089',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Nº Documento obligatorio'
+                  : null,
+            );
 
-              final docField = TextFormField(
-                controller: _docNumberCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nº Oficio / Doc. Gerencial *',
-                  hintText: 'Ej: OF-GER-2026-089',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Nº Documento obligatorio'
-                    : null,
-              );
+            final managerField = TextFormField(
+              controller: _managerCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Gerente que Autoriza *',
+                hintText: 'Ej: Ing. Carlos Ramos',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Nombre de Gerente obligatorio'
+                  : null,
+            );
 
-              final managerField = TextFormField(
-                controller: _managerCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Gerente que Autoriza *',
-                  hintText: 'Ej: Ing. Carlos Ramos',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Nombre de Gerente obligatorio'
-                    : null,
-              );
+            final freqField = DropdownButtonFormField<ScheduleFrequency>(
+              value: _selectedFrequency,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Frecuencia *',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: ScheduleFrequency.globalFrequencies.map((f) {
+                return DropdownMenuItem(
+                  value: f,
+                  child: Text(
+                    f.label,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
+                );
+              }).toList(),
+              onChanged: (f) {
+                if (f != null) setState(() => _selectedFrequency = f);
+              },
+            );
 
-              final freqField = DropdownButtonFormField<ScheduleFrequency>(
-                value: _selectedFrequency,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Frecuencia *',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                items: ScheduleFrequency.globalFrequencies.map((f) {
-                  return DropdownMenuItem(
-                    value: f,
-                    child: Text(
-                      f.label,
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                  );
-                }).toList(),
-                onChanged: (f) {
-                  if (f != null) setState(() => _selectedFrequency = f);
-                },
-              );
+            final dateBtn = OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+              onPressed: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _nextDate,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+                );
+                if (picked != null) {
+                  setState(() => _nextDate = picked);
+                }
+              },
+              icon: const Icon(Icons.event, size: 16),
+              label: Text(
+                'Próxima: ${_nextDate.day}/${_nextDate.month}/${_nextDate.year}',
+                style: const TextStyle(fontSize: 12),
+              ),
+            );
 
-              final dateBtn = OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                ),
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _nextDate,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
-                  );
-                  if (picked != null) {
-                    setState(() => _nextDate = picked);
-                  }
-                },
-                icon: const Icon(Icons.event, size: 16),
-                label: Text(
-                  'Próxima: ${_nextDate.day}/${_nextDate.month}/${_nextDate.year}',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              );
-
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.shade50,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.blue.shade200),
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.lock, size: 18, color: Colors.blue),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Política de Integridad: Este plan preventivo solo puede ser alterado con autorización de Gerencia.',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
                       ),
-                      child: const Row(
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (isNarrow) ...[
+                  docField,
+                  const SizedBox(height: 10),
+                  managerField,
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(child: docField),
+                      const SizedBox(width: 8),
+                      Expanded(child: managerField),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _reasonCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Justificación Técnica del Cambio *',
+                    hintText: 'Ej: Actualización por cambio de especificación de faja...',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Motivo del cambio obligatorio'
+                      : null,
+                ),
+                const Divider(height: 24),
+                TextFormField(
+                  controller: _titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Título del Plan *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Título obligatorio'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                if (isNarrow) ...[
+                  freqField,
+                  const SizedBox(height: 10),
+                  SizedBox(width: double.infinity, child: dateBtn),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(child: freqField),
+                      const SizedBox(width: 8),
+                      Expanded(child: dateBtn),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _descCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Procedimiento / Tareas *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Procedimiento obligatorio'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Materiales y Repuestos:',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+                const SizedBox(height: 4),
+                if (isNarrow)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _matNameCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'Insumo',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
                         children: [
-                          Icon(Icons.lock, size: 18, color: Colors.blue),
-                          SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              'Política de Integridad: Este plan preventivo solo puede ser alterado con autorización de Gerencia.',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            child: TextField(
+                              controller: _matQtyCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                hintText: 'Cant.',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
                             ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: TextField(
+                              controller: _matUnitCtrl,
+                              decoration: const InputDecoration(
+                                hintText: 'Unid.',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _addMaterial,
+                            icon: const Icon(Icons.add_circle, color: Colors.blue),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (isNarrow) ...[
-                      docField,
-                      const SizedBox(height: 10),
-                      managerField,
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(child: docField),
-                          const SizedBox(width: 8),
-                          Expanded(child: managerField),
-                        ],
-                      ),
                     ],
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: _reasonCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Justificación Técnica del Cambio *',
-                        hintText: 'Ej: Actualización por cambio de especificación de faja...',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Motivo del cambio obligatorio'
-                          : null,
-                    ),
-                    const Divider(height: 24),
-                    TextFormField(
-                      controller: _titleCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Título del Plan *',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Título obligatorio'
-                          : null,
-                    ),
-                    const SizedBox(height: 10),
-                    if (isNarrow) ...[
-                      freqField,
-                      const SizedBox(height: 10),
-                      SizedBox(width: double.infinity, child: dateBtn),
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(child: freqField),
-                          const SizedBox(width: 8),
-                          Expanded(child: dateBtn),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: _descCtrl,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Procedimiento / Tareas *',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Procedimiento obligatorio'
-                          : null,
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Materiales y Repuestos:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: TextField(
-                            controller: _matNameCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'Insumo',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: TextField(
+                          controller: _matNameCtrl,
+                          decoration: const InputDecoration(
+                            hintText: 'Insumo',
+                            isDense: true,
+                            border: OutlineInputBorder(),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          flex: 1,
-                          child: TextField(
-                            controller: _matQtyCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              hintText: 'Cant.',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 1,
+                        child: TextField(
+                          controller: _matQtyCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            hintText: 'Cant.',
+                            isDense: true,
+                            border: OutlineInputBorder(),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          flex: 1,
-                          child: TextField(
-                            controller: _matUnitCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'Unid.',
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 1,
+                        child: TextField(
+                          controller: _matUnitCtrl,
+                          decoration: const InputDecoration(
+                            hintText: 'Unid.',
+                            isDense: true,
+                            border: OutlineInputBorder(),
                           ),
                         ),
-                        IconButton(
-                          onPressed: _addMaterial,
-                          icon: const Icon(Icons.add_circle, color: Colors.blue),
-                        ),
-                      ],
-                    ),
-                    if (_materials.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 2,
-                        children: _materials.map((m) {
-                          return Chip(
-                            label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 10)),
-                            onDeleted: () => setState(() => _materials.remove(m)),
-                          );
-                        }).toList(),
+                      ),
+                      IconButton(
+                        onPressed: _addMaterial,
+                        icon: const Icon(Icons.add_circle, color: Colors.blue),
                       ),
                     ],
-                  ],
-                ),
-              );
-            },
-          ),
+                  ),
+                if (_materials.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    children: _materials.map((m) {
+                      return Chip(
+                        label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 10)),
+                        onDeleted: () => setState(() => _materials.remove(m)),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
       actions: [
@@ -3379,107 +3673,92 @@ class _AuthorizeStatusChangeDialogState
   Widget build(BuildContext context) {
     final isPausing = widget.newStatus == ScheduleStatus.paused;
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          Icon(
-            isPausing ? Icons.pause_circle_outline : Icons.play_circle_outline,
-            color: isPausing ? Colors.orange : Colors.green,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${isPausing ? "Pausar / Suspender" : "Reactivar"} Plan: ${widget.schedule.id}',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
+    return AppDialog(
+      maxWidth: 480,
+      icon: Icon(
+        isPausing ? Icons.pause_circle_outline : Icons.play_circle_outline,
+        color: isPausing ? Colors.orange : Colors.green,
       ),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: SizedBox(
-          width: double.maxFinite,
-          child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: isPausing ? Colors.orange.shade50 : Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: isPausing ? Colors.orange.shade200 : Colors.green.shade200,
+      title: Text(
+        '${isPausing ? "Pausar / Suspender" : "Reactivar"} Plan: ${widget.schedule.id}',
+      ),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isPausing ? Colors.orange.shade50 : Colors.green.shade50,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: isPausing ? Colors.orange.shade200 : Colors.green.shade200,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.security, size: 18, color: isPausing ? Colors.orange.shade800 : Colors.green.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isPausing
+                          ? 'Suspender un plan preventivo detiene el programa de mantenimiento del activo. Requiere autorización gerencial documentada.'
+                          : 'Reactivar el plan volverá a incluir al activo en el programa de mantenimiento preventivo activo.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: isPausing ? Colors.orange.shade900 : Colors.green.shade900,
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.security, size: 18, color: isPausing ? Colors.orange.shade800 : Colors.green.shade800),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          isPausing
-                              ? 'Suspender un plan preventivo detiene el programa de mantenimiento del activo. Requiere autorización gerencial documentada.'
-                              : 'Reactivar el plan volverá a incluir al activo en el programa de mantenimiento preventivo activo.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isPausing ? Colors.orange.shade900 : Colors.green.shade900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _docNumberCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nº Oficio / Doc. Gerencial *',
-                    hintText: 'Ej: OF-GER-2026-115',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Nº Documento obligatorio'
-                      : null,
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _managerCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Gerente que Autoriza *',
-                    hintText: 'Ej: Ing. Carlos Ramos',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Nombre de Gerente obligatorio'
-                      : null,
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _reasonCtrl,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: 'Justificación del ${isPausing ? "Paro / Suspensión" : "Reactivación"} *',
-                    hintText: isPausing
-                        ? 'Ej: Equipo en reacondicionamiento mayor según programa de planta...'
-                        : 'Ej: Equipo operativo nuevamente...',
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Justificación obligatoria'
-                      : null,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _docNumberCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Nº Oficio / Doc. Gerencial *',
+                hintText: 'Ej: OF-GER-2026-115',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Nº Documento obligatorio'
+                  : null,
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _managerCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Gerente que Autoriza *',
+                hintText: 'Ej: Ing. Carlos Ramos',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Nombre de Gerente obligatorio'
+                  : null,
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _reasonCtrl,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: 'Justificación del ${isPausing ? "Paro / Suspensión" : "Reactivación"} *',
+                hintText: isPausing
+                    ? 'Ej: Equipo en reacondicionamiento mayor según programa de planta...'
+                    : 'Ej: Equipo operativo nuevamente...',
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Justificación obligatoria'
+                  : null,
+            ),
+          ],
         ),
       ),
       actions: [

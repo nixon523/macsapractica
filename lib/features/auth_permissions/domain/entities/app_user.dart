@@ -7,6 +7,7 @@ class AppUser {
     this.displayName,
     this.role = UserRole.lector,
     this.permissions = const {},
+    this.hasCustomPermissions = false,
     this.disabled = false,
     this.mustChangePassword = false,
     this.passwordResetRequested = false,
@@ -20,6 +21,7 @@ class AppUser {
   final String? displayName;
   final UserRole role;
   final Set<String> permissions;
+  final bool hasCustomPermissions;
   final bool disabled;
   final bool mustChangePassword;
   final bool passwordResetRequested;
@@ -30,12 +32,19 @@ class AppUser {
   bool get isAdmin => role == UserRole.admin;
 
   /// El Gestor del Sistema (admin) tiene acceso total por el propio rol.
-  /// Cualquier otro rol se evalúa combinando los permisos por defecto de su rol
-  /// más cualquier permiso extra explícito asignado al usuario.
-  bool hasPermission(String permission) =>
-      role == UserRole.admin ||
-      role.defaultPermissions.contains(permission) ||
-      permissions.contains(permission);
+  /// Para otros roles:
+  /// - Aplica las restricciones de aprobación por rol (`AppPermissions.isAllowedForRole`).
+  /// - Si `hasCustomPermissions` es true, evalúa únicamente `permissions` (permite quitar permisos del rol).
+  /// - De lo contrario, combina los permisos del rol con extras explícitos.
+  bool hasPermission(String permission) {
+    if (role == UserRole.admin) return true;
+    if (!AppPermissions.isAllowedForRole(role, permission)) return false;
+    if (hasCustomPermissions) {
+      return permissions.contains(permission);
+    }
+    return role.defaultPermissions.contains(permission) ||
+        permissions.contains(permission);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -46,6 +55,7 @@ class AppUser {
           username == other.username &&
           displayName == other.displayName &&
           role == other.role &&
+          hasCustomPermissions == other.hasCustomPermissions &&
           disabled == other.disabled &&
           mustChangePassword == other.mustChangePassword &&
           passwordResetRequested == other.passwordResetRequested &&
@@ -58,6 +68,7 @@ class AppUser {
         username,
         displayName,
         role,
+        hasCustomPermissions,
         disabled,
         mustChangePassword,
         passwordResetRequested,

@@ -15,6 +15,7 @@ abstract class AuthRepository {
     required String password,
     required UserRole role,
     Set<String> permissions = const {},
+    bool hasCustomPermissions = false,
     bool mustChangePassword = true,
     int? employeeId,
   });
@@ -27,6 +28,7 @@ abstract class AuthRepository {
     UserRole? role,
     String? newPassword,
     Set<String>? permissions,
+    bool? hasCustomPermissions,
     int? employeeId,
   });
 

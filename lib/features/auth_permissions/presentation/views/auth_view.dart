@@ -197,7 +197,7 @@ class _AuthViewState extends State<AuthView> {
           children: [
             Icon(Icons.check_circle, color: Color(0xFF16A34A)),
             SizedBox(width: 8),
-            Text('Solicitud Enviada'),
+            Expanded(child: Text('Solicitud Enviada')),
           ],
         ),
         content: Text(

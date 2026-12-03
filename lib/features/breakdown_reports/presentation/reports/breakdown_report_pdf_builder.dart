@@ -3,20 +3,13 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../../../../core/utils/text_sanitizer.dart';
+import '../../../../core/reports/pdf_report_style.dart';
 import '../../domain/entities/breakdown_report.dart';
 
 /// Generador de Reporte Ejecutivo de Averías e Incidencias en PDF
-/// para Grupo Macsa con diseño formal, métricas clave, badges visuales
-/// y formato institucional.
+/// para Grupo Macsa con estética institucional unificada (`PdfReportStyle`),
+/// métricas clave, tabla paginada repetible y bloque de validación y firmas.
 class BreakdownReportPdfBuilder {
-  static const _primaryBlue = PdfColor(0.0, 0.33, 0.65); // #0055A5
-  static const _darkBlue = PdfColor(0.08, 0.22, 0.38);
-  static const _lightBlueBg = PdfColor(0.94, 0.96, 0.99);
-  static const _tableHeaderBg = PdfColor(0.92, 0.95, 0.98);
-  static const _zebraBg = PdfColor(0.98, 0.99, 1.0);
-  static const _borderColor = PdfColor(0.80, 0.84, 0.90);
-
   static Future<Uint8List> buildPdf({
     required List<BreakdownReport> reports,
     PdfPageFormat pageFormat = PdfPageFormat.letter,
@@ -25,7 +18,13 @@ class BreakdownReportPdfBuilder {
     String? dateFilterLabel,
     String? areaFilterLabel,
     String issuedByName = 'Administración de Mantenimiento',
+    Uint8List? logoBytes,
+    Map<String, String> areaNamesMap = const {},
   }) async {
+    final resolvedLogo = await PdfReportStyle.loadLogoBytes(
+      overrideBytes: logoBytes,
+    );
+
     final pdf = pw.Document();
 
     final totalCount = reports.length;
@@ -37,171 +36,52 @@ class BreakdownReportPdfBuilder {
     final highSeverityCount = reports.where((r) => r.severity == BreakdownSeverity.high).length;
     final resolutionRate = totalCount > 0 ? (resolvedCount / totalCount) * 100.0 : 0.0;
 
-    final now = DateTime.now();
-    final nowStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-
+    final nowStr = PdfReportStyle.formatDateTime(DateTime.now());
     final isPortrait = pageFormat.width < pageFormat.height;
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: pageFormat,
-        margin: isPortrait
-            ? const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 16)
-            : const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-        header: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-            children: [
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: pw.CrossAxisAlignment.center,
-                children: [
-                  pw.Row(
-                    children: [
-                      pw.Container(
-                        width: 38,
-                        height: 38,
-                        decoration: pw.BoxDecoration(
-                          color: _primaryBlue,
-                          borderRadius: pw.BorderRadius.circular(6),
-                        ),
-                        alignment: pw.Alignment.center,
-                        child: pw.Text(
-                          'M',
-                          style: pw.TextStyle(
-                            color: PdfColors.white,
-                            fontSize: 22,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      pw.SizedBox(width: 10),
-                      pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text(
-                            'GRUPO MACSA',
-                            style: pw.TextStyle(
-                              fontSize: 14,
-                              fontWeight: pw.FontWeight.bold,
-                              color: _darkBlue,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          pw.Text(
-                            'Gestión de Averías, Confiabilidad y Paradas No Programadas',
-                            style: const pw.TextStyle(
-                              fontSize: 8.5,
-                              color: PdfColors.grey700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.end,
-                    children: [
-                      pw.Text(
-                        'Página ${context.pageNumber} de ${context.pagesCount}',
-                        style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
-                      ),
-                      pw.Text(
-                        'Emisión: $nowStr',
-                        style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              pw.SizedBox(height: 6),
-              pw.Divider(color: _primaryBlue, thickness: 1.5),
-              pw.SizedBox(height: 6),
-            ],
-          );
-        },
-        footer: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-            children: [
-              pw.Divider(color: _borderColor, thickness: 0.8),
-              pw.SizedBox(height: 4),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text(
-                    'Documento oficial | Emitido por: $issuedByName | Grupo Macsa División Industrial',
-                    style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
-                  ),
-                  pw.Text(
-                    'REG.GMC-AVR-REP-01',
-                    style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: _primaryBlue),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
+        margin: PdfReportStyle.pageMargin(isPortrait),
+        header: (pw.Context context) => PdfReportStyle.buildHeader(
+          context: context,
+          logoBytes: resolvedLogo,
+          issuedAtLabel: nowStr,
+          systemSubtitle: 'Gestión de Averías, Confiabilidad y Paradas No Programadas',
+        ),
+        footer: (pw.Context context) => PdfReportStyle.buildFooter(
+          issuedByName: issuedByName,
+          registryCode: 'REG.GMC-MTN-AVR-01',
+        ),
         build: (pw.Context context) {
           return [
-            // Banner de Título y Filtros
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: pw.BoxDecoration(
-                color: _lightBlueBg,
-                borderRadius: pw.BorderRadius.circular(4),
-                border: pw.Border.all(color: _borderColor),
-              ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        title,
-                        style: pw.TextStyle(
-                          fontSize: 12,
-                          fontWeight: pw.FontWeight.bold,
-                          color: _darkBlue,
-                        ),
-                      ),
-                      if (subtitle != null && subtitle.isNotEmpty)
-                        pw.Text(
-                          subtitle,
-                          style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
-                        ),
-                    ],
-                  ),
-                  pw.Row(
-                    children: [
-                      _buildFilterBadge('Periodo', dateFilterLabel ?? 'Histórico'),
-                      pw.SizedBox(width: 8),
-                      _buildFilterBadge('Área', areaFilterLabel ?? 'Todas'),
-                    ],
-                  ),
-                ],
-              ),
+            // Banner de Título y Filtros (con pw.Wrap seguro)
+            PdfReportStyle.buildTitleBanner(
+              title: title,
+              subtitle: subtitle,
+              filters: [
+                (label: 'Periodo', value: dateFilterLabel ?? 'Histórico'),
+                (label: 'Área', value: areaFilterLabel ?? 'Todas'),
+              ],
             ),
             pw.SizedBox(height: 10),
 
             // Tarjetas KPI de Resumen
             pw.Row(
               children: [
-                _buildKpiCard('Total Averías', '$totalCount', _darkBlue),
-                pw.SizedBox(width: 8),
-                _buildKpiCard('Abiertas / En Curso', '$openCount', const PdfColor(0.85, 0.45, 0.0)),
-                pw.SizedBox(width: 8),
-                _buildKpiCard('En OT Activa', '$inWorkOrderCount', _primaryBlue),
-                pw.SizedBox(width: 8),
-                _buildKpiCard('Resueltas', '$resolvedCount', const PdfColor(0.12, 0.60, 0.30)),
-                pw.SizedBox(width: 8),
-                _buildKpiCard('Rechazadas', '$rejectedCount', PdfColors.grey600),
-                pw.SizedBox(width: 8),
-                _buildKpiCard('Severidad Alta', '$highSeverityCount', const PdfColor(0.85, 0.15, 0.15)),
-                pw.SizedBox(width: 8),
-                _buildKpiCard('Tasa Resolución', '${resolutionRate.toStringAsFixed(1)}%', const PdfColor(0.12, 0.60, 0.30)),
+                PdfReportStyle.buildKpiCard('Total Averías', '$totalCount', PdfReportStyle.darkBlue),
+                pw.SizedBox(width: isPortrait ? 5 : 8),
+                PdfReportStyle.buildKpiCard('Abiertas / En Curso', '$openCount', PdfReportStyle.amber),
+                pw.SizedBox(width: isPortrait ? 5 : 8),
+                PdfReportStyle.buildKpiCard('En OT Activa', '$inWorkOrderCount', PdfReportStyle.primaryBlue),
+                pw.SizedBox(width: isPortrait ? 5 : 8),
+                PdfReportStyle.buildKpiCard('Resueltas', '$resolvedCount', PdfReportStyle.emerald),
+                pw.SizedBox(width: isPortrait ? 5 : 8),
+                PdfReportStyle.buildKpiCard('Rechazadas', '$rejectedCount', PdfReportStyle.slate),
+                pw.SizedBox(width: isPortrait ? 5 : 8),
+                PdfReportStyle.buildKpiCard('Severidad Alta', '$highSeverityCount', PdfReportStyle.accentRed),
+                pw.SizedBox(width: isPortrait ? 5 : 8),
+                PdfReportStyle.buildKpiCard('Tasa Resolución', '${resolutionRate.toStringAsFixed(1)}%', PdfReportStyle.emerald),
               ],
             ),
             pw.SizedBox(height: 12),
@@ -212,7 +92,7 @@ class BreakdownReportPdfBuilder {
                 alignment: pw.Alignment.center,
                 padding: const pw.EdgeInsets.all(30),
                 decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: _borderColor),
+                  border: pw.Border.all(color: PdfReportStyle.borderColor),
                   borderRadius: pw.BorderRadius.circular(4),
                 ),
                 child: pw.Text(
@@ -221,17 +101,20 @@ class BreakdownReportPdfBuilder {
                 ),
               )
             else
-              _buildReportsTable(reports, isPortrait: isPortrait),
+              _buildReportsTable(
+                reports,
+                isPortrait: isPortrait,
+                areaNamesMap: areaNamesMap,
+              ),
 
             pw.SizedBox(height: 20),
 
             // Bloque de Firmas
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
-              children: [
-                _buildSignatureBox('Responsable de Emisión', issuedByName),
-                _buildSignatureBox('Jefatura de Mantenimiento', 'Revisión Técnica'),
-                _buildSignatureBox('Gerencia de Operaciones', 'Aprobación Ejecutiva'),
+            PdfReportStyle.buildSignatureBlock(
+              signatures: [
+                ('Responsable de Emisión', PdfReportStyle.clean(issuedByName)),
+                ('Jefatura de Mantenimiento', 'Revisión Técnica'),
+                ('Gerencia de Operaciones', 'Aprobación Ejecutiva'),
               ],
             ),
           ];
@@ -242,53 +125,11 @@ class BreakdownReportPdfBuilder {
     return pdf.save();
   }
 
-  static pw.Widget _buildFilterBadge(String label, String value) {
-    return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: pw.BoxDecoration(
-        color: PdfColors.white,
-        borderRadius: pw.BorderRadius.circular(3),
-        border: pw.Border.all(color: _borderColor),
-      ),
-      child: pw.Row(
-        mainAxisSize: pw.MainAxisSize.min,
-        children: [
-          pw.Text('$label: ', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: _darkBlue)),
-          pw.Text(value, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey800)),
-        ],
-      ),
-    );
-  }
-
-  static pw.Widget _buildKpiCard(String label, String value, PdfColor color) {
-    return pw.Expanded(
-      child: pw.Container(
-        padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        decoration: pw.BoxDecoration(
-          color: PdfColors.white,
-          borderRadius: pw.BorderRadius.circular(4),
-          border: pw.Border.all(color: _borderColor),
-        ),
-        child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.center,
-          children: [
-            pw.Text(
-              label,
-              style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
-              maxLines: 1,
-            ),
-            pw.SizedBox(height: 2),
-            pw.Text(
-              value,
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: color),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static pw.Widget _buildReportsTable(List<BreakdownReport> reports, {bool isPortrait = false}) {
+  static pw.Widget _buildReportsTable(
+    List<BreakdownReport> reports, {
+    bool isPortrait = false,
+    Map<String, String> areaNamesMap = const {},
+  }) {
     const tableHeaders = [
       'Folio Incidencia',
       'Activo / Equipo',
@@ -332,12 +173,13 @@ class BreakdownReportPdfBuilder {
     final cellFontSize = isPortrait ? 6.5 : 7.0;
 
     return pw.Table(
-      border: pw.TableBorder.all(color: _borderColor, width: 0.5),
+      border: pw.TableBorder.all(color: PdfReportStyle.borderColor, width: 0.5),
       columnWidths: columnWidths,
       children: [
-        // Fila Encabezado
+        // Fila Encabezado con Azul Corporativo sólido y texto blanco (repetible en páginas 2+)
         pw.TableRow(
-          decoration: const pw.BoxDecoration(color: _tableHeaderBg),
+          repeat: true,
+          decoration: const pw.BoxDecoration(color: PdfReportStyle.primaryBlue),
           children: tableHeaders.map((h) {
             return pw.Padding(
               padding: pw.EdgeInsets.symmetric(
@@ -349,7 +191,7 @@ class BreakdownReportPdfBuilder {
                 style: pw.TextStyle(
                   fontSize: headerFontSize,
                   fontWeight: pw.FontWeight.bold,
-                  color: _darkBlue,
+                  color: PdfColors.white,
                 ),
                 textAlign: pw.TextAlign.center,
               ),
@@ -362,13 +204,18 @@ class BreakdownReportPdfBuilder {
           final index = entry.key;
           final r = entry.value;
           final isZebra = index.isOdd;
-          final bgColor = isZebra ? _zebraBg : PdfColors.white;
+          final bgColor = isZebra ? PdfReportStyle.zebraBg : PdfColors.white;
 
           final repDate = r.reportedAt != null
               ? '${r.reportedAt!.day}/${r.reportedAt!.month}/${r.reportedAt!.year}'
               : '-';
 
-          final cleanDesc = TextSanitizer.cleanDescription(r.description);
+          final areaDisplay = PdfReportStyle.clean(areaNamesMap[r.areaId] ?? r.areaId);
+          final cleanDesc = PdfReportStyle.clean(r.description);
+          final hasRejection = r.status == BreakdownReportStatus.rejected &&
+              r.rejectionReason != null &&
+              r.rejectionReason!.trim().isNotEmpty;
+          final cleanRejection = hasRejection ? PdfReportStyle.clean(r.rejectionReason) : null;
 
           return pw.TableRow(
             decoration: pw.BoxDecoration(color: bgColor),
@@ -377,8 +224,12 @@ class BreakdownReportPdfBuilder {
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: pw.Text(
-                  r.id,
-                  style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: _darkBlue),
+                  PdfReportStyle.clean(r.id),
+                  style: pw.TextStyle(
+                    fontSize: cellFontSize + 0.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfReportStyle.darkBlue,
+                  ),
                   textAlign: pw.TextAlign.center,
                 ),
               ),
@@ -389,13 +240,18 @@ class BreakdownReportPdfBuilder {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      r.assetName,
-                      style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold),
-                      maxLines: 2,
+                      PdfReportStyle.clean(r.assetName),
+                      style: pw.TextStyle(
+                        fontSize: cellFontSize + 0.5,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
                     ),
                     pw.Text(
-                      r.assetId,
-                      style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700),
+                      PdfReportStyle.clean(r.assetId),
+                      style: pw.TextStyle(
+                        fontSize: cellFontSize - 0.3,
+                        color: PdfColors.grey700,
+                      ),
                     ),
                   ],
                 ),
@@ -404,28 +260,27 @@ class BreakdownReportPdfBuilder {
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: pw.Text(
-                  r.areaId,
-                  style: const pw.TextStyle(fontSize: 7),
+                  areaDisplay,
+                  style: pw.TextStyle(fontSize: cellFontSize),
                   textAlign: pw.TextAlign.center,
                 ),
               ),
               // Severidad
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: _buildSeverityChip(r.severity),
+                child: _buildSeverityChip(r.severity, isPortrait: isPortrait),
               ),
               // Estado
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: _buildStatusChip(r.status),
+                child: _buildStatusChip(r.status, isPortrait: isPortrait),
               ),
-              // Reportado Por
+              // Reportado Por (sin maxLines: 1 restrictivo)
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: pw.Text(
-                  r.reportedByUserName,
-                  style: const pw.TextStyle(fontSize: 7),
-                  maxLines: 1,
+                  PdfReportStyle.clean(r.reportedByUserName),
+                  style: pw.TextStyle(fontSize: cellFontSize),
                 ),
               ),
               // Fecha Reporte
@@ -433,7 +288,7 @@ class BreakdownReportPdfBuilder {
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: pw.Text(
                   repDate,
-                  style: const pw.TextStyle(fontSize: 7),
+                  style: pw.TextStyle(fontSize: cellFontSize),
                   textAlign: pw.TextAlign.center,
                 ),
               ),
@@ -441,27 +296,47 @@ class BreakdownReportPdfBuilder {
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: pw.Text(
-                  r.workOrderId ?? '-',
-                  style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
+                  PdfReportStyle.clean(r.workOrderId),
+                  style: pw.TextStyle(
+                    fontSize: cellFontSize,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
                   textAlign: pw.TextAlign.center,
                 ),
               ),
-              // Resuelto Por
+              // Resuelto Por (sin maxLines: 1 restrictivo)
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: pw.Text(
-                  r.resolvedByUserName ?? '-',
-                  style: const pw.TextStyle(fontSize: 7),
-                  maxLines: 1,
+                  PdfReportStyle.clean(r.resolvedByUserName),
+                  style: pw.TextStyle(fontSize: cellFontSize),
                 ),
               ),
-              // Descripción
+              // Descripción completa (+ motivo de rechazo si está rechazada)
               pw.Padding(
                 padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: pw.Text(
-                  cleanDesc,
-                  style: const pw.TextStyle(fontSize: 6.8, color: PdfColors.grey800),
-                  maxLines: 2,
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      cleanDesc,
+                      style: pw.TextStyle(
+                        fontSize: cellFontSize,
+                        color: PdfColors.grey800,
+                      ),
+                    ),
+                    if (cleanRejection != null) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        'Motivo rechazo: $cleanRejection',
+                        style: pw.TextStyle(
+                          fontSize: cellFontSize - 0.2,
+                          color: PdfReportStyle.accentRed,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -471,73 +346,38 @@ class BreakdownReportPdfBuilder {
     );
   }
 
-  static pw.Widget _buildSeverityChip(BreakdownSeverity severity) {
+  static pw.Widget _buildSeverityChip(
+    BreakdownSeverity severity, {
+    bool isPortrait = false,
+  }) {
     final (label, color) = switch (severity) {
-      BreakdownSeverity.high => ('Alta', const PdfColor(0.85, 0.15, 0.15)),
-      BreakdownSeverity.medium => ('Media', const PdfColor(0.90, 0.55, 0.0)),
-      BreakdownSeverity.low => ('Baja', const PdfColor(0.15, 0.55, 0.30)),
+      BreakdownSeverity.high => ('Alta', PdfReportStyle.accentRed),
+      BreakdownSeverity.medium => ('Media', PdfReportStyle.amber),
+      BreakdownSeverity.low => ('Baja', PdfReportStyle.emerald),
     };
 
-    return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
-      decoration: pw.BoxDecoration(
-        color: color,
-        borderRadius: pw.BorderRadius.circular(2),
-      ),
-      alignment: pw.Alignment.center,
-      child: pw.Text(
-        label,
-        style: pw.TextStyle(fontSize: 6.5, color: PdfColors.white, fontWeight: pw.FontWeight.bold),
-      ),
+    return PdfReportStyle.buildStatusChip(
+      label,
+      color,
+      fontSize: isPortrait ? 6.0 : 6.5,
     );
   }
 
-  static pw.Widget _buildStatusChip(BreakdownReportStatus status) {
+  static pw.Widget _buildStatusChip(
+    BreakdownReportStatus status, {
+    bool isPortrait = false,
+  }) {
     final (label, color) = switch (status) {
-      BreakdownReportStatus.reported => ('Reportada', const PdfColor(0.85, 0.45, 0.0)),
-      BreakdownReportStatus.inWorkOrder => ('En OT', _primaryBlue),
-      BreakdownReportStatus.resolved => ('Resuelta', const PdfColor(0.12, 0.60, 0.30)),
-      BreakdownReportStatus.rejected => ('Rechazada', PdfColors.grey600),
+      BreakdownReportStatus.reported => ('Reportada', PdfReportStyle.amber),
+      BreakdownReportStatus.inWorkOrder => ('En OT', PdfReportStyle.primaryBlue),
+      BreakdownReportStatus.resolved => ('Resuelta', PdfReportStyle.emerald),
+      BreakdownReportStatus.rejected => ('Rechazada', PdfReportStyle.slate),
     };
 
-    return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
-      decoration: pw.BoxDecoration(
-        color: color,
-        borderRadius: pw.BorderRadius.circular(2),
-      ),
-      alignment: pw.Alignment.center,
-      child: pw.Text(
-        label,
-        style: pw.TextStyle(fontSize: 6.5, color: PdfColors.white, fontWeight: pw.FontWeight.bold),
-      ),
-    );
-  }
-
-  static pw.Widget _buildSignatureBox(String title, String subtitle) {
-    return pw.Container(
-      width: 170,
-      child: pw.Column(
-        children: [
-          pw.Container(
-            height: 38,
-            decoration: const pw.BoxDecoration(
-              border: pw.Border(bottom: pw.BorderSide(color: PdfColors.black, width: 0.8)),
-            ),
-          ),
-          pw.SizedBox(height: 4),
-          pw.Text(
-            title,
-            style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: _darkBlue),
-            textAlign: pw.TextAlign.center,
-          ),
-          pw.Text(
-            subtitle,
-            style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
-            textAlign: pw.TextAlign.center,
-          ),
-        ],
-      ),
+    return PdfReportStyle.buildStatusChip(
+      label,
+      color,
+      fontSize: isPortrait ? 6.0 : 6.5,
     );
   }
 }

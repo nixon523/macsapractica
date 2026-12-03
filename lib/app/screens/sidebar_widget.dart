@@ -568,14 +568,10 @@ class _SidebarWidgetState extends State<SidebarWidget> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.security, color: Color(0xFF2563EB)),
-            SizedBox(width: 10),
-            Text('Información de Seguridad'),
-          ],
-        ),
+      builder: (dialogCtx) => AppDialog(
+        maxWidth: 440,
+        icon: const Icon(Icons.security, color: Color(0xFF2563EB)),
+        title: const Text('Información de Seguridad'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -604,7 +600,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  Navigator.of(dialogCtx).pop();
                   _showChangePasswordDialog(context);
                 },
                 icon: const Icon(Icons.lock_reset, size: 18),
@@ -615,7 +611,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(dialogCtx).pop(),
             child: const Text('Cerrar'),
           ),
         ],
@@ -634,92 +630,85 @@ class _SidebarWidgetState extends State<SidebarWidget> {
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => Consumer<AuthViewModel>(
-          builder: (context, authVm, child) => AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.password, color: Color(0xFF2563EB)),
-                SizedBox(width: 8),
-                Text('Cambiar Contraseña'),
-              ],
-            ),
-            content: SizedBox(
-              width: responsiveDialogWidth(context, 380),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: newPassCtrl,
-                      obscureText: obscureNew,
-                      textCapitalization: TextCapitalization.characters,
-                      inputFormatters: [UpperCaseTextFormatter()],
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      decoration: InputDecoration(
-                        labelText: 'Nueva Contraseña *',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            obscureNew ? Icons.visibility_off : Icons.visibility,
-                          ),
-                          onPressed: () =>
-                              setDialogState(() => obscureNew = !obscureNew),
+          builder: (ctx, authVm, child) => AppDialog(
+            maxWidth: 400,
+            icon: const Icon(Icons.password, color: Color(0xFF2563EB)),
+            title: const Text('Cambiar Contraseña'),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: newPassCtrl,
+                    obscureText: obscureNew,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [UpperCaseTextFormatter()],
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: InputDecoration(
+                      labelText: 'Nueva Contraseña *',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          obscureNew ? Icons.visibility_off : Icons.visibility,
                         ),
+                        onPressed: () =>
+                            setDialogState(() => obscureNew = !obscureNew),
                       ),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) {
-                          return 'Ingresa tu nueva contraseña';
-                        }
-                        if (v.length < 8) {
-                          return 'La contraseña debe tener al menos 8 caracteres';
-                        }
-                        return null;
-                      },
                     ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: confirmPassCtrl,
-                      obscureText: obscureConfirm,
-                      textCapitalization: TextCapitalization.characters,
-                      inputFormatters: [UpperCaseTextFormatter()],
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      decoration: InputDecoration(
-                        labelText: 'Confirmar Contraseña *',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            obscureConfirm
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                          onPressed: () => setDialogState(
-                            () => obscureConfirm = !obscureConfirm,
-                          ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) {
+                        return 'Ingresa tu nueva contraseña';
+                      }
+                      if (v.length < 8) {
+                        return 'La contraseña debe tener al menos 8 caracteres';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: confirmPassCtrl,
+                    obscureText: obscureConfirm,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [UpperCaseTextFormatter()],
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: InputDecoration(
+                      labelText: 'Confirmar Contraseña *',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          obscureConfirm
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        onPressed: () => setDialogState(
+                          () => obscureConfirm = !obscureConfirm,
                         ),
                       ),
-                      validator: (v) {
-                        if (v != newPassCtrl.text) {
-                          return 'Las contraseñas no coinciden';
-                        }
-                        return null;
-                      },
                     ),
-                    if (authVm.errorMessage.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        authVm.errorMessage,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 12,
-                        ),
+                    validator: (v) {
+                      if (v != newPassCtrl.text) {
+                        return 'Las contraseñas no coinciden';
+                      }
+                      return null;
+                    },
+                  ),
+                  if (authVm.errorMessage.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      authVm.errorMessage,
+                      style: TextStyle(
+                        color: Theme.of(ctx).colorScheme.error,
+                        fontSize: 12,
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
             actions: [

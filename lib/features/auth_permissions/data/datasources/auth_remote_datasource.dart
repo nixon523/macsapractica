@@ -64,6 +64,7 @@ class AuthRemoteDataSource {
     required String password,
     required UserRole role,
     Set<String> permissions = const {},
+    bool hasCustomPermissions = false,
     bool mustChangePassword = true,
     int? employeeId,
   }) async {
@@ -74,7 +75,9 @@ class AuthRemoteDataSource {
         'displayName': displayName.trim(),
         'roleCode': role.code,
         'password': password,
-        if (permissions.isNotEmpty) 'permissions': permissions.toList(),
+        'hasCustomPermissions': hasCustomPermissions,
+        if (hasCustomPermissions || permissions.isNotEmpty)
+          'permissions': permissions.toList(),
         if (employeeId != null) 'employeeId': employeeId,
       },
     );
@@ -87,7 +90,10 @@ class AuthRemoteDataSource {
       username: username,
       displayName: displayName,
       role: role,
-      permissions: permissions.isNotEmpty ? permissions : role.defaultPermissions,
+      permissions: (hasCustomPermissions || permissions.isNotEmpty)
+          ? permissions
+          : role.defaultPermissions,
+      hasCustomPermissions: hasCustomPermissions,
       mustChangePassword: mustChangePassword,
       employeeId: employeeId,
     );
@@ -100,6 +106,7 @@ class AuthRemoteDataSource {
     UserRole? role,
     String? newPassword,
     Set<String>? permissions,
+    bool? hasCustomPermissions,
     int? employeeId,
   }) async {
     await _apiClient.put(
@@ -111,6 +118,8 @@ class AuthRemoteDataSource {
         if (role != null) 'roleCode': role.code,
         if (newPassword != null && newPassword.isNotEmpty)
           'newPassword': newPassword,
+        if (hasCustomPermissions != null)
+          'hasCustomPermissions': hasCustomPermissions,
         if (permissions != null) 'permissions': permissions.toList(),
         if (employeeId != null) 'employeeId': employeeId,
       },

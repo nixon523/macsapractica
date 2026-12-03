@@ -174,13 +174,16 @@ class _AssetDetailViewState extends State<AssetDetailView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(newVal ? 'Marcar como Equipo de Proceso' : 'Desmarcar Equipo de Proceso'),
-        content: Text(
-          newVal
-              ? '¿Deseas clasificar este activo (${_asset.id}) como Equipo de Proceso?\n\n'
-                'Los equipos de proceso se incluyen en la planilla semanal de disponibilidad y tiempos de operación para los reportes diarios de los jefes de área.'
-              : '¿Deseas remover la clasificación de Equipo de Proceso para este activo (${_asset.id})?\n\n'
-                'Dejará de aparecer en la planilla semanal de disponibilidad.',
+        content: SingleChildScrollView(
+          child: Text(
+            newVal
+                ? '¿Deseas clasificar este activo (${_asset.id}) como Equipo de Proceso?\n\n'
+                  'Los equipos de proceso se incluyen en la planilla semanal de disponibilidad y tiempos de operación para los reportes diarios de los jefes de área.'
+                : '¿Deseas remover la clasificación de Equipo de Proceso para este activo (${_asset.id})?\n\n'
+                  'Dejará de aparecer en la planilla semanal de disponibilidad.',
+          ),
         ),
         actions: [
           TextButton(
@@ -225,6 +228,7 @@ class _AssetDetailViewState extends State<AssetDetailView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Solicitar eliminación'),
         content: SingleChildScrollView(
           child: TextField(
@@ -301,6 +305,74 @@ class _AssetDetailViewState extends State<AssetDetailView> {
     final canCreateChild = !_isLeaf &&
         asset.status == AssetStatus.active &&
         authVm.hasPermission('asset.create');
+    final canManageTemplates =
+        authVm.hasPermission('asset.template_manage');
+    final canExport = authVm.hasPermission('asset.export');
+    final canViewKardex = authVm.hasPermission('kardex.view');
+    final canViewAnalytics = authVm.hasPermission('operation_report.view');
+
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final appBarActions = <({
+      String key,
+      IconData icon,
+      String tooltip,
+      String label,
+      VoidCallback onTap,
+    })>[
+      if (canManageTemplates && _isEquipment)
+        (
+          key: 'template',
+          icon: Icons.bookmark_add_outlined,
+          tooltip: 'Guardar estructura como plantilla',
+          label: 'Guardar como plantilla',
+          onTap: _openSaveTemplateDialog,
+        ),
+      if (canExport)
+        (
+          key: 'report',
+          icon: Icons.description_outlined,
+          tooltip: 'Generar Ficha / Reporte (PDF / Excel)',
+          label: 'Ficha / Reporte (PDF / Excel)',
+          onTap: () => AssetReportFilterDialog.showSingleAsset(context, _asset),
+        ),
+      if (canViewKardex)
+        (
+          key: 'kardex',
+          icon: Icons.history,
+          tooltip: 'Ver historial (Kardex)',
+          label: 'Historial (Kardex)',
+          onTap: _openHistory,
+        ),
+      if (canViewAnalytics)
+        (
+          key: 'analytics',
+          icon: Icons.analytics_outlined,
+          tooltip: 'Hoja de Vida y Analítica (OTs, Averías, Piezas)',
+          label: 'Hoja de Vida y Analítica',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AssetHistoryAnalyticsView(
+                codigoActivo: _asset.id,
+                nombreActivo: _asset.name,
+              ),
+            ),
+          ),
+        ),
+    ];
+
+    final visibleActions = isMobile && appBarActions.length > 2
+        ? appBarActions.take(1).toList()
+        : appBarActions;
+    final overflowActions = isMobile && appBarActions.length > 2
+        ? appBarActions.skip(1).toList()
+        : const <({
+            String key,
+            IconData icon,
+            String tooltip,
+            String label,
+            VoidCallback onTap,
+          })>[];
 
     return ChangeNotifierProvider<AssetDetailViewModel>.value(
       value: _viewModel,
@@ -314,35 +386,36 @@ class _AssetDetailViewState extends State<AssetDetailView> {
             overflow: TextOverflow.ellipsis,
           ),
           actions: [
-            if (canCreateChild && _isEquipment)
+            for (final action in visibleActions)
               IconButton(
-                icon: const Icon(Icons.bookmark_add_outlined),
-                tooltip: 'Guardar estructura como plantilla',
-                onPressed: _openSaveTemplateDialog,
+                icon: Icon(action.icon),
+                tooltip: action.tooltip,
+                onPressed: action.onTap,
               ),
-            IconButton(
-              icon: const Icon(Icons.description_outlined),
-              tooltip: 'Generar Ficha / Reporte (PDF / Excel)',
-              onPressed: () => AssetReportFilterDialog.showSingleAsset(context, _asset),
-            ),
-            IconButton(
-              icon: const Icon(Icons.history),
-              tooltip: 'Ver historial (Kardex)',
-              onPressed: _openHistory,
-            ),
-            IconButton(
-              icon: const Icon(Icons.analytics_outlined),
-              tooltip: 'Hoja de Vida y Analítica (OTs, Averías, Piezas)',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AssetHistoryAnalyticsView(
-                    codigoActivo: _asset.id,
-                    nombreActivo: _asset.name,
-                  ),
-                ),
+            if (overflowActions.isNotEmpty)
+              PopupMenuButton<String>(
+                tooltip: 'Más acciones',
+                onSelected: (key) {
+                  for (final action in overflowActions) {
+                    if (action.key == key) {
+                      action.onTap();
+                      break;
+                    }
+                  }
+                },
+                itemBuilder: (_) => [
+                  for (final action in overflowActions)
+                    PopupMenuItem<String>(
+                      value: action.key,
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(action.icon, size: 20),
+                        title: Text(action.label),
+                      ),
+                    ),
+                ],
               ),
-            ),
           ],
         ),
         body: Consumer<AssetDetailViewModel>(
@@ -854,13 +927,14 @@ class _AssetInfoCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _StatusChip(status: asset.status),
-                const SizedBox(width: 8),
                 _LevelChip(level: asset.level),
-                if (asset.level == AssetLevel.equipment && asset.esEquipoProceso) ...[
-                  const SizedBox(width: 8),
+                if (asset.level == AssetLevel.equipment && asset.esEquipoProceso)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
@@ -880,7 +954,6 @@ class _AssetInfoCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -956,21 +1029,28 @@ class _ChildrenSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Sub-equipos / Partes', style: theme.textTheme.titleSmall),
-            if (onCreateChild != null)
-              FilledButton.tonalIcon(
-                onPressed: onCreateChild,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Agregar hijo'),
-              ),
-          ],
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Sub-equipos / Partes', style: theme.textTheme.titleSmall),
+              if (onCreateChild != null)
+                FilledButton.tonalIcon(
+                  onPressed: onCreateChild,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Agregar hijo'),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         switch (viewState) {
@@ -1029,19 +1109,32 @@ class _ChildrenSection extends StatelessWidget {
                           child: ListTile(
                             leading: _ChildThumb(child: child),
                             title: Text('${child.id} - ${child.name}'),
-                            subtitle: Text(
-                              '${_levelLabels[child.level] ?? child.level.name} · ${child.brand ?? ''} ${child.model ?? ''}',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (!child.isActive) ...[
-                                  _StatusChip(status: child.status),
-                                  const SizedBox(width: 4),
-                                ],
-                                const Icon(Icons.chevron_right),
-                              ],
-                            ),
+                            subtitle: isMobile && !child.isActive
+                                ? Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${_levelLabels[child.level] ?? child.level.name} · ${child.brand ?? ''} ${child.model ?? ''}',
+                                      ),
+                                      const SizedBox(height: 4),
+                                      _StatusChip(status: child.status),
+                                    ],
+                                  )
+                                : Text(
+                                    '${_levelLabels[child.level] ?? child.level.name} · ${child.brand ?? ''} ${child.model ?? ''}',
+                                  ),
+                            trailing: isMobile
+                                ? const Icon(Icons.chevron_right)
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (!child.isActive) ...[
+                                        _StatusChip(status: child.status),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      const Icon(Icons.chevron_right),
+                                    ],
+                                  ),
                             onTap: () => onChildTap(child),
                           ),
                         ),
@@ -1219,9 +1312,11 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
               children: [
                 const Icon(Icons.analytics_outlined, color: Colors.blue, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  'Disponibilidad y Tiempos de Operación',
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Text(
+                    'Disponibilidad y Tiempos de Operación',
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
@@ -1299,42 +1394,54 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          asset.esEquipoProceso ? Icons.speed : Icons.info_outline,
-                          size: 18,
-                          color: asset.esEquipoProceso ? Colors.blue.shade800 : Colors.grey.shade700,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            asset.esEquipoProceso
-                                ? 'Equipo de Proceso (Monitoreo Semanal)'
-                                : 'Equipo Estándar (Sin monitoreo semanal)',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: asset.esEquipoProceso ? Colors.blue.shade900 : Colors.grey.shade800,
-                            ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                asset.esEquipoProceso ? Icons.speed : Icons.info_outline,
+                                size: 18,
+                                color: asset.esEquipoProceso ? Colors.blue.shade800 : Colors.grey.shade700,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  asset.esEquipoProceso
+                                      ? 'Equipo de Proceso (Monitoreo Semanal)'
+                                      : 'Equipo Estándar (Sin monitoreo semanal)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: asset.esEquipoProceso ? Colors.blue.shade900 : Colors.grey.shade800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        if (widget.onToggleProcessEquipment != null)
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            onPressed: widget.onToggleProcessEquipment,
-                            child: Text(
-                              asset.esEquipoProceso ? 'Desmarcar' : 'Marcar como Proceso',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: asset.esEquipoProceso ? Colors.red.shade700 : Colors.blue.shade800,
+                          if (widget.onToggleProcessEquipment != null)
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              onPressed: widget.onToggleProcessEquipment,
+                              child: Text(
+                                asset.esEquipoProceso ? 'Desmarcar' : 'Marcar como Proceso',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: asset.esEquipoProceso ? Colors.red.shade700 : Colors.blue.shade800,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                     if (asset.esEquipoProceso) ...[
                       const SizedBox(height: 6),
@@ -1415,14 +1522,16 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                         color: Colors.blue,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        _expanded
-                            ? 'Ocultar bitácora de estados (${history.length})'
-                            : 'Ver bitácora de estados (${history.length})',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.blue,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          _expanded
+                              ? 'Ocultar bitácora de estados (${history.length})'
+                              : 'Ver bitácora de estados (${history.length})',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.blue,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -1449,54 +1558,60 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  p.status == AssetStatus.active
-                                      ? Icons.check_circle
-                                      : Icons.pause_circle_filled,
-                                  size: 16,
-                                  color: p.status == AssetStatus.active
-                                      ? Colors.green.shade700
-                                      : Colors.orange.shade800,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  p.status == AssetStatus.active
-                                      ? 'Operativo'
-                                      : 'Fuera de Servicio',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Icon(
+                                    p.status == AssetStatus.active
+                                        ? Icons.check_circle
+                                        : Icons.pause_circle_filled,
+                                    size: 16,
                                     color: p.status == AssetStatus.active
-                                        ? Colors.green.shade900
-                                        : Colors.orange.shade900,
+                                        ? Colors.green.shade700
+                                        : Colors.orange.shade800,
                                   ),
-                                ),
-                                if (p.isCurrent) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'ACTUAL',
-                                      style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                  Text(
+                                    p.status == AssetStatus.active
+                                        ? 'Operativo'
+                                        : 'Fuera de Servicio',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: p.status == AssetStatus.active
+                                          ? Colors.green.shade900
+                                          : Colors.orange.shade900,
                                     ),
                                   ),
+                                  if (p.isCurrent)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'ACTUAL',
+                                        style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
                                 ],
-                              ],
-                            ),
-                            Text(
-                              _formatDuration(p.duration),
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                            ),
-                          ],
+                              ),
+                              Text(
+                                _formatDuration(p.duration),
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(

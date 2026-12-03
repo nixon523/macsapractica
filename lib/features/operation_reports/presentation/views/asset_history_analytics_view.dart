@@ -112,6 +112,8 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
             ],
             bottom: TabBar(
               controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               tabs: const [
                 Tab(icon: Icon(Icons.analytics_outlined), text: 'KPIs & Diagnóstico'),
                 Tab(icon: Icon(Icons.history_outlined), text: 'Línea de Tiempo'),
@@ -155,10 +157,13 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Incluir sub-equipos, partes y sub-partes',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            const Expanded(
+              child: Text(
+                'Incluir sub-equipos, partes y sub-partes',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
+            const SizedBox(width: 8),
             Switch(
               value: _incluirHijos,
               onChanged: (val) {
@@ -171,73 +176,95 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
         const SizedBox(height: 12),
 
         // Grid de Métricas Principales
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _buildMetricCard(
-              title: 'Total Averías',
-              value: '${kpi.totalAverias}',
-              subtitle: '${kpi.totalAveriasCriticas} críticas',
-              icon: Icons.warning_amber_rounded,
-              color: Colors.orange.shade800,
-              isDark: isDark,
-            ),
-            _buildMetricCard(
-              title: 'Órdenes de Trabajo',
-              value: '${kpi.totalOrdenesTrabajo}',
-              subtitle: '${kpi.totalOTsPreventivas} PM / ${kpi.totalOTsCorrectivas} Correctivas',
-              icon: Icons.assignment_outlined,
-              color: const Color(0xFF0055A5),
-              isDark: isDark,
-            ),
-            _buildMetricCard(
-              title: 'Horas Taller Acum.',
-              value: '${kpi.horasTotalesTaller.toStringAsFixed(1)} h',
-              subtitle: 'Tiempo total invertido',
-              icon: Icons.timer_outlined,
-              color: Colors.blueGrey,
-              isDark: isDark,
-            ),
-            _buildMetricCard(
-              title: 'MTTR (Reparación Media)',
-              value: kpi.mttrHorasPromedio != null
-                  ? '${kpi.mttrHorasPromedio!.toStringAsFixed(1)} h'
-                  : '—',
-              subtitle: 'Tiempo medio por reparación',
-              icon: Icons.handyman_outlined,
-              color: Colors.teal,
-              isDark: isDark,
-            ),
-            _buildMetricCard(
-              title: 'MTBF (Tiempo Entre Fallas)',
-              value: kpi.mtbfDiasEstimado != null
-                  ? '${kpi.mtbfDiasEstimado!.toStringAsFixed(0)} días'
-                  : '—',
-              subtitle: 'Frecuencia promedio de avería',
-              icon: Icons.update_rounded,
-              color: Colors.indigo,
-              isDark: isDark,
-            ),
-            if (kpi.disponibilidadPromedioPct != null)
-              _buildMetricCard(
-                title: 'Disponibilidad Operativa',
-                value: '${kpi.disponibilidadPromedioPct!.toStringAsFixed(1)}%',
-                subtitle: 'Basado en reporte diario',
-                icon: Icons.check_circle_outline,
-                color: Colors.green.shade700,
-                isDark: isDark,
-              ),
-            if (kpi.oeePromedioPct != null)
-              _buildMetricCard(
-                title: 'OEE General',
-                value: '${kpi.oeePromedioPct!.toStringAsFixed(1)}%',
-                subtitle: 'Efectividad Operacional',
-                icon: Icons.speed_rounded,
-                color: const Color(0xFF7C3AED),
-                isDark: isDark,
-              ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const spacing = 12.0;
+            final w = constraints.maxWidth;
+            final double cardWidth;
+            if (w < 360) {
+              cardWidth = w;
+            } else if (w <= 600) {
+              cardWidth = (w - spacing) / 2;
+            } else {
+              cardWidth = 220;
+            }
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                _buildMetricCard(
+                  width: cardWidth,
+                  title: 'Total Averías',
+                  value: '${kpi.totalAverias}',
+                  subtitle: '${kpi.totalAveriasCriticas} críticas',
+                  icon: Icons.warning_amber_rounded,
+                  color: Colors.orange.shade800,
+                  isDark: isDark,
+                ),
+                _buildMetricCard(
+                  width: cardWidth,
+                  title: 'Órdenes de Trabajo',
+                  value: '${kpi.totalOrdenesTrabajo}',
+                  subtitle: '${kpi.totalOTsPreventivas} PM / ${kpi.totalOTsCorrectivas} Correctivas',
+                  icon: Icons.assignment_outlined,
+                  color: const Color(0xFF0055A5),
+                  isDark: isDark,
+                ),
+                _buildMetricCard(
+                  width: cardWidth,
+                  title: 'Horas Taller Acum.',
+                  value: '${kpi.horasTotalesTaller.toStringAsFixed(1)} h',
+                  subtitle: 'Tiempo total invertido',
+                  icon: Icons.timer_outlined,
+                  color: Colors.blueGrey,
+                  isDark: isDark,
+                ),
+                _buildMetricCard(
+                  width: cardWidth,
+                  title: 'MTTR (Reparación Media)',
+                  value: kpi.mttrHorasPromedio != null
+                      ? '${kpi.mttrHorasPromedio!.toStringAsFixed(1)} h'
+                      : '—',
+                  subtitle: 'Tiempo medio por reparación',
+                  icon: Icons.handyman_outlined,
+                  color: Colors.teal,
+                  isDark: isDark,
+                ),
+                _buildMetricCard(
+                  width: cardWidth,
+                  title: 'MTBF (Tiempo Entre Fallas)',
+                  value: kpi.mtbfDiasEstimado != null
+                      ? '${kpi.mtbfDiasEstimado!.toStringAsFixed(0)} días'
+                      : '—',
+                  subtitle: 'Frecuencia promedio de avería',
+                  icon: Icons.update_rounded,
+                  color: Colors.indigo,
+                  isDark: isDark,
+                ),
+                if (kpi.disponibilidadPromedioPct != null)
+                  _buildMetricCard(
+                    width: cardWidth,
+                    title: 'Disponibilidad Operativa',
+                    value: '${kpi.disponibilidadPromedioPct!.toStringAsFixed(1)}%',
+                    subtitle: 'Basado en reporte diario',
+                    icon: Icons.check_circle_outline,
+                    color: Colors.green.shade700,
+                    isDark: isDark,
+                  ),
+                if (kpi.oeePromedioPct != null)
+                  _buildMetricCard(
+                    width: cardWidth,
+                    title: 'OEE General',
+                    value: '${kpi.oeePromedioPct!.toStringAsFixed(1)}%',
+                    subtitle: 'Efectividad Operacional',
+                    icon: Icons.speed_rounded,
+                    color: const Color(0xFF7C3AED),
+                    isDark: isDark,
+                  ),
+              ],
+            );
+          },
         ),
 
         const SizedBox(height: 24),
@@ -272,17 +299,20 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
   }
 
   Widget _buildTechRow(String label, String value) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 140,
+            width: isMobile ? 108 : 140,
             child: Text(
               label,
               style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.grey),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               value,
@@ -295,6 +325,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
   }
 
   Widget _buildMetricCard({
+    required double width,
     required String title,
     required String value,
     required String subtitle,
@@ -303,7 +334,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
     required bool isDark,
   }) {
     return Container(
-      width: 220,
+      width: width,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -316,14 +347,19 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                  ),
                 ),
               ),
+              const SizedBox(width: 6),
               Icon(icon, size: 20, color: color),
             ],
           ),
@@ -385,7 +421,10 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
               backgroundColor: badgeColor.withValues(alpha: 0.12),
               child: Icon(iconData, color: badgeColor, size: 20),
             ),
-            title: Row(
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -398,13 +437,9 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    item.id,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  item.id,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 Text(
                   fechaStr,
@@ -431,25 +466,38 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     ),
                   ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (item.horasReales != null && item.horasReales! > 0) ...[
-                      Icon(Icons.timer_outlined, size: 14, color: Colors.grey.shade500),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${item.horasReales} h taller',
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    if (item.horasReales != null && item.horasReales! > 0)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.timer_outlined, size: 14, color: Colors.grey.shade500),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${item.horasReales} h taller',
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                    ],
-                    if (item.responsable != null && item.responsable!.isNotEmpty) ...[
-                      Icon(Icons.person_outline, size: 14, color: Colors.grey.shade500),
-                      const SizedBox(width: 4),
-                      Text(
-                        item.responsable!,
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    if (item.responsable != null && item.responsable!.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.person_outline, size: 14, color: Colors.grey.shade500),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              item.responsable!,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
                   ],
                 ),
               ],

@@ -58,20 +58,22 @@ class _ChangeTemporaryPasswordViewState
     final theme = Theme.of(context);
     final authVm = context.watch<AuthViewModel>();
     final user = authVm.currentUser;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 450),
-            child: Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(32),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 450),
+              child: Card(
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(isMobile ? 16 : 32),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -235,6 +237,7 @@ class _ChangeTemporaryPasswordViewState
               ),
             ),
           ),
+        ),
         ),
       ),
     );

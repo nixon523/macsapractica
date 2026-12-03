@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:macsapractica/app/widgets/app_dialog.dart';
@@ -56,69 +58,140 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
   Widget build(BuildContext context) {
     final vm = context.watch<AttributeCatalogViewModel>();
     final theme = Theme.of(context);
+    final media = MediaQuery.of(context);
     final width = responsiveDialogWidth(context, 620);
+    final isMobile = media.size.width < 500;
+    final maxHeight = math.max(
+      280.0,
+      (media.size.height - media.viewInsets.bottom) * 0.85,
+    );
 
-    return AlertDialog(
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      actionsPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: width,
+          maxHeight: math.min(620.0, maxHeight),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(isMobile ? 14 : 20, 16, isMobile ? 14 : 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.tune, color: theme.colorScheme.primary, size: 22),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(Icons.tune, color: theme.colorScheme.primary, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Catálogo de Atributos, Unidades y Marcas',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Cerrar',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Text(
-                  'Catálogo de Atributos, Unidades y Marcas',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              const SizedBox(height: 10),
+              TabBar(
+                controller: _tabController,
+                isScrollable: isMobile,
+                tabAlignment: isMobile ? TabAlignment.start : TabAlignment.fill,
+                tabs: const [
+                  Tab(icon: Icon(Icons.label_outline, size: 18), text: 'Atributos'),
+                  Tab(icon: Icon(Icons.straighten, size: 18), text: 'Unidades'),
+                  Tab(icon: Icon(Icons.verified_outlined, size: 18), text: 'Marcas'),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildAttributesTab(vm),
+                    _buildUnitsTab(vm),
+                    _buildBrandsTab(vm),
+                  ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                tooltip: 'Cerrar',
-                onPressed: () => Navigator.of(context).pop(),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cerrar'),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          TabBar(
-            controller: _tabController,
-            isScrollable: false,
-            tabs: const [
-              Tab(icon: Icon(Icons.label_outline, size: 18), text: 'Atributos'),
-              Tab(icon: Icon(Icons.straighten, size: 18), text: 'Unidades'),
-              Tab(icon: Icon(Icons.verified_outlined, size: 18), text: 'Marcas'),
-            ],
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: width,
-        height: 440,
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            _buildAttributesTab(vm),
-            _buildUnitsTab(vm),
-            _buildBrandsTab(vm),
-          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cerrar'),
-        ),
+    );
+  }
+
+  Widget _buildSearchAndAddBar({
+    required TextEditingController controller,
+    required String hintText,
+    required String addLabel,
+    required VoidCallback onAdd,
+  }) {
+    final isNarrow = MediaQuery.sizeOf(context).width < 400;
+    final searchField = TextField(
+      controller: controller,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        hintText: hintText,
+        prefixIcon: const Icon(Icons.search, size: 20),
+        suffixIcon: controller.text.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.clear, size: 18),
+                onPressed: () {
+                  controller.clear();
+                  setState(() {});
+                },
+              )
+            : null,
+        isDense: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+
+    final addButton = isNarrow
+        ? Tooltip(
+            message: addLabel,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                minimumSize: const Size(42, 40),
+              ),
+              onPressed: onAdd,
+              child: const Icon(Icons.add, size: 20),
+            ),
+          )
+        : FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(addLabel),
+          );
+
+    return Row(
+      children: [
+        Expanded(child: searchField),
+        const SizedBox(width: 8),
+        addButton,
       ],
     );
   }
@@ -127,6 +200,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
   // Tab 1: Atributos Técnicos
   // --------------------------------------------------------------------------
   Widget _buildAttributesTab(AttributeCatalogViewModel vm) {
+    final isMobile = MediaQuery.sizeOf(context).width < 500;
     final query = _searchAttrCtrl.text.trim().toLowerCase();
     final filtered = vm.attributes.where((a) {
       if (query.isEmpty) return true;
@@ -138,36 +212,11 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     return Column(
       children: [
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _searchAttrCtrl,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Buscar atributo...',
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _searchAttrCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
-                          onPressed: () {
-                            _searchAttrCtrl.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  isDense: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: () => _openAttributeForm(null),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Nuevo'),
-            ),
-          ],
+        _buildSearchAndAddBar(
+          controller: _searchAttrCtrl,
+          hintText: 'Buscar atributo...',
+          addLabel: 'Nuevo',
+          onAdd: () => _openAttributeForm(null),
         ),
         const SizedBox(height: 10),
         if (vm.isLoading && vm.attributes.isEmpty)
@@ -180,6 +229,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     ? 'No hay atributos técnicos registrados.'
                     : 'No se encontraron atributos para "$query".',
                 style: const TextStyle(color: Colors.grey),
+                textAlign: TextAlign.center,
               ),
             ),
           )
@@ -192,7 +242,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 final attr = filtered[index];
                 return ListTile(
                   dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: 2),
                   leading: CircleAvatar(
                     radius: 16,
                     backgroundColor: Theme.of(context).colorScheme.primaryContainer,
@@ -223,11 +273,17 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         tooltip: 'Editar atributo',
+                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        padding: isMobile ? EdgeInsets.zero : null,
+                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
                         onPressed: () => _openAttributeForm(attr),
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                         tooltip: 'Eliminar del catálogo',
+                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        padding: isMobile ? EdgeInsets.zero : null,
+                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
                         onPressed: () => _confirmDeleteAttribute(attr),
                       ),
                     ],
@@ -244,6 +300,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
   // Tab 2: Unidades de Medida
   // --------------------------------------------------------------------------
   Widget _buildUnitsTab(AttributeCatalogViewModel vm) {
+    final isMobile = MediaQuery.sizeOf(context).width < 500;
     final query = _searchUnitCtrl.text.trim().toLowerCase();
     final filtered = vm.units.where((u) {
       if (query.isEmpty) return true;
@@ -253,36 +310,11 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     return Column(
       children: [
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _searchUnitCtrl,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Buscar unidad (ej: kW, PSI, °C)...',
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _searchUnitCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
-                          onPressed: () {
-                            _searchUnitCtrl.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  isDense: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: () => _openUnitForm(null),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Nueva'),
-            ),
-          ],
+        _buildSearchAndAddBar(
+          controller: _searchUnitCtrl,
+          hintText: 'Buscar unidad (ej: kW, PSI, °C)...',
+          addLabel: 'Nueva',
+          onAdd: () => _openUnitForm(null),
         ),
         const SizedBox(height: 10),
         if (vm.isLoading && vm.units.isEmpty)
@@ -295,6 +327,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     ? 'No hay unidades de medida registradas.'
                     : 'No se encontraron unidades para "$query".',
                 style: const TextStyle(color: Colors.grey),
+                textAlign: TextAlign.center,
               ),
             ),
           )
@@ -307,9 +340,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 final unit = filtered[index];
                 return ListTile(
                   dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: 2),
                   leading: Container(
-                    width: 48,
+                    width: isMobile ? 42 : 48,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                     decoration: BoxDecoration(
@@ -319,6 +352,8 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     ),
                     child: Text(
                       unit.code,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   ),
@@ -332,11 +367,17 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         tooltip: 'Editar unidad',
+                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        padding: isMobile ? EdgeInsets.zero : null,
+                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
                         onPressed: () => _openUnitForm(unit),
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                         tooltip: 'Eliminar unidad',
+                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        padding: isMobile ? EdgeInsets.zero : null,
+                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
                         onPressed: () => _confirmDeleteUnit(unit),
                       ),
                     ],
@@ -363,6 +404,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: Text(attr == null ? 'Nuevo Atributo Técnico' : 'Editar Atributo Técnico'),
           content: Form(
             key: formKey,
@@ -394,6 +436,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int?>(
                     initialValue: selectedUnitId,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Unidad de Medida por Defecto',
                       border: OutlineInputBorder(),
@@ -406,7 +449,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       for (final u in vm.units)
                         DropdownMenuItem<int?>(
                           value: u.id,
-                          child: Text('${u.code} - ${u.name}'),
+                          child: Text(
+                            '${u.code} - ${u.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: (val) {
@@ -457,11 +503,14 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Eliminar Atributo del Catálogo'),
-        content: Text(
-          '¿Deseas retirar "${attr.name}" del catálogo?\n\n'
-          'Los activos que ya tengan este atributo registrado conservarán sus datos sin alterarse, '
-          'pero ya no se ofrecerá para nuevos registros.',
+        content: SingleChildScrollView(
+          child: Text(
+            '¿Deseas retirar "${attr.name}" del catálogo?\n\n'
+            'Los activos que ya tengan este atributo registrado conservarán sus datos sin alterarse, '
+            'pero ya no se ofrecerá para nuevos registros.',
+          ),
         ),
         actions: [
           TextButton(
@@ -496,34 +545,37 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(unit == null ? 'Nueva Unidad de Medida' : 'Editar Unidad de Medida'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: codeCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Símbolo / Código *',
-                  hintText: 'Ej: kW, PSI, °C, RPM...',
-                  border: OutlineInputBorder(),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: codeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Símbolo / Código *',
+                    hintText: 'Ej: kW, PSI, °C, RPM...',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'El símbolo es obligatorio.' : null,
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'El símbolo es obligatorio.' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre Completo *',
-                  hintText: 'Ej: Kilovatios, Libras por pulgada...',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre Completo *',
+                    hintText: 'Ej: Kilovatios, Libras por pulgada...',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         actions: [
@@ -562,11 +614,14 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Eliminar Unidad de Medida'),
-        content: Text(
-          '¿Deseas retirar "${unit.code} (${unit.name})" del catálogo?\n\n'
-          'Por integridad referencial, si está vinculada a atributos del catálogo, '
-          'se desactivará de forma segura.',
+        content: SingleChildScrollView(
+          child: Text(
+            '¿Deseas retirar "${unit.code} (${unit.name})" del catálogo?\n\n'
+            'Por integridad referencial, si está vinculada a atributos del catálogo, '
+            'se desactivará de forma segura.',
+          ),
         ),
         actions: [
           TextButton(
@@ -596,6 +651,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
   // Tab 3: Marcas de Activos
   // --------------------------------------------------------------------------
   Widget _buildBrandsTab(AttributeCatalogViewModel vm) {
+    final isMobile = MediaQuery.sizeOf(context).width < 500;
     final query = _searchBrandCtrl.text.trim().toLowerCase();
     final filtered = vm.brands.where((b) {
       if (query.isEmpty) return true;
@@ -606,36 +662,11 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     return Column(
       children: [
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _searchBrandCtrl,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Buscar marca...',
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _searchBrandCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
-                          onPressed: () {
-                            _searchBrandCtrl.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  isDense: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: () => _openBrandForm(null),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Nueva'),
-            ),
-          ],
+        _buildSearchAndAddBar(
+          controller: _searchBrandCtrl,
+          hintText: 'Buscar marca...',
+          addLabel: 'Nueva',
+          onAdd: () => _openBrandForm(null),
         ),
         const SizedBox(height: 10),
         if (vm.isLoading && vm.brands.isEmpty)
@@ -648,6 +679,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     ? 'No hay marcas registradas en el catálogo.'
                     : 'No se encontraron marcas para "$query".',
                 style: const TextStyle(color: Colors.grey),
+                textAlign: TextAlign.center,
               ),
             ),
           )
@@ -668,7 +700,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
 
                 return ListTile(
                   dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: 2),
                   leading: CircleAvatar(
                     radius: 16,
                     backgroundColor: Colors.teal.shade50,
@@ -692,11 +724,17 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         tooltip: 'Editar marca',
+                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        padding: isMobile ? EdgeInsets.zero : null,
+                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
                         onPressed: () => _openBrandForm(brand),
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                         tooltip: 'Eliminar del catálogo',
+                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        padding: isMobile ? EdgeInsets.zero : null,
+                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
                         onPressed: () => _confirmDeleteBrand(brand),
                       ),
                     ],
@@ -718,33 +756,36 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(brand == null ? 'Nueva Marca' : 'Editar Marca'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre de la Marca *',
-                  hintText: 'Ej: Siemens, ABB, Danfoss, Caterpillar...',
-                  border: OutlineInputBorder(),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre de la Marca *',
+                    hintText: 'Ej: Siemens, ABB, Danfoss, Caterpillar...',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: descCtrl,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Descripción / Fabricante (opcional)',
-                  hintText: 'Ej: Motores eléctricos y variadores de frecuencia',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: descCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Descripción / Fabricante (opcional)',
+                    hintText: 'Ej: Motores eléctricos y variadores de frecuencia',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         actions: [
@@ -783,10 +824,13 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Eliminar Marca'),
-        content: Text(
-          '¿Deseas retirar "${brand.name}" del catálogo?\n\n'
-          '${brand.totalAssetsAssociated > 0 ? "Esta marca está vinculada a ${brand.totalAssetsAssociated} activo(s). Por integridad referencial, se desactivará del catálogo para que no aparezca en nuevas selecciones, pero se conservará en los activos existentes." : "La marca no tiene activos asociados y se eliminará permanentemente."}',
+        content: SingleChildScrollView(
+          child: Text(
+            '¿Deseas retirar "${brand.name}" del catálogo?\n\n'
+            '${brand.totalAssetsAssociated > 0 ? "Esta marca está vinculada a ${brand.totalAssetsAssociated} activo(s). Por integridad referencial, se desactivará del catálogo para que no aparezca en nuevas selecciones, pero se conservará en los activos existentes." : "La marca no tiene activos asociados y se eliminará permanentemente."}',
+          ),
         ),
         actions: [
           TextButton(

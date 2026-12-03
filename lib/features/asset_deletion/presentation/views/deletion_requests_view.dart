@@ -153,11 +153,14 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Aprobar eliminación'),
-        content: Text(
-          'Se dará de baja ${request.assetId} (${request.assetName}) junto '
-          'con su subárbol (${request.subtreeCount} activo(s)). '
-          'Quedará registrado en el kardex. ¿Continuar?',
+        content: SingleChildScrollView(
+          child: Text(
+            'Se dará de baja ${request.assetId} (${request.assetName}) junto '
+            'con su subárbol (${request.subtreeCount} activo(s)). '
+            'Quedará registrado en el kardex. ¿Continuar?',
+          ),
         ),
         actions: [
           TextButton(
@@ -198,6 +201,7 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Rechazar solicitud'),
         content: SingleChildScrollView(
           child: TextField(
@@ -276,6 +280,9 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DeletionRequestsViewModel>();
+    final canApprove = context.watch<AuthViewModel>().hasPermission(
+          'asset.delete.approve',
+        );
     final allRequests = [...vm.pendingRequests, ...vm.resolvedRequests];
     final filtered = _filterRequests(allRequests);
     final pendingCount = vm.pendingRequests.length;
@@ -339,6 +346,7 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
                           return _ModernDeletionRequestCard(
                             request: req,
                             isProcessing: vm.isProcessing,
+                            canApprove: canApprove,
                             onApprove: () => _confirmApprove(req),
                             onReject: () => _confirmReject(req),
                           );
@@ -641,12 +649,14 @@ class _ModernDeletionRequestCard extends StatelessWidget {
   const _ModernDeletionRequestCard({
     required this.request,
     required this.isProcessing,
+    required this.canApprove,
     required this.onApprove,
     required this.onReject,
   });
 
   final AssetDeleteRequest request;
   final bool isProcessing;
+  final bool canApprove;
   final VoidCallback onApprove;
   final VoidCallback onReject;
 
@@ -687,6 +697,24 @@ class _ModernDeletionRequestCard extends StatelessWidget {
         ? '${request.requestedAt!.day.toString().padLeft(2, '0')}/${request.requestedAt!.month.toString().padLeft(2, '0')}/${request.requestedAt!.year} ${request.requestedAt!.hour.toString().padLeft(2, '0')}:${request.requestedAt!.minute.toString().padLeft(2, '0')}'
         : '—';
 
+    final isCompact = MediaQuery.sizeOf(context).width < 480;
+    final statusBadge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: statusBg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        statusLabel,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: statusColor,
+        ),
+      ),
+    );
+
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -712,7 +740,7 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                   children: [
                     // Header: Tag, Nombre y Badge de Resolución
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
                           width: 34,
@@ -778,28 +806,24 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),
+                                maxLines: isCompact ? 2 : 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              if (isCompact) ...[
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [statusBadge],
+                                ),
+                              ],
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: statusBg,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                          ),
-                          child: Text(
-                            statusLabel,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor,
-                            ),
-                          ),
-                        ),
+                        if (!isCompact) ...[
+                          const SizedBox(width: 8),
+                          statusBadge,
+                        ],
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -881,7 +905,7 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (request.status == DeletionRequestStatus.pending)
+                        if (canApprove && request.status == DeletionRequestStatus.pending)
                           Wrap(
                             spacing: 8,
                             runSpacing: 6,

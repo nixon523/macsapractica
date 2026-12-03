@@ -1,3 +1,4 @@
+import '../../../../core/utils/text_sanitizer.dart';
 import '../../domain/entities/kardex_log.dart';
 
 class KardexLogModel extends KardexLog {
@@ -33,11 +34,15 @@ class KardexLogModel extends KardexLog {
       timestamp: parseDate(map['timestamp'] ?? map['LoggedAt'] ?? map['loggedAt']) ??
           DateTime.now(),
       userId: (map['userId'] ?? map['UserId'] ?? '').toString(),
-      userName: (map['userName'] ?? map['UserName'] ?? '').toString(),
+      userName: TextSanitizer.fixEncoding(
+        (map['userName'] ?? map['UserName'] ?? '').toString(),
+      ),
       action: (map['action'] ?? map['Action'] ?? '').toString(),
       module: (map['module'] ?? map['Module'] ?? '').toString(),
       entityId: (map['entityId'] ?? map['EntityId'] ?? '').toString(),
-      details: (map['details'] ?? map['Details'] ?? '').toString(),
+      details: TextSanitizer.fixEncoding(
+        (map['details'] ?? map['Details'] ?? '').toString(),
+      ),
     );
   }
 

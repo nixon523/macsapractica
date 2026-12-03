@@ -101,6 +101,8 @@ class WorkOrder {
     this.aprobadoCalidadPorUsuarioId,
     this.aprobadoCalidadPorNombreUsuario,
     this.aprobadoCalidadEn,
+    this.esPersonalExterno = false,
+    this.assignedEmployeeIds = const [],
   });
 
   final String id;
@@ -165,6 +167,15 @@ class WorkOrder {
   final String? aprobadoCalidadPorNombreUsuario;
   final DateTime? aprobadoCalidadEn;
 
+  /// Indica si el mantenimiento fue ejecutado por contratistas / personal externo.
+  final bool esPersonalExterno;
+
+  /// IDs normalizados (`dbo.Empleado.EmpleadoId`) del personal interno asignado.
+  final List<int> assignedEmployeeIds;
+
+  String get executionModeLabel =>
+      esPersonalExterno ? 'Personal Externo (Contratista)' : 'Personal Interno';
+
   bool get hasMaintenanceApproval =>
       aprobadoEn != null ||
       (aprobadoPorNombreUsuario != null &&
@@ -197,6 +208,26 @@ class WorkOrder {
       status == WorkOrderStatus.inProgress ||
       status == WorkOrderStatus.paused ||
       status == WorkOrderStatus.reviewPending;
+
+  /// Incluye órdenes activas y reprogramadas (toda OT pendiente de cierre o cancelación).
+  bool get isOpenWithRescheduled =>
+      isOpen || status == WorkOrderStatus.rescheduled;
+
+  /// Fecha efectiva de cierre/aprobación para atribución mensual.
+  /// Prioriza la última firma de aprobación (Mtto/Calidad), luego fin real
+  /// y finalmente creación/programación para trazabilidad histórica.
+  DateTime? get effectiveClosureDate {
+    if (aprobadoEn != null && aprobadoCalidadEn != null) {
+      return aprobadoEn!.isAfter(aprobadoCalidadEn!)
+          ? aprobadoEn
+          : aprobadoCalidadEn;
+    }
+    return aprobadoCalidadEn ??
+        aprobadoEn ??
+        fechaFinReal ??
+        createdAt ??
+        scheduledDate;
+  }
 
   bool get isPreventive =>
       preventiveScheduleId != null ||
@@ -267,6 +298,8 @@ class WorkOrder {
     int? aprobadoCalidadPorUsuarioId,
     String? aprobadoCalidadPorNombreUsuario,
     DateTime? aprobadoCalidadEn,
+    bool? esPersonalExterno,
+    List<int>? assignedEmployeeIds,
   }) {
     return WorkOrder(
       id: id ?? this.id,
@@ -316,6 +349,8 @@ class WorkOrder {
       aprobadoCalidadPorNombreUsuario:
           aprobadoCalidadPorNombreUsuario ?? this.aprobadoCalidadPorNombreUsuario,
       aprobadoCalidadEn: aprobadoCalidadEn ?? this.aprobadoCalidadEn,
+      esPersonalExterno: esPersonalExterno ?? this.esPersonalExterno,
+      assignedEmployeeIds: assignedEmployeeIds ?? this.assignedEmployeeIds,
     );
   }
 }

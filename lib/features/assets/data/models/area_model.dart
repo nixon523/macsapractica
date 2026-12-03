@@ -1,3 +1,4 @@
+import '../../../../core/utils/text_sanitizer.dart';
 import '../../domain/entities/area.dart';
 
 class AreaModel extends Area {
@@ -17,8 +18,12 @@ class AreaModel extends Area {
 
     return AreaModel(
       id: areaId,
-      name: (map['name'] ?? map['Name'] ?? map['nombre'] ?? map['Nombre'] ?? '').toString(),
-      costCenter: (map['costCenter'] ?? map['CostCenter'] ?? map['centroCosto'] ?? map['CentroCosto'] ?? '').toString(),
+      name: TextSanitizer.fixEncoding(
+        (map['name'] ?? map['Name'] ?? map['nombre'] ?? map['Nombre'] ?? '').toString(),
+      ),
+      costCenter: TextSanitizer.fixEncoding(
+        (map['costCenter'] ?? map['CostCenter'] ?? map['centroCosto'] ?? map['CentroCosto'] ?? '').toString(),
+      ),
       assetCounter: assetCounter is int
           ? assetCounter
           : int.tryParse(assetCounter.toString()) ?? 0,

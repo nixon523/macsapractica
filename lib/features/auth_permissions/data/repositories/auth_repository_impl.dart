@@ -34,6 +34,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
     required UserRole role,
     Set<String> permissions = const {},
+    bool hasCustomPermissions = false,
     bool mustChangePassword = true,
     int? employeeId,
   }) {
@@ -43,6 +44,7 @@ class AuthRepositoryImpl implements AuthRepository {
       password: password,
       role: role,
       permissions: permissions,
+      hasCustomPermissions: hasCustomPermissions,
       mustChangePassword: mustChangePassword,
       employeeId: employeeId,
     );
@@ -56,6 +58,7 @@ class AuthRepositoryImpl implements AuthRepository {
     UserRole? role,
     String? newPassword,
     Set<String>? permissions,
+    bool? hasCustomPermissions,
     int? employeeId,
   }) {
     return _remoteDataSource.updateUser(
@@ -65,6 +68,7 @@ class AuthRepositoryImpl implements AuthRepository {
       role: role,
       newPassword: newPassword,
       permissions: permissions,
+      hasCustomPermissions: hasCustomPermissions,
       employeeId: employeeId,
     );
   }

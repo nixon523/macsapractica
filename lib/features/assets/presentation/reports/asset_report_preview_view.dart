@@ -20,8 +20,8 @@ enum PaperSizeOption {
 /// Vista de previsualización formal interactiva para reportes PDF
 /// Permite configuración en tiempo real de:
 /// - Tamaño de Papel (Carta, Oficio / Legal, A4)
-/// - Orientación (Vertical / Retrato [por defecto], Horizontal / Paisaje)
-/// - Niveles de Zoom interactivos
+/// - Orientación (Vertical / Retrato, Horizontal / Paisaje)
+/// - Niveles de Zoom interactivos (sin regenerar el PDF)
 /// - Impresión directa con diálogo del sistema
 /// - Descarga directa del archivo PDF formal
 class AssetReportPreviewView extends StatefulWidget {
@@ -50,6 +50,10 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
   double _zoomFactor = 0.75;
   bool _isProcessingAction = false;
 
+  /// Caché por `(_paperSize, _isPortrait)` para que hacer zoom o imprimir/descargar
+  /// no regenere ni re-descargue imágenes del PDF.
+  final Map<String, Future<Uint8List>> _pdfCache = {};
+
   static const double _minZoom = 0.40;
   static const double _maxZoom = 1.80;
   static const double _zoomStep = 0.15;
@@ -61,8 +65,28 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
     _isPortrait = widget.initialIsPortrait;
   }
 
+  @override
+  void didUpdateWidget(covariant AssetReportPreviewView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pdfBytesBuilder != widget.pdfBytesBuilder) {
+      _pdfCache.clear();
+    }
+  }
+
   PdfPageFormat get _currentFormat {
     return _isPortrait ? _paperSize.format.portrait : _paperSize.format.landscape;
+  }
+
+  Future<Uint8List> _getPdfFuture(PaperSizeOption paperSize, bool isPortrait) {
+    final key = '${paperSize.name}_$isPortrait';
+    return _pdfCache.putIfAbsent(key, () {
+      final format =
+          isPortrait ? paperSize.format.portrait : paperSize.format.landscape;
+      return widget.pdfBytesBuilder(format).catchError((Object err) {
+        _pdfCache.remove(key);
+        throw err;
+      });
+    });
   }
 
   void _zoomIn() {
@@ -87,8 +111,9 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
     setState(() => _isProcessingAction = true);
     try {
       final currentFmt = _currentFormat;
+      final cachedFuture = _getPdfFuture(_paperSize, _isPortrait);
       await Printing.layoutPdf(
-        onLayout: (format) => widget.pdfBytesBuilder(currentFmt),
+        onLayout: (format) => cachedFuture,
         name: widget.fileName,
         format: currentFmt,
       );
@@ -108,7 +133,7 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
   Future<void> _handleDownloadPdf() async {
     setState(() => _isProcessingAction = true);
     try {
-      final bytes = await widget.pdfBytesBuilder(_currentFormat);
+      final bytes = await _getPdfFuture(_paperSize, _isPortrait);
       await UniversalFileSaver.saveFile(
         bytes: bytes,
         fileName: widget.fileName,
@@ -119,9 +144,15 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
+                const Icon(
+                  Icons.check_circle_outline,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
-                Expanded(child: Text('PDF guardado exitosamente: ${widget.fileName}')),
+                Expanded(
+                  child: Text('PDF guardado exitosamente: ${widget.fileName}'),
+                ),
               ],
             ),
             backgroundColor: Colors.green.shade700,
@@ -168,17 +199,32 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
         foregroundColor: colors.onPrimary,
         actions: isCompact
             ? [
-                // Acciones compactas en AppBar para móviles Android
-                IconButton(
-                  icon: const Icon(Icons.print_outlined, size: 22),
-                  tooltip: 'Imprimir',
-                  onPressed: _isProcessingAction ? null : _handleDirectPrint,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.file_download_outlined, size: 22),
-                  tooltip: 'Descargar PDF',
-                  onPressed: _isProcessingAction ? null : _handleDownloadPdf,
-                ),
+                if (_isProcessingAction)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  )
+                else ...[
+                  IconButton(
+                    icon: const Icon(Icons.print_outlined, size: 22),
+                    tooltip: 'Imprimir',
+                    onPressed: _handleDirectPrint,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.file_download_outlined, size: 22),
+                    tooltip: 'Descargar PDF',
+                    onPressed: _handleDownloadPdf,
+                  ),
+                ],
                 const SizedBox(width: 4),
               ]
             : [
@@ -192,11 +238,16 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
                   onTap: _resetZoom,
                   borderRadius: BorderRadius.circular(6),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     alignment: Alignment.center,
                     child: Text(
                       '${(_zoomFactor * 100).toInt()}%',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -213,13 +264,16 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
           // Barra de Control Profesional y Configuración de Impresión
           _buildControlsToolbar(isCompact: isCompact, colors: colors),
 
+          // Indicador visual claro mientras se procesa impresión o descarga
+          if (_isProcessingAction) const LinearProgressIndicator(minHeight: 3),
+
           // Visor de PDF interactivo
           Expanded(
             child: PdfPreview(
-              key: ValueKey('${_paperSize.name}_${_isPortrait}'),
-              build: (format) => widget.pdfBytesBuilder(_currentFormat),
+              key: ValueKey('${_paperSize.name}_$_isPortrait'),
+              build: (format) => _getPdfFuture(_paperSize, _isPortrait),
               maxPageWidth: maxPageWidth,
-              useActions: false, // Ocultamos barra por defecto para usar nuestra barra profesional
+              useActions: false,
               canChangePageFormat: false,
               canChangeOrientation: false,
               canDebug: false,
@@ -227,7 +281,8 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
               scrollViewDecoration: BoxDecoration(
                 color: Colors.grey.shade300,
               ),
-              previewPageMargin: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+              previewPageMargin:
+                  const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
               padding: const EdgeInsets.symmetric(vertical: 12),
               loadingWidget: const Center(
                 child: Column(
@@ -246,10 +301,14 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
     );
   }
 
-  Widget _buildControlsToolbar({required bool isCompact, required ColorScheme colors}) {
+  Widget _buildControlsToolbar({
+    required bool isCompact,
+    required ColorScheme colors,
+  }) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 16, vertical: 8),
+      padding:
+          EdgeInsets.symmetric(horizontal: isCompact ? 10 : 16, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
@@ -269,8 +328,14 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
   Widget _buildWideToolbar(ColorScheme colors) {
     return Row(
       children: [
-        // Selector de Tamaño de Papel
-        const Text('Papel: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black87)),
+        const Text(
+          'Papel: ',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -299,13 +364,20 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
 
         const SizedBox(width: 16),
 
-        // Selector de Orientación
-        const Text('Orientación: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black87)),
+        const Text(
+          'Orientación: ',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
         SegmentedButton<bool>(
           showSelectedIcon: false,
           style: SegmentedButton.styleFrom(
             visualDensity: VisualDensity.compact,
-            textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            textStyle:
+                const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
           ),
           segments: const [
             ButtonSegment(
@@ -336,8 +408,20 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           ),
           onPressed: _isProcessingAction ? null : _handleDirectPrint,
-          icon: const Icon(Icons.print_outlined, size: 16),
-          label: const Text('Imprimir', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          icon: _isProcessingAction
+              ? SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.primary,
+                  ),
+                )
+              : const Icon(Icons.print_outlined, size: 16),
+          label: Text(
+            _isProcessingAction ? 'Procesando...' : 'Imprimir',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          ),
         ),
 
         const SizedBox(width: 10),
@@ -350,21 +434,32 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           ),
           onPressed: _isProcessingAction ? null : _handleDownloadPdf,
-          icon: const Icon(Icons.file_download_outlined, size: 16),
-          label: const Text('Descargar PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          icon: _isProcessingAction
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.file_download_outlined, size: 16),
+          label: Text(
+            _isProcessingAction ? 'Procesando...' : 'Descargar PDF',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          ),
         ),
       ],
     );
   }
 
-  /// Barra de controles responsiva para pantallas móviles (Android / pantallas angostas)
+  /// Barra de controles responsiva para pantallas móviles (sin duplicar botones del AppBar)
   Widget _buildCompactToolbar(ColorScheme colors) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
-            // Tamaño de papel dropdown
             Expanded(
               flex: 5,
               child: Container(
@@ -379,7 +474,8 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
                     value: _paperSize,
                     isExpanded: true,
                     isDense: true,
-                    style: const TextStyle(fontSize: 11.5, color: Colors.black87),
+                    style:
+                        const TextStyle(fontSize: 11.5, color: Colors.black87),
                     items: PaperSizeOption.values.map((opt) {
                       return DropdownMenuItem(
                         value: opt,
@@ -395,10 +491,7 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
                 ),
               ),
             ),
-
             const SizedBox(width: 8),
-
-            // Segmented orientation
             Expanded(
               flex: 5,
               child: SegmentedButton<bool>(
@@ -411,13 +504,13 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
                 segments: const [
                   ButtonSegment(
                     value: true,
-                    label: Text('Vertical'),
-                    icon: Icon(Icons.portrait, size: 15),
+                    label: Text('Vert.', overflow: TextOverflow.ellipsis),
+                    icon: Icon(Icons.portrait, size: 14),
                   ),
                   ButtonSegment(
                     value: false,
-                    label: Text('Horiz.'),
-                    icon: Icon(Icons.landscape, size: 15),
+                    label: Text('Horiz.', overflow: TextOverflow.ellipsis),
+                    icon: Icon(Icons.landscape, size: 14),
                   ),
                 ],
                 selected: {_isPortrait},
@@ -429,65 +522,90 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
           ],
         ),
         const SizedBox(height: 6),
-        // Fila de zoom y botones de acción rápida
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Zoom controls
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.zoom_out, size: 18),
-                  tooltip: 'Reducir zoom',
-                  onPressed: _zoomFactor > _minZoom ? _zoomOut : null,
-                ),
-                InkWell(
-                  onTap: _resetZoom,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Text(
-                      '${(_zoomFactor * 100).toInt()}%',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: colors.primary),
+            Expanded(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 2,
+                children: [
+                  Text(
+                    'Zoom:',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey.shade700,
                     ),
                   ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.zoom_out, size: 18),
+                    tooltip: 'Reducir zoom',
+                    onPressed: _zoomFactor > _minZoom ? _zoomOut : null,
+                  ),
+                  InkWell(
+                    onTap: _resetZoom,
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        '${(_zoomFactor * 100).toInt()}%',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.zoom_in, size: 18),
+                    tooltip: 'Aumentar zoom',
+                    onPressed: _zoomFactor < _maxZoom ? _zoomIn : null,
+                  ),
+                ],
+              ),
+            ),
+            if (_isProcessingAction)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Procesando...',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
+              )
+            else
+              TextButton(
+                style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.zoom_in, size: 18),
-                  tooltip: 'Aumentar zoom',
-                  onPressed: _zoomFactor < _maxZoom ? _zoomIn : null,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-              ],
-            ),
-
-            // Botones de acción móvil
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  ),
-                  onPressed: _isProcessingAction ? null : _handleDirectPrint,
-                  icon: const Icon(Icons.print, size: 15),
-                  label: const Text('Imprimir', style: TextStyle(fontSize: 11)),
-                ),
-                const SizedBox(width: 6),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: colors.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  ),
-                  onPressed: _isProcessingAction ? null : _handleDownloadPdf,
-                  icon: const Icon(Icons.file_download_outlined, size: 15),
-                  label: const Text('PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
+                onPressed: _zoomFactor != 0.75 ? _resetZoom : null,
+                child: const Text('Ajustar', style: TextStyle(fontSize: 11)),
+              ),
           ],
         ),
       ],

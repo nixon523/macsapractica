@@ -149,17 +149,25 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
   Widget build(BuildContext context) {
     final isMandatory = widget.versionInfo.mandatory;
     final theme = Theme.of(context);
+    final media = MediaQuery.of(context);
+    final availableHeight =
+        (media.size.height - media.viewInsets.bottom).clamp(240.0, double.infinity);
 
     return PopScope(
       canPop: !isMandatory && !_isDownloading,
       child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         elevation: 16,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
+          constraints: BoxConstraints(
+            maxWidth: 420,
+            maxHeight: availableHeight * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -233,27 +241,41 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Versión Actual', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                          Text(widget.currentVersion, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        ],
-                      ),
-                      const Icon(Icons.arrow_forward, size: 18, color: Colors.grey),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text('Nueva Versión', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                          Text(
-                            widget.versionInfo.version,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: isMandatory ? Colors.red.shade700 : Colors.green.shade700,
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Versión Actual', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                            Text(
+                              widget.currentVersion,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Icon(Icons.arrow_forward, size: 18, color: Colors.grey),
+                      ),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text('Nueva Versión', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                            Text(
+                              widget.versionInfo.version,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                                color: isMandatory ? Colors.red.shade700 : Colors.green.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -361,6 +383,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   ),
                 ],
               ],
+            ),
             ),
           ),
         ),

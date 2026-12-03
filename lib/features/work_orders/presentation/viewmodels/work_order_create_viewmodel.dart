@@ -88,6 +88,12 @@ class WorkOrderCreateViewModel extends ChangeNotifier {
   String _assignedTo = '';
   String get assignedTo => _assignedTo;
 
+  bool _esPersonalExterno = false;
+  bool get esPersonalExterno => _esPersonalExterno;
+
+  final List<int> _assignedEmployeeIds = [];
+  List<int> get assignedEmployeeIds => List.unmodifiable(_assignedEmployeeIds);
+
   List<WorkOrder> _openWorkOrders = const [];
   List<WorkOrder> get openWorkOrders => _openWorkOrders;
 
@@ -329,6 +335,38 @@ class WorkOrderCreateViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setEsPersonalExterno(bool value) {
+    if (_esPersonalExterno == value) return;
+    _esPersonalExterno = value;
+    if (value) {
+      _assignedEmployeeIds.clear();
+      if (_assignedTo.isEmpty ||
+          !_assignedTo.toLowerCase().contains('externo')) {
+        _assignedTo = 'Personal Externo (Contratista)';
+      }
+      _assignedStaffCount ??= 1;
+    } else {
+      if (_assignedTo == 'Personal Externo (Contratista)') {
+        _assignedTo = '';
+      }
+    }
+    notifyListeners();
+  }
+
+  void setAssignedEmployees({
+    required List<int> ids,
+    required List<String> names,
+  }) {
+    _assignedEmployeeIds
+      ..clear()
+      ..addAll(ids.where((id) => id > 0));
+    _assignedTo = names.join(', ');
+    if (names.isNotEmpty) {
+      _assignedStaffCount = names.length;
+    }
+    notifyListeners();
+  }
+
   void setAssignedStaffCount(int? value) {
     _assignedStaffCount = value;
     notifyListeners();
@@ -409,6 +447,9 @@ class WorkOrderCreateViewModel extends ChangeNotifier {
           requestedWorkTypes: _requestedWorkTypes.toList(),
           assignedTo: _assignedTo.isEmpty ? null : _assignedTo,
           assignedStaffCount: _assignedStaffCount,
+          esPersonalExterno: _esPersonalExterno,
+          assignedEmployeeIds:
+              _esPersonalExterno ? const [] : _assignedEmployeeIds.toList(),
           estimatedHours: _estimatedHours,
           materials: _materials,
           reportId: _report?.id,

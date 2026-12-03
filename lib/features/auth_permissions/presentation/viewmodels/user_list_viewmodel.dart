@@ -89,6 +89,7 @@ class UserListViewModel extends ChangeNotifier {
     required String password,
     required UserRole role,
     Set<String> permissions = const {},
+    bool hasCustomPermissions = false,
     int? employeeId,
   }) async {
     _isSaving = true;
@@ -103,6 +104,7 @@ class UserListViewModel extends ChangeNotifier {
         password: password,
         role: role,
         permissions: permissions,
+        hasCustomPermissions: hasCustomPermissions,
         employeeId: employeeId,
       ));
       _successMessage = 'Usuario "$username" creado con contraseña temporal.';
@@ -125,6 +127,7 @@ class UserListViewModel extends ChangeNotifier {
     UserRole? role,
     String? newPassword,
     Set<String>? permissions,
+    bool? hasCustomPermissions,
     int? employeeId,
   }) async {
     _isSaving = true;
@@ -140,6 +143,7 @@ class UserListViewModel extends ChangeNotifier {
         role: role,
         newPassword: newPassword,
         permissions: permissions,
+        hasCustomPermissions: hasCustomPermissions,
         employeeId: employeeId,
       ));
       _successMessage = 'Usuario actualizado correctamente.';

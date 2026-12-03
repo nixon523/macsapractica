@@ -123,6 +123,7 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
     final colors = theme.colorScheme;
 
     final isEdit  = widget.existing?.tieneReporte == true;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     final dispPct = _jornada_ > 0
         ? (_parse(_operacion.text) / _jornada_ * 100).clamp(0.0, 100.0)
         : 0.0;
@@ -138,12 +139,15 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 16,
+              vertical: isMobile ? 14 : 20,
+            ),
             child: Card(
               elevation: 1,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(isMobile ? 16 : 24),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -169,12 +173,16 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
                       // Botón para rellenar día normal
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
                         onPressed: _llenarJornadaCompleta,
-                        child: const Text('Rellenar día normal (24 h operativas)'),
+                        child: const Text(
+                          'Rellenar día normal (24 h operativas)',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                       const SizedBox(height: 20),
 
@@ -182,37 +190,29 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
                       _DispIndicator(pct: dispPct, colors: colors, theme: theme),
                       const SizedBox(height: 20),
 
-                      // Jornada y Operación — 2 columnas
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _HoraField(
-                              label: 'Horas jornada',
-                              controller: _jornada,
-                              onChanged: (_) => setState(() {}),
-                              validator: (v) {
-                                final h = double.tryParse(v ?? '');
-                                if (h == null || h <= 0 || h > 24) return '0.1 a 24 h';
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _HoraField(
-                              label: 'Horas de operación',
-                              controller: _operacion,
-                              onChanged: (_) => setState(() {}),
-                              validator: (v) {
-                                final h = double.tryParse(v ?? '');
-                                if (h == null || h < 0) return 'No válido';
-                                if (_totalUsado > _jornada_) return 'Excede jornada';
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
+                      // Jornada y Operación — 2 columnas (apiladas en < 360px)
+                      _buildFieldPair(
+                        _HoraField(
+                          label: 'Horas jornada',
+                          controller: _jornada,
+                          onChanged: (_) => setState(() {}),
+                          validator: (v) {
+                            final h = double.tryParse(v ?? '');
+                            if (h == null || h <= 0 || h > 24) return '0.1 a 24 h';
+                            return null;
+                          },
+                        ),
+                        _HoraField(
+                          label: 'Horas de operación',
+                          controller: _operacion,
+                          onChanged: (_) => setState(() {}),
+                          validator: (v) {
+                            final h = double.tryParse(v ?? '');
+                            if (h == null || h < 0) return 'No válido';
+                            if (_totalUsado > _jornada_) return 'Excede jornada';
+                            return null;
+                          },
+                        ),
                       ),
                       const SizedBox(height: 20),
 
@@ -228,46 +228,32 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
                       const SizedBox(height: 10),
 
                       // Fila 1
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _HoraField(
-                              label: 'Por falla / avería',
-                              controller: _paroFalla,
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _HoraField(
-                              label: 'Mant. preventivo',
-                              controller: _paroMP,
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                        ],
+                      _buildFieldPair(
+                        _HoraField(
+                          label: 'Por falla / avería',
+                          controller: _paroFalla,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        _HoraField(
+                          label: 'Mant. preventivo',
+                          controller: _paroMP,
+                          onChanged: (_) => setState(() {}),
+                        ),
                       ),
                       const SizedBox(height: 10),
 
                       // Fila 2
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _HoraField(
-                              label: 'Mant. correctivo',
-                              controller: _paroMC,
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _HoraField(
-                              label: 'Paro planificado',
-                              controller: _paroPlan,
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                        ],
+                      _buildFieldPair(
+                        _HoraField(
+                          label: 'Mant. correctivo',
+                          controller: _paroMC,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        _HoraField(
+                          label: 'Paro planificado',
+                          controller: _paroPlan,
+                          onChanged: (_) => setState(() {}),
+                        ),
                       ),
                       const SizedBox(height: 10),
 
@@ -327,6 +313,30 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
     );
   }
 
+  Widget _buildFieldPair(Widget first, Widget second) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 360) {
+          return Column(
+            children: [
+              first,
+              const SizedBox(height: 10),
+              second,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
+    );
+  }
+
   static String _formatFecha(DateTime d) {
     const dias  = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
     const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -364,10 +374,14 @@ class _DispIndicator extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Disponibilidad del día',
-              style: theme.textTheme.titleSmall,
+            Expanded(
+              child: Text(
+                'Disponibilidad del día',
+                style: theme.textTheme.titleSmall,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
+            const SizedBox(width: 8),
             Text(
               '${pct.toStringAsFixed(1)}%',
               style: theme.textTheme.titleLarge?.copyWith(
@@ -496,7 +510,14 @@ class _SummaryRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: theme.textTheme.bodySmall),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: theme.textTheme.bodySmall?.copyWith(

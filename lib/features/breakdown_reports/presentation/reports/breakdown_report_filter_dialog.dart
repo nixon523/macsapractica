@@ -329,6 +329,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
     final userName = authVm.currentUser?.displayName ??
         authVm.currentUser?.username ??
         'Administración de Mantenimiento';
+    final areaMap = {for (final a in _areas) a.id: a.name};
     final now = DateTime.now();
     final dateCode = '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
     final fileName = 'Reporte_Averias_Macsa_$dateCode.pdf';
@@ -345,6 +346,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
             dateFilterLabel: _dateRangeLabel,
             areaFilterLabel: _selectedAreaName ?? 'Todas las Áreas',
             issuedByName: userName,
+            areaNamesMap: areaMap,
           ),
         ),
       ),
@@ -477,13 +479,15 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
       children: [
         Icon(icon, size: 16, color: const Color(0xFF0055A5)),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white70 : const Color(0xFF1E293B),
-            letterSpacing: 0.2,
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white70 : const Color(0xFF1E293B),
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ],
@@ -679,23 +683,26 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = MediaQuery.sizeOf(context).width;
+        final isCompactButtons = constraints.maxWidth < 340;
         final isNarrow = constraints.maxWidth < 580 || screenWidth < 620;
 
         final badge = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0055A5).withOpacity(0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                '$matchingCount avería(s) a exportar',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0055A5),
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0055A5).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '$matchingCount avería(s) a exportar',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0055A5),
+                  ),
                 ),
               ),
             ),
@@ -742,13 +749,18 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
                   children: [
                     badge,
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: excelBtn),
-                        const SizedBox(width: 8),
-                        Expanded(child: pdfBtn),
-                      ],
-                    ),
+                    if (isCompactButtons) ...[
+                      excelBtn,
+                      const SizedBox(height: 8),
+                      pdfBtn,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: excelBtn),
+                          const SizedBox(width: 8),
+                          Expanded(child: pdfBtn),
+                        ],
+                      ),
                   ],
                 )
               : Row(

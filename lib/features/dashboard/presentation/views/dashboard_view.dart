@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/widgets/app_dialog.dart';
+import '../../../../core/utils/universal_file_saver.dart';
+import '../../../assets/presentation/reports/asset_report_preview_view.dart';
+import '../../../auth_permissions/domain/entities/user_role.dart';
+import '../../../auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../../breakdown_reports/domain/entities/breakdown_report.dart';
 import '../../../breakdown_reports/presentation/reports/breakdown_report_filter_dialog.dart';
 import '../../../preventive_schedules/domain/entities/preventive_schedule.dart';
@@ -9,7 +14,10 @@ import '../../../work_orders/presentation/reports/work_order_report_filter_dialo
 import '../../../work_orders/presentation/views/work_order_detail_view.dart';
 import '../../domain/entities/cost_center_maintenance_stats.dart';
 import '../../domain/entities/dashboard_stats.dart';
+import '../reports/dashboard_executive_excel_builder.dart';
+import '../reports/dashboard_executive_pdf_builder.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
+import 'widgets/dashboard_executive_insights.dart';
 import 'widgets/dashboard_interactive_chart.dart';
 
 /// Tablero General de Control Ejecutivo y Operativo.
@@ -44,6 +52,7 @@ class _DashboardViewState extends State<DashboardView> {
   Widget build(BuildContext context) {
     final vm = context.watch<DashboardViewModel>();
     final stats = vm.stats;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return RefreshIndicator(
       onRefresh: () async => context.read<DashboardViewModel>().loadDashboard(),
@@ -51,7 +60,10 @@ class _DashboardViewState extends State<DashboardView> {
         color: const Color(0xFFF8FAFC),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 12 : 24,
+            vertical: 20,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -69,7 +81,11 @@ class _DashboardViewState extends State<DashboardView> {
               else if (vm.errorMessage.isNotEmpty && stats == null)
                 _buildErrorCard(context, vm)
               else ...[
-                // 2. Fila Superior de 5 Métricas Clave
+                // 2. Barra Global de Filtro Temporal (sincroniza KPIs, Gráficos, Tiempos, CC y Reportes)
+                _buildGlobalPeriodFilterBar(context, vm),
+                const SizedBox(height: 16),
+
+                // 3. Fila Superior de 6 Métricas Clave
                 _buildKpiCardsRow(context, stats, vm),
                 const SizedBox(height: 24),
 
@@ -109,7 +125,14 @@ class _DashboardViewState extends State<DashboardView> {
                 ),
                 const SizedBox(height: 24),
 
-                // 4. Mantenimientos por Centro de Costo y Tipo
+                // 4. Confiabilidad, Recurrencias y Tiempos Reales de OTs
+                DashboardExecutiveInsights(
+                  viewModel: vm,
+                  onNavigateToSection: widget.onNavigateToSection,
+                ),
+                const SizedBox(height: 24),
+
+                // 5. Mantenimientos por Centro de Costo y Tipo
                 _buildCostCenterMaintenanceSection(context, vm),
               ],
             ],
@@ -119,16 +142,106 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  /// Cabecera con título corporativo y subtítulo ejecutivo
+  bool _isExportingExcel = false;
+
+  Future<void> _exportDashboardPdf(
+    BuildContext context,
+    DashboardViewModel vm,
+  ) async {
+    final now = DateTime.now();
+    final stamp =
+        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    final periodLabel = vm.activePeriodDescription;
+    final filterLabel = vm.workOrderFilter.label;
+    final stats = vm.stats;
+    final chartPoints = vm.chartPoints;
+    final topAssets = vm.topFailingAssets;
+    final recurrentFaults = vm.recurrentFaults;
+    final timeOverview = vm.workOrderTimeOverview;
+    final costCenters = vm.costCenterStats;
+    final personnel = vm.personnelProductivity;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AssetReportPreviewView(
+          title: 'Reporte Ejecutivo CMMS - Grupo Macsa',
+          fileName: 'Dashboard_Ejecutivo_Macsa_$stamp.pdf',
+          initialIsPortrait: false,
+          pdfBytesBuilder: (format) => DashboardExecutivePdfBuilder.buildPdf(
+            stats: stats,
+            periodLabel: periodLabel,
+            filterLabel: filterLabel,
+            chartPoints: chartPoints,
+            topAssets: topAssets,
+            recurrentFaults: recurrentFaults,
+            timeOverview: timeOverview,
+            costCenters: costCenters,
+            personnelProductivity: personnel,
+            pageFormat: format,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _exportDashboardExcel(
+    BuildContext context,
+    DashboardViewModel vm,
+  ) async {
+    if (_isExportingExcel) return;
+    setState(() => _isExportingExcel = true);
+    try {
+      final bytes = await DashboardExecutiveExcelBuilder.buildExcel(
+        stats: vm.stats,
+        periodLabel: vm.activePeriodDescription,
+        filterLabel: vm.workOrderFilter.label,
+        chartPoints: vm.chartPoints,
+        topAssets: vm.topFailingAssets,
+        recurrentFaults: vm.recurrentFaults,
+        timeOverview: vm.workOrderTimeOverview,
+        costCenters: vm.costCenterStats,
+        personnelProductivity: vm.personnelProductivity,
+      );
+      final now = DateTime.now();
+      final stamp =
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+      await UniversalFileSaver.saveFile(
+        bytes: bytes,
+        fileName: 'Dashboard_Ejecutivo_Macsa_$stamp.xlsx',
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Excel ejecutivo descargado correctamente.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al exportar Excel: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExportingExcel = false);
+    }
+  }
+
+  /// Cabecera con título corporativo, exportadores ejecutivos y actualización
   Widget _buildHeader(BuildContext context, DashboardViewModel vm) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      runSpacing: 12,
       children: [
-        Expanded(
-          child: Column(
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
                 'Tablero General de Control',
                 style: TextStyle(
@@ -140,7 +253,7 @@ class _DashboardViewState extends State<DashboardView> {
               ),
               SizedBox(height: 4),
               Text(
-                'Monitoreo ejecutivo de infraestructura, confiabilidad y mantenimiento',
+                'Monitoreo ejecutivo de activos padre, producción, confiabilidad y tiempos reales',
                 style: TextStyle(
                   fontSize: 13,
                   color: Color(0xFF64748B),
@@ -149,16 +262,57 @@ class _DashboardViewState extends State<DashboardView> {
             ],
           ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (vm.isLoading) ...[
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
+            if (vm.isLoading)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
-              const SizedBox(width: 12),
+            if (context.watch<AuthViewModel>().hasPermission(AppPermissions.dashboardExport)) ...[
+              OutlinedButton.icon(
+                onPressed: vm.isLoading ? null : () => _exportDashboardPdf(context, vm),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                label: const Text('Exportar PDF'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFB91C1C),
+                  side: const BorderSide(color: Color(0xFFFCA5A5)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: (vm.isLoading || _isExportingExcel)
+                    ? null
+                    : () => _exportDashboardExcel(context, vm),
+                icon: _isExportingExcel
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.table_view_outlined, size: 16),
+                label: const Text('Exportar Excel'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF15803D),
+                  side: const BorderSide(color: Color(0xFF86EFAC)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  backgroundColor: Colors.white,
+                ),
+              ),
             ],
             OutlinedButton.icon(
               onPressed: () => context.read<DashboardViewModel>().loadDashboard(),
@@ -180,34 +334,236 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  /// Fila de 5 tarjetas métricas ejecutivas con diseño limpio
+  /// Barra unificada de periodo temporal que controla KPIs, gráficos, analítica y exportes
+  Widget _buildGlobalPeriodFilterBar(
+    BuildContext context,
+    DashboardViewModel vm,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              const Icon(
+                Icons.calendar_month_outlined,
+                size: 18,
+                color: Color(0xFF0055A5),
+              ),
+              const Text(
+                'Periodo activo:',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Text(
+                  vm.activePeriodDescription,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0055A5),
+                  ),
+                ),
+              ),
+              if (vm.isRefreshingStats)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Wrap(
+              spacing: 2,
+              runSpacing: 2,
+              children: DashboardChartPeriod.values.map((period) {
+                final isSelected = vm.chartPeriod == period;
+                return InkWell(
+                  onTap: () async {
+                    if (period == DashboardChartPeriod.personalizado) {
+                      final picked = await showDateRangePicker(
+                        context: context,
+                        firstDate: DateTime(2022),
+                        lastDate: DateTime(2035),
+                        initialDateRange: DateTimeRange(
+                          start: vm.activePeriodStart,
+                          end: vm.activePeriodEnd,
+                        ),
+                        helpText: 'Seleccionar rango de análisis',
+                        saveText: 'Aplicar',
+                      );
+                      if (picked != null) {
+                        vm.setCustomDateRange(picked.start, picked.end);
+                      }
+                    } else {
+                      vm.setChartPeriod(period);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.05),
+                                blurRadius: 2,
+                                offset: const Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (period == DashboardChartPeriod.personalizado) ...[
+                          Icon(
+                            Icons.date_range_outlined,
+                            size: 13,
+                            color: isSelected
+                                ? const Color(0xFF0055A5)
+                                : const Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          period.label,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected
+                                ? const Color(0xFF0F172A)
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Fila de 6 tarjetas métricas ejecutivas (2x3 o 1x6) con diferenciación Padre, Proceso y periodo activo
   Widget _buildKpiCardsRow(
     BuildContext context,
     DashboardStats? stats,
     DashboardViewModel vm,
   ) {
-    final totalAssets = stats?.totalAssets ?? 0;
+    final totalParentAssets = stats?.totalAssets ?? 0;
+    final activeParentAssets = stats?.activeAssets ?? 0;
+    final inactiveParentAssets = stats?.parentInactiveAssets ?? 0;
+    final processActive = stats?.processParentActiveAssets ?? 0;
+    final processTotal = stats?.processParentTotalAssets ?? 0;
+    final generalActive = stats?.generalParentActiveAssets ?? 0;
+    final generalTotal = stats?.generalParentTotalAssets ?? 0;
+
+    final operativityPct = stats?.parentOperativityPct ?? 100.0;
     final openBreakdowns = stats?.openBreakdowns ?? vm.openBreakdowns.length;
-    final activeAssets = (totalAssets - openBreakdowns).clamp(0, totalAssets);
-    final operativityPct = totalAssets > 0
-        ? ((activeAssets / totalAssets) * 100.0)
-        : 100.0;
+    final totalBreakdownsPeriod = stats?.totalBreakdownsInPeriod ??
+        (vm.isFilteredByDate ? vm.totalAveriasInPeriod : openBreakdowns);
+    final resolvedBreakdownsPeriod = stats?.resolvedBreakdownsInPeriod ?? 0;
+    final globalOpenBreakdowns = stats?.globalOpenBreakdowns ?? openBreakdowns;
+    final unassignedBreakdowns = stats?.unassignedBreakdowns ?? 0;
+    final openProcessBreakdowns = stats?.openProcessBreakdowns ?? 0;
+
     final pendingOrders = stats?.pendingWorkOrders ?? vm.pendingWorkOrders.length;
+    final globalOpenOrders = stats?.globalOpenWorkOrders ?? pendingOrders;
+    final completedOrders = stats?.completedWorkOrders ??
+        vm.allWorkOrders
+            .where((w) => w.status == WorkOrderStatus.completed)
+            .length;
+    final globalCompletedOrders =
+        stats?.globalCompletedWorkOrders ?? completedOrders;
+    final cancelledOrders = stats?.cancelledWorkOrders ?? 0;
     final overdueSchedules = stats?.overdueSchedules ?? 0;
     final complianceRate = stats?.pmComplianceRate ?? 100.0;
+
+    final breakdownsValue = vm.isFilteredByDate
+        ? '$totalBreakdownsPeriod'
+        : '$openBreakdowns';
+    final breakdownsSubtitle = vm.isFilteredByDate
+        ? '$openBreakdowns abiertas ($openProcessBreakdowns Proc.) · $resolvedBreakdownsPeriod res. · Activas hoy: $globalOpenBreakdowns'
+        : (openBreakdowns == 0
+            ? 'Sin fallas abiertas'
+            : '$openProcessBreakdowns en Proceso · $unassignedBreakdowns sin OT');
+
+    final openOrdersBaseSub =
+        '${stats?.waitingWorkOrders ?? 0} esp. · ${stats?.inProgressWorkOrders ?? 0} prog. · ${stats?.rescheduledWorkOrders ?? 0} rep. · ${stats?.reviewPendingWorkOrders ?? 0} val.';
+    final openOrdersSubtitle =
+        (vm.isFilteredByDate && globalOpenOrders != pendingOrders)
+            ? '$openOrdersBaseSub · Backlog hoy: $globalOpenOrders'
+            : openOrdersBaseSub;
+
+    final completedSubtitle = vm.isFilteredByDate
+        ? 'Cerradas en periodo ($cancelledOrders canc.) · Hist.: $globalCompletedOrders'
+        : 'Cerradas y aprobadas · $cancelledOrders cancelada(s)';
+
+    final pmSubtitle = (vm.isFilteredByDate && (stats?.periodPmTotal ?? 0) > 0)
+        ? '${stats?.periodPmCompleted ?? 0}/${stats?.periodPmTotal ?? 0} PM cerrados · $overdueSchedules vencidas'
+        : (overdueSchedules > 0
+            ? '$overdueSchedules vencidas · ${stats?.activeSchedules ?? 0} planes'
+            : 'Programa preventivo al día (${stats?.activeSchedules ?? 0} planes)');
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = constraints.maxWidth;
         const spacing = 14.0;
 
-        // Distribución según ancho de pantalla
-        int columns = 5;
+        int columns = 6;
         if (screenWidth < 640) {
           columns = 1;
         } else if (screenWidth < 920) {
           columns = 2;
-        } else if (screenWidth < 1200) {
+        } else if (screenWidth < 1380) {
           columns = 3;
         }
 
@@ -215,42 +571,57 @@ class _DashboardViewState extends State<DashboardView> {
 
         final cards = [
           _buildKpiCard(
-            title: 'TOTAL ACTIVOS',
-            value: '$totalAssets',
-            subtitle: 'Inventario registrado',
+            title: 'ACTIVOS PADRE',
+            value: '$activeParentAssets / $totalParentAssets',
+            subtitle:
+                'Proceso: $processActive/$processTotal · Grals: $generalActive/$generalTotal (actual)',
             valueColor: const Color(0xFF1D4ED8),
             onTap: () => widget.onNavigateToSection?.call('assets'),
           ),
           _buildKpiCard(
-            title: 'OPERATIVIDAD',
-            value: '$activeAssets',
-            subtitle: '${operativityPct.toStringAsFixed(1)}% del total disponible',
+            title: 'OPERATIVIDAD PADRE',
+            value: '${operativityPct.toStringAsFixed(1)}%',
+            subtitle: inactiveParentAssets > 0
+                ? '$inactiveParentAssets padre inactivo(s) · Planta actual'
+                : 'Todos los equipos padre operativos',
             valueColor: const Color(0xFF16A34A),
             onTap: () => widget.onNavigateToSection?.call('assets'),
           ),
           _buildKpiCard(
-            title: 'FUERA DE SERVICIO',
-            value: '$openBreakdowns',
-            subtitle: openBreakdowns == 0
-                ? 'Sin fallas críticas'
-                : '$openBreakdowns avería(s) activa(s)',
-            valueColor: openBreakdowns > 0
+            title: vm.isFilteredByDate ? 'AVERÍAS (PERIODO)' : 'AVERÍAS / PAROS',
+            value: breakdownsValue,
+            subtitle: breakdownsSubtitle,
+            valueColor: (vm.isFilteredByDate
+                        ? totalBreakdownsPeriod
+                        : openBreakdowns) >
+                    0
                 ? const Color(0xFFDC2626)
                 : const Color(0xFF475569),
             onTap: () => widget.onNavigateToSection?.call('breakdownReports'),
           ),
           _buildKpiCard(
-            title: 'SERVICIOS PRÓXIMOS',
+            title: vm.isFilteredByDate ? 'OTs ABIERTAS (PERIODO)' : 'OTs ABIERTAS',
             value: '$pendingOrders',
-            subtitle: '$overdueSchedules vencidas',
+            subtitle: openOrdersSubtitle,
             valueColor: const Color(0xFFD97706),
             onTap: () => widget.onNavigateToSection?.call('workOrders'),
           ),
           _buildKpiCard(
-            title: 'CUMPLIMIENTO',
+            title: vm.isFilteredByDate
+                ? 'OTs COMPLETADAS (PERIODO)'
+                : 'OTs COMPLETADAS',
+            value: '$completedOrders',
+            subtitle: completedSubtitle,
+            valueColor: const Color(0xFF15803D),
+            onTap: () => widget.onNavigateToSection?.call('workOrders'),
+          ),
+          _buildKpiCard(
+            title: 'CUMPLIMIENTO PM',
             value: '${complianceRate.toStringAsFixed(0)}%',
-            subtitle: 'Programa preventivo',
-            valueColor: const Color(0xFF0D9488),
+            subtitle: pmSubtitle,
+            valueColor: overdueSchedules > 0
+                ? const Color(0xFFD97706)
+                : const Color(0xFF0D9488),
             onTap: () => widget.onNavigateToSection?.call('preventive'),
           ),
         ];
@@ -394,34 +765,36 @@ class _DashboardViewState extends State<DashboardView> {
                 ),
 
                 // Acciones de reporte y navegación rápida
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        if (_selectedPendingTab == 0) {
-                          WorkOrderReportFilterDialog.show(context, initialOrders: pendingOrders);
-                        } else if (_selectedPendingTab == 1) {
-                          BreakdownReportFilterDialog.show(context, initialReports: openBreakdowns);
-                        } else {
-                          widget.onNavigateToSection?.call('preventive');
-                        }
-                      },
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 14),
-                      label: Text(
-                        _selectedPendingTab == 0
-                            ? 'Reporte OTs'
-                            : (_selectedPendingTab == 1 ? 'Reporte Averías' : 'Exportar'),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    if (context.watch<AuthViewModel>().hasPermission(AppPermissions.dashboardExport))
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          if (_selectedPendingTab == 0) {
+                            WorkOrderReportFilterDialog.show(context, initialOrders: pendingOrders);
+                          } else if (_selectedPendingTab == 1) {
+                            BreakdownReportFilterDialog.show(context, initialReports: openBreakdowns);
+                          } else {
+                            widget.onNavigateToSection?.call('preventive');
+                          }
+                        },
+                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 14),
+                        label: Text(
+                          _selectedPendingTab == 0
+                              ? 'Reporte OTs'
+                              : (_selectedPendingTab == 1 ? 'Reporte Averías' : 'Exportar'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0055A5),
+                          side: const BorderSide(color: Color(0xFF0055A5)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        ),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0055A5),
-                        side: const BorderSide(color: Color(0xFF0055A5)),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
                     TextButton.icon(
                       onPressed: () {
                         switch (_selectedPendingTab) {
@@ -562,6 +935,7 @@ class _DashboardViewState extends State<DashboardView> {
                 DataColumn(label: Text('Código OT')),
                 DataColumn(label: Text('Activo')),
                 DataColumn(label: Text('Descripción / Plan')),
+                DataColumn(label: Text('Estado')),
                 DataColumn(label: Text('Prioridad')),
                 DataColumn(label: Text('Responsable')),
                 DataColumn(label: Text('Acción')),
@@ -598,7 +972,7 @@ class _DashboardViewState extends State<DashboardView> {
                     ),
                     DataCell(
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 260),
+                        constraints: const BoxConstraints(maxWidth: 240),
                         child: Text(
                           order.description,
                           maxLines: 1,
@@ -606,6 +980,7 @@ class _DashboardViewState extends State<DashboardView> {
                         ),
                       ),
                     ),
+                    DataCell(_buildOrderStatusBadge(order)),
                     DataCell(_buildPriorityBadge(order.priority)),
                     DataCell(
                       Text(
@@ -868,6 +1243,42 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   /// Badge de Prioridad de Orden de Trabajo
+  Widget _buildOrderStatusBadge(WorkOrder order) {
+    final (bg, fg) = switch (order.status) {
+      WorkOrderStatus.completed =>
+        (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+      WorkOrderStatus.inProgress =>
+        (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+      WorkOrderStatus.paused =>
+        (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+      WorkOrderStatus.reviewPending =>
+        (const Color(0xFFF3E8FF), const Color(0xFF6D28D9)),
+      WorkOrderStatus.rescheduled =>
+        (const Color(0xFFFFEDD5), const Color(0xFFC2410C)),
+      WorkOrderStatus.pending =>
+        (const Color(0xFFF1F5F9), const Color(0xFF475569)),
+      WorkOrderStatus.cancelled =>
+        (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+      WorkOrderStatus.unfulfilled =>
+        (const Color(0xFFFEF2F2), const Color(0xFF991B1B)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        order.detailedStatusLabel,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
   Widget _buildPriorityBadge(WorkOrderPriority priority) {
     final (label, color, bg) = switch (priority) {
       WorkOrderPriority.high => ('Alta', const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
@@ -946,12 +1357,14 @@ class _DashboardViewState extends State<DashboardView> {
             children: [
               Icon(Icons.shield_outlined, size: 16, color: Color(0xFF0284C7)),
               SizedBox(width: 8),
-              Text(
-                'Bitácora & Seguridad Transaccional',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  'Bitácora & Seguridad Transaccional',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -1069,40 +1482,47 @@ class _DashboardViewState extends State<DashboardView> {
           // Cabecera de la sección
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.analytics_outlined, color: Color(0xFF0055A5), size: 22),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Mantenimientos por Centro de Costo',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
-                        ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 600;
+                final titleBlock = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Historial consolidado por Centro de Costo (CC) y tipos de intervención (Correctivo, Preventivo, Predictivo, Mejoras, Otros)',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      child: const Icon(Icons.analytics_outlined, color: Color(0xFF0055A5), size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mantenimientos por Centro de Costo',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Historial consolidado por Centro de Costo (CC) y tipos de intervención (Correctivo, Preventivo, Predictivo, Mejoras, Otros)',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                Wrap(
+                    ),
+                  ],
+                );
+
+                final controls = Wrap(
                   spacing: 8,
+                  runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     FilterChip(
@@ -1126,11 +1546,39 @@ class _DashboardViewState extends State<DashboardView> {
                     IconButton(
                       icon: const Icon(Icons.refresh, size: 18),
                       tooltip: 'Actualizar centros de costo',
-                      onPressed: vm.isLoadingCostCenters ? null : () => vm.loadCostCenterMaintenance(),
+                      onPressed: vm.isLoadingCostCenters
+                          ? null
+                          : () => vm.chartPeriod ==
+                                  DashboardChartPeriod.historico
+                              ? vm.loadCostCenterMaintenance()
+                              : vm.loadCostCenterMaintenance(
+                                  startDate: vm.activePeriodStart,
+                                  endDate: vm.activePeriodEnd,
+                                ),
                     ),
                   ],
-                ),
-              ],
+                );
+
+                if (isCompact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      titleBlock,
+                      const SizedBox(height: 10),
+                      controls,
+                    ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: titleBlock),
+                    const SizedBox(width: 12),
+                    controls,
+                  ],
+                );
+              },
             ),
           ),
           const Divider(height: 1),
@@ -1433,26 +1881,37 @@ class _DashboardViewState extends State<DashboardView> {
           future: vm.getCostCenterDetails(
             costCenter: stat.costCenter.isNotEmpty ? stat.costCenter : null,
             areaId: stat.areaId,
+            startDate: vm.chartPeriod == DashboardChartPeriod.historico
+                ? null
+                : vm.activePeriodStart,
+            endDate: vm.chartPeriod == DashboardChartPeriod.historico
+                ? null
+                : vm.activePeriodEnd,
           ),
           builder: (dialogCtx, snapshot) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            final isCompact = MediaQuery.sizeOf(dialogCtx).width < 600;
+
+            return AppDialog(
+              maxWidth: 720,
+              scrollable: false,
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.receipt_long_outlined,
+                  color: Color(0xFF0055A5),
+                  size: 20,
+                ),
+              ),
               title: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.receipt_long_outlined, color: Color(0xFF0055A5), size: 20),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'Órdenes en ${stat.costCenter.isNotEmpty ? stat.costCenter : "Área"} · ${stat.areaName}',
@@ -1471,105 +1930,147 @@ class _DashboardViewState extends State<DashboardView> {
                   ),
                 ],
               ),
-              content: SizedBox(
-                width: 720,
-                height: 400,
-                child: snapshot.connectionState == ConnectionState.waiting
-                    ? const Center(child: CircularProgressIndicator())
-                    : (snapshot.data == null || snapshot.data!.isEmpty)
-                        ? const Center(
+              content: snapshot.connectionState == ConnectionState.waiting
+                  ? const SizedBox(
+                      height: 180,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : (snapshot.data == null || snapshot.data!.isEmpty)
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
                             child: Text(
                               'No se encontraron detalles para este centro de costo.',
                               style: TextStyle(color: Colors.grey),
+                              textAlign: TextAlign.center,
                             ),
-                          )
-                        : ListView.separated(
-                            itemCount: snapshot.data!.length,
-                            separatorBuilder: (_, _) => const Divider(height: 1),
-                            itemBuilder: (itemCtx, index) {
-                              final d = snapshot.data![index];
-                              final dateStr = d.createdAt != null
-                                  ? d.createdAt!.toIso8601String().substring(0, 10)
-                                  : '—';
+                          ),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: snapshot.data!.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (itemCtx, index) {
+                            final d = snapshot.data![index];
+                            final dateStr = d.createdAt != null
+                                ? d.createdAt!.toIso8601String().substring(0, 10)
+                                : '—';
 
-                              return ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                leading: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                                  ),
-                                  child: Text(
-                                    d.workOrderId,
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+                            final idBadge = Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                              ),
+                              child: Text(
+                                d.workOrderId,
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
                                 ),
-                                title: Text(
-                                  '${d.assetCode} · ${d.assetName}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
+                            );
+
+                            final typeBadge = _buildMaintenanceTypeBadge(
+                              d.mainMaintenanceType == 'preventive'
+                                  ? 'Preventivo'
+                                  : (d.mainMaintenanceType == 'corrective'
+                                      ? 'Correctivo'
+                                      : 'Otro'),
+                              d.mainMaintenanceType == 'preventive'
+                                  ? const Color(0xFF0284C7)
+                                  : (d.mainMaintenanceType == 'corrective'
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFF64748B)),
+                              d.mainMaintenanceType == 'preventive'
+                                  ? const Color(0xFFE0F2FE)
+                                  : (d.mainMaintenanceType == 'corrective'
+                                      ? const Color(0xFFFEE2E2)
+                                      : const Color(0xFFF1F5F9)),
+                            );
+
+                            final metaWrap = Wrap(
+                              spacing: 6,
+                              runSpacing: 2,
+                              children: [
+                                Text(
+                                  'Fecha: $dateStr',
+                                  style: const TextStyle(fontSize: 11, color: Colors.black54),
                                 ),
-                                subtitle: Column(
+                                if (d.actualHours != null && d.actualHours! > 0)
+                                  Text(
+                                    '· Horas: ${d.actualHours!.toStringAsFixed(1)} h',
+                                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                  ),
+                                if (d.assignedTo != null && d.assignedTo!.isNotEmpty)
+                                  Text(
+                                    '· Resp: ${d.assignedTo}',
+                                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                  ),
+                              ],
+                            );
+
+                            if (isCompact) {
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [idBadge, typeBadge],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '${d.assetCode} · ${d.assetName}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
                                     Text(
                                       d.description,
-                                      maxLines: 1,
+                                      maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 12),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Row(
-                                      children: [
-                                        Text(
-                                          'Fecha: $dateStr',
-                                          style: const TextStyle(fontSize: 11, color: Colors.black54),
-                                        ),
-                                        if (d.actualHours != null && d.actualHours! > 0) ...[
-                                          const Text(' · ', style: TextStyle(color: Colors.black54)),
-                                          Text(
-                                            'Horas: ${d.actualHours!.toStringAsFixed(1)} h',
-                                            style: const TextStyle(fontSize: 11, color: Colors.black54),
-                                          ),
-                                        ],
-                                        if (d.assignedTo != null && d.assignedTo!.isNotEmpty) ...[
-                                          const Text(' · ', style: TextStyle(color: Colors.black54)),
-                                          Text(
-                                            'Resp: ${d.assignedTo}',
-                                            style: const TextStyle(fontSize: 11, color: Colors.black54),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                                    const SizedBox(height: 4),
+                                    metaWrap,
                                   ],
                                 ),
-                                trailing: _buildMaintenanceTypeBadge(
-                                  d.mainMaintenanceType == 'preventive'
-                                      ? 'Preventivo'
-                                      : (d.mainMaintenanceType == 'corrective'
-                                          ? 'Correctivo'
-                                          : 'Otro'),
-                                  d.mainMaintenanceType == 'preventive'
-                                      ? const Color(0xFF0284C7)
-                                      : (d.mainMaintenanceType == 'corrective'
-                                          ? const Color(0xFFDC2626)
-                                          : const Color(0xFF64748B)),
-                                  d.mainMaintenanceType == 'preventive'
-                                      ? const Color(0xFFE0F2FE)
-                                      : (d.mainMaintenanceType == 'corrective'
-                                          ? const Color(0xFFFEE2E2)
-                                          : const Color(0xFFF1F5F9)),
-                                ),
                               );
-                            },
-                          ),
-              ),
+                            }
+
+                            return ListTile(
+                              dense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              leading: idBadge,
+                              title: Text(
+                                '${d.assetCode} · ${d.assetName}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    d.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  metaWrap,
+                                ],
+                              ),
+                              trailing: typeBadge,
+                            );
+                          },
+                        ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogCtx).pop(),

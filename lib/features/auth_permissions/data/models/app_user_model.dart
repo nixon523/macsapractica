@@ -9,6 +9,7 @@ class AppUserModel extends AppUser {
     super.displayName,
     super.role,
     super.permissions,
+    super.hasCustomPermissions,
     super.disabled,
     super.mustChangePassword,
     super.passwordResetRequested,
@@ -57,6 +58,14 @@ class AppUserModel extends AppUser {
       displayName: rawDisplay != null ? TextSanitizer.fixEncoding(rawDisplay.toString()) : null,
       role: UserRole.fromCode(roleStr),
       permissions: perms,
+      hasCustomPermissions: (map['hasCustomPermissions'] ??
+              map['HasCustomPermissions'] ??
+              map['PermisosPersonalizados']) ==
+          true ||
+          (map['hasCustomPermissions'] ??
+                  map['HasCustomPermissions'] ??
+                  map['PermisosPersonalizados']) ==
+              1,
       disabled: (map['disabled'] ?? map['Disabled']) == true ||
           (map['disabled'] ?? map['Disabled']) == 1,
       mustChangePassword:
@@ -84,6 +93,7 @@ class AppUserModel extends AppUser {
       'displayName': displayName,
       'roleCode': role.code,
       'permissions': permissions.toList(),
+      'hasCustomPermissions': hasCustomPermissions,
       'disabled': disabled,
       'mustChangePassword': mustChangePassword,
       'passwordResetRequested': passwordResetRequested,

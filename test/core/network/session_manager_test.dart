@@ -1,4 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:macsapractica/core/error/failures.dart';
+import 'package:macsapractica/core/network/api_client.dart';
 import 'package:macsapractica/core/network/session_manager.dart';
 import 'package:macsapractica/features/auth_permissions/domain/entities/app_user.dart';
 import 'package:macsapractica/features/auth_permissions/domain/entities/user_role.dart';
@@ -59,6 +65,42 @@ void main() {
       expect(SessionManager.instance.isAuthenticated, isFalse);
       expect(SessionManager.instance.token, isNull);
       expect(SessionManager.instance.currentUser, isNull);
+    });
+
+    test('notifySessionExpired ignora emisiones cuando ya no existe sesión activa', () async {
+      final emitted = <String>[];
+      final sub = SessionManager.instance.onSessionExpired.listen(emitted.add);
+
+      SessionManager.instance.notifySessionExpired('Token no proporcionado.');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(emitted, isEmpty);
+      await sub.cancel();
+    });
+
+    test('ApiClient no emite onSessionExpired ante 401 si la sesión ya fue cerrada', () async {
+      final emitted = <String>[];
+      final sub = SessionManager.instance.onSessionExpired.listen(emitted.add);
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:3000/api',
+        sessionManager: SessionManager.instance,
+        httpClient: MockClient(
+          (_) async => http.Response(
+            jsonEncode({'message': 'Token no proporcionado.'}),
+            401,
+          ),
+        ),
+      );
+
+      await expectLater(
+        () => client.get('/averias'),
+        throwsA(isA<UnauthorizedFailure>()),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(emitted, isEmpty);
+      await sub.cancel();
     });
   });
 }

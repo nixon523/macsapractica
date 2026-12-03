@@ -488,13 +488,15 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
       children: [
         Icon(icon, size: 16, color: const Color(0xFF0055A5)),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white70 : const Color(0xFF1E293B),
-            letterSpacing: 0.2,
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white70 : const Color(0xFF1E293B),
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ],
@@ -729,22 +731,27 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
       builder: (context, constraints) {
         final screenWidth = MediaQuery.sizeOf(context).width;
         final isNarrow = constraints.maxWidth < 580 || screenWidth < 620;
+        final stackButtons = constraints.maxWidth < 340;
 
         final badge = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0055A5).withOpacity(0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                '$matchingCount orden(es) a exportar',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0055A5),
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0055A5).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '$matchingCount orden(es) a exportar',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0055A5),
+                  ),
                 ),
               ),
             ),
@@ -791,19 +798,25 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
                   children: [
                     badge,
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: excelBtn),
-                        const SizedBox(width: 8),
-                        Expanded(child: pdfBtn),
-                      ],
-                    ),
+                    if (stackButtons) ...[
+                      excelBtn,
+                      const SizedBox(height: 8),
+                      pdfBtn,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: excelBtn),
+                          const SizedBox(width: 8),
+                          Expanded(child: pdfBtn),
+                        ],
+                      ),
                   ],
                 )
               : Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    badge,
+                    Flexible(child: badge),
+                    const SizedBox(width: 12),
                     Row(
                       children: [
                         excelBtn,

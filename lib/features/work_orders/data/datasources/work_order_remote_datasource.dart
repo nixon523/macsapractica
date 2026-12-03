@@ -84,6 +84,8 @@ class WorkOrderRemoteDataSource {
     List<String> requestedWorkTypes = const [],
     String? assignedTo,
     int? assignedStaffCount,
+    bool esPersonalExterno = false,
+    List<int> assignedEmployeeIds = const [],
     double? estimatedHours,
     List<WorkOrderMaterial> materials = const [],
     DateTime? scheduledDate,
@@ -105,6 +107,8 @@ class WorkOrderRemoteDataSource {
         'workTypes': requestedWorkTypes,
         'assignedTo': assignedTo,
         'assignedStaffCount': assignedStaffCount,
+        'esPersonalExterno': esPersonalExterno,
+        'assignedEmployeeIds': esPersonalExterno ? const <int>[] : assignedEmployeeIds,
         'estimatedHours': estimatedHours,
         'materials': materials
             .map((m) => {
@@ -148,6 +152,8 @@ class WorkOrderRemoteDataSource {
       requestedWorkTypes: requestedWorkTypes,
       assignedTo: assignedTo,
       assignedStaffCount: assignedStaffCount,
+      esPersonalExterno: esPersonalExterno,
+      assignedEmployeeIds: esPersonalExterno ? const [] : assignedEmployeeIds,
       estimatedHours: estimatedHours,
       materials: materials,
       scheduledDate: scheduledDate,
@@ -172,6 +178,7 @@ class WorkOrderRemoteDataSource {
     String? trabajoRealizado,
     String? observaciones,
     String? approvalType,
+    bool isReopen = false,
   }) async {
     await _apiClient.patch(
       ApiEndpoints.updateWorkOrderStatus(workOrderId),
@@ -184,6 +191,7 @@ class WorkOrderRemoteDataSource {
         if (trabajoRealizado != null) 'trabajoRealizado': trabajoRealizado,
         if (observaciones != null) 'observaciones': observaciones,
         if (approvalType != null) 'approvalType': approvalType,
+        if (isReopen) 'isReopen': true,
       },
     );
   }
@@ -200,6 +208,10 @@ class WorkOrderRemoteDataSource {
         'priority': workOrder.priority.name,
         'assignedTo': workOrder.assignedTo,
         'assignedStaffCount': workOrder.assignedStaffCount,
+        'esPersonalExterno': workOrder.esPersonalExterno,
+        'assignedEmployeeIds': workOrder.esPersonalExterno
+            ? const <int>[]
+            : workOrder.assignedEmployeeIds,
         'estimatedHours': workOrder.estimatedHours,
         'actualHours': workOrder.actualHours ?? workOrder.estimatedHours,
         'workDoneDescription': workOrder.workDoneDescription,

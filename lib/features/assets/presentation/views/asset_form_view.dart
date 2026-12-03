@@ -317,6 +317,7 @@ class _AssetFormViewState extends State<AssetFormView> {
               const SizedBox(height: 16),
               DropdownButtonFormField<AssetStatus>(
                 initialValue: _status,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Estado',
                   border: OutlineInputBorder(),
@@ -491,14 +492,15 @@ class _ImageSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: onPick,
                 icon: const Icon(Icons.swap_horiz, size: 18),
                 label: const Text('Cambiar imagen'),
               ),
-              const SizedBox(width: 8),
               TextButton.icon(
                 onPressed: onRemove,
                 icon: const Icon(Icons.delete_outline, size: 18),
@@ -517,14 +519,15 @@ class _ImageSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: onPick,
                 icon: const Icon(Icons.swap_horiz, size: 18),
                 label: const Text('Cambiar imagen'),
               ),
-              const SizedBox(width: 8),
               TextButton.icon(
                 onPressed: onRemove,
                 icon: const Icon(Icons.delete_outline, size: 18),
@@ -743,14 +746,15 @@ class _BrandSelectorFieldState extends State<_BrandSelectorField> {
                       setState(() {});
                     },
                   ),
-                IconButton(
-                  icon: const Icon(Icons.tune, size: 18),
-                  tooltip: 'Catálogo de Marcas',
-                  onPressed: () => ManageAttributesDialog.show(
-                    context,
-                    initialTabIndex: 2,
+                if (context.watch<AuthViewModel>().hasPermission('catalog.manage'))
+                  IconButton(
+                    icon: const Icon(Icons.tune, size: 18),
+                    tooltip: 'Catálogo de Marcas',
+                    onPressed: () => ManageAttributesDialog.show(
+                      context,
+                      initialTabIndex: 2,
+                    ),
                   ),
-                ),
               ],
             ),
             border: const OutlineInputBorder(),

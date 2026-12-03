@@ -34,8 +34,13 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final media = MediaQuery.of(context);
+    final screenWidth = media.size.width;
     final width = math.min(screenWidth * 0.92, maxWidth);
+    final availableHeight = math.max(
+      240.0,
+      media.size.height - media.viewInsets.bottom,
+    );
 
     final child = scrollable
         ? SingleChildScrollView(child: content)
@@ -50,7 +55,7 @@ class AppDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: width,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          maxHeight: availableHeight * 0.85,
         ),
         child: Padding(
           padding: contentPadding ?? const EdgeInsets.all(AppSpacing.xl),
@@ -148,14 +153,11 @@ class _ActionsBar extends StatelessWidget {
             ],
           );
         }
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.sm),
-              actions[i],
-            ],
-          ],
+        return Wrap(
+          alignment: WrapAlignment.end,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: actions,
         );
       },
     );

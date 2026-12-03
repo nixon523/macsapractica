@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../../core/utils/text_sanitizer.dart';
 import '../../domain/entities/asset.dart';
 
 class AssetModel extends Asset {
@@ -130,17 +131,22 @@ class AssetModel extends Asset {
     final serial = (map['serial'] ?? map['Serial'] ?? map['Serie'] ?? map['serie'])?.toString();
     final transferredToId =
         (map['transferredToId'] ?? map['TransferredToId'])?.toString();
-    final brand = (map['brand'] ?? map['Brand'] ?? map['Marca'] ?? map['marca'])?.toString();
-    final model = (map['model'] ?? map['Model'] ?? map['Modelo'] ?? map['modelo'])?.toString();
+    final rawBrand = (map['brand'] ?? map['Brand'] ?? map['Marca'] ?? map['marca'])?.toString();
+    final brand = rawBrand != null ? TextSanitizer.fixEncoding(rawBrand) : null;
+    final rawModel = (map['model'] ?? map['Model'] ?? map['Modelo'] ?? map['modelo'])?.toString();
+    final model = rawModel != null ? TextSanitizer.fixEncoding(rawModel) : null;
     final imageData = (map['imageData'] ?? map['ImageData'] ?? map['DatosImagen'] ?? map['datosImagen'])?.toString();
-    final observations = (map['observations'] ?? map['Observations'] ?? map['Observaciones'] ?? map['observaciones'])?.toString();
+    final rawObs = (map['observations'] ?? map['Observations'] ?? map['Observaciones'] ?? map['observaciones'])?.toString();
+    final observations = rawObs != null ? TextSanitizer.fixEncoding(rawObs) : null;
     final esEquipoProceso = _parseBool(
       map['esEquipoProceso'] ?? map['EsEquipoProceso'] ?? map['es_equipo_proceso'],
     );
 
     return AssetModel(
       id: id,
-      name: (map['name'] ?? map['Name'] ?? map['Nombre'] ?? map['nombre'] ?? '').toString(),
+      name: TextSanitizer.fixEncoding(
+        (map['name'] ?? map['Name'] ?? map['Nombre'] ?? map['nombre'] ?? '').toString(),
+      ),
       brand: brand,
       model: model,
       areaId: areaId,

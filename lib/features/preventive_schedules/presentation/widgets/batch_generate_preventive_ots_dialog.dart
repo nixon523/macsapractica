@@ -137,45 +137,37 @@ class _BatchGeneratePreventiveOtsDialogState
     // Separar los que ya tienen OT activa de los elegibles
     final alreadyActivePlans = dueInPeriod.where((s) => vm.hasActiveWorkOrder(s.id)).toList();
     final eligiblePlans = dueInPeriod.where((s) => !vm.hasActiveWorkOrder(s.id)).toList();
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
-    return AlertDialog(
-      title: Row(
+    return AppDialog(
+      maxWidth: 720,
+      icon: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(Icons.calendar_month,
+            color: Color(0xFF0284C7), size: 24),
+      ),
+      title: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.calendar_month,
-                color: Color(0xFF0284C7), size: 24),
+          Text(
+            'Programar OTs Preventivas del Periodo',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Programar OTs Preventivas del Periodo',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  'Generación consolidada de Órdenes de Trabajo por equipo según periodicidad',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey, fontWeight: FontWeight.normal),
-                ),
-              ],
-            ),
+          Text(
+            'Generación consolidada de Órdenes de Trabajo por equipo según periodicidad',
+            style: TextStyle(fontSize: 11.5, color: Colors.grey, fontWeight: FontWeight.normal),
           ),
         ],
       ),
-      content: SizedBox(
-        width: responsiveDialogWidth(context, 720),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
               // Filtros de Periodo y Área
               Container(
                 padding: const EdgeInsets.all(12),
@@ -349,6 +341,17 @@ class _BatchGeneratePreventiveOtsDialogState
                         year: _selectedYear,
                         month: _selectedMonth,
                       );
+                      final badge = Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE0F2FE),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          '1 OT a emitir',
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                        ),
+                      );
                       return ListTile(
                         dense: true,
                         leading: const Icon(Icons.precision_manufacturing, color: Color(0xFF0284C7)),
@@ -372,19 +375,13 @@ class _BatchGeneratePreventiveOtsDialogState
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                            if (isMobile) ...[
+                              const SizedBox(height: 4),
+                              badge,
+                            ],
                           ],
                         ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE0F2FE),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            '1 OT a emitir',
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
-                          ),
-                        ),
+                        trailing: isMobile ? null : badge,
                       );
                     },
                   ),
@@ -463,8 +460,6 @@ class _BatchGeneratePreventiveOtsDialogState
               ],
             ],
           ),
-        ),
-      ),
       actions: [
         TextButton(
           onPressed: _isGenerating ? null : () => Navigator.pop(context, false),

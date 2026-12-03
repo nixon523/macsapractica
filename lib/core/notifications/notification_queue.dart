@@ -46,7 +46,7 @@ class NotificationQueue {
   }
 
   void _showNext(BuildContext context) {
-    if (_queue.isEmpty) {
+    if (!context.mounted || _queue.isEmpty) {
       _isShowing = false;
       return;
     }

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import '../error/failures.dart';
+import 'network_probe.dart';
 import 'session_manager.dart';
 
 /// Cliente HTTP para la API REST de Macsa CMMS.
@@ -24,6 +25,7 @@ class ApiClient {
   final SessionManager _sessionManager;
 
   static const Duration defaultTimeout = Duration(seconds: 15);
+  static const int serverPort = 3000;
 
   /// =========================================================================
   /// CONFIGURACIÓN DE CONEXIÓN CON EL SERVIDOR DE PRODUCCIÓN
@@ -31,44 +33,124 @@ class ApiClient {
   /// =========================================================================
   static const String serverHost = '192.168.1.15';
 
-  static String get defaultBaseUrl {
-    // 1. Variable de entorno explícita (ej: flutter run --dart-define=API_URL=http://...)
-    const fromEnv = String.fromEnvironment('API_URL');
-    if (fromEnv.isNotEmpty) return fromEnv;
+  /// Resuelve de forma síncrona la URL base de respaldo según plataforma y modo.
+  static String get defaultBaseUrl => resolveSyncBaseUrl(
+        isDebug: kDebugMode,
+        isWeb: kIsWeb,
+        platform: defaultTargetPlatform,
+        envApiUrl: const String.fromEnvironment('API_URL'),
+        webScheme: kIsWeb ? Uri.base.scheme : 'http',
+        webHost: kIsWeb ? Uri.base.host : '',
+      );
 
-    // 2. MODO DESARROLLO / LOCAL (flutter run):
-    // Se conecta automáticamente a tu API local en localhost:3000 sin tocar código.
-    if (kDebugMode) {
-      if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) {
-        return 'http://localhost:3000/api';
+  @visibleForTesting
+  static String resolveSyncBaseUrl({
+    required bool isDebug,
+    required bool isWeb,
+    required TargetPlatform platform,
+    String envApiUrl = '',
+    String webScheme = 'http',
+    String webHost = '',
+  }) {
+    // 1. Override explícito (--dart-define=API_URL=http://...)
+    final trimmedEnv = envApiUrl.trim();
+    if (trimmedEnv.isNotEmpty) return trimmedEnv;
+
+    // 2. Modo desarrollo / local (flutter run):
+    if (isDebug) {
+      if (isWeb) {
+        if (webHost.isNotEmpty &&
+            webHost != 'localhost' &&
+            webHost != '127.0.0.1') {
+          final scheme = webScheme.isNotEmpty ? webScheme : 'http';
+          return '$scheme://$webHost:$serverPort/api';
+        }
+        return 'http://localhost:$serverPort/api';
       }
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        // En emulador Android, 10.0.2.2 es el alias hacia el localhost del PC
-        return 'http://10.0.2.2:3000/api';
+      if (platform == TargetPlatform.android) {
+        // 127.0.0.1 funciona por cable USB con `adb reverse tcp:3000 tcp:3000`
+        // (resolveDefaultBaseUrl también detecta 10.0.2.2 si se usa emulador).
+        return 'http://127.0.0.1:$serverPort/api';
       }
-      return 'http://localhost:3000/api';
+      return 'http://localhost:$serverPort/api';
     }
 
-    // 3. MODO PRODUCCIÓN (flutter build web --release / flutter build apk --release):
-    // Utiliza automáticamente la IP interna del servidor configurada en serverHost.
-    if (serverHost.trim().isNotEmpty && serverHost != 'TU_IP_INTERNA_AQUI') {
-      final cleanHost = serverHost.trim();
-      return 'http://$cleanHost:3000/api';
+    // 3. Modo producción (flutter build web --release / flutter build apk --release):
+    final cleanHost = serverHost.trim();
+    if (cleanHost.isNotEmpty && cleanHost != 'TU_IP_INTERNA_AQUI') {
+      return 'http://$cleanHost:$serverPort/api';
     }
 
-    if (kIsWeb) {
-      final host = Uri.base.host;
-      if (host.isNotEmpty && host != 'localhost' && host != '127.0.0.1') {
-        return '${Uri.base.scheme}://$host:3000/api';
+    if (isWeb) {
+      if (webHost.isNotEmpty &&
+          webHost != 'localhost' &&
+          webHost != '127.0.0.1') {
+        final scheme = webScheme.isNotEmpty ? webScheme : 'http';
+        return '$scheme://$webHost:$serverPort/api';
       }
-      return 'http://localhost:3000/api';
+      return 'http://localhost:$serverPort/api';
     }
 
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000/api';
+    if (platform == TargetPlatform.android) {
+      return 'http://10.0.2.2:$serverPort/api';
     }
 
-    return 'http://localhost:3000/api';
+    return 'http://localhost:$serverPort/api';
+  }
+
+  /// En desarrollo Android detecta automáticamente si la app corre en:
+  /// - Teléfono físico conectado por USB (`adb reverse tcp:3000 tcp:3000` -> 127.0.0.1)
+  /// - Emulador Android (`10.0.2.2`)
+  /// En producción (!kDebugMode) o si existe `--dart-define=API_URL`, retorna directo.
+  static Future<String> resolveDefaultBaseUrl({
+    Duration probeTimeout = const Duration(milliseconds: 600),
+    @visibleForTesting bool? isDebugOverride,
+    @visibleForTesting bool? isWebOverride,
+    @visibleForTesting TargetPlatform? platformOverride,
+    @visibleForTesting String? envApiUrlOverride,
+    @visibleForTesting String? webSchemeOverride,
+    @visibleForTesting String? webHostOverride,
+    @visibleForTesting Future<bool> Function(String host, int port)? tcpProbe,
+  }) async {
+    final isDebug = isDebugOverride ?? kDebugMode;
+    final isWeb = isWebOverride ?? kIsWeb;
+    final platform = platformOverride ?? defaultTargetPlatform;
+    final envUrl = envApiUrlOverride ?? const String.fromEnvironment('API_URL');
+    final webScheme = webSchemeOverride ?? (kIsWeb ? Uri.base.scheme : 'http');
+    final webHost = webHostOverride ?? (kIsWeb ? Uri.base.host : '');
+
+    final fallback = resolveSyncBaseUrl(
+      isDebug: isDebug,
+      isWeb: isWeb,
+      platform: platform,
+      envApiUrl: envUrl,
+      webScheme: webScheme,
+      webHost: webHost,
+    );
+
+    if (envUrl.trim().isNotEmpty || !isDebug || isWeb) {
+      return fallback;
+    }
+
+    if (platform == TargetPlatform.android) {
+      final probe =
+          tcpProbe ??
+          (String host, int port) =>
+              canConnectTcpHost(host, port, timeout: probeTimeout);
+      final results = await Future.wait<bool>([
+        probe('127.0.0.1', serverPort),
+        probe('10.0.2.2', serverPort),
+      ]);
+      if (results[0]) {
+        return 'http://127.0.0.1:$serverPort/api';
+      }
+      if (results[1]) {
+        return 'http://10.0.2.2:$serverPort/api';
+      }
+      return 'http://127.0.0.1:$serverPort/api';
+    }
+
+    return fallback;
   }
 
   String get baseUrl => _baseUrl;
@@ -113,31 +195,49 @@ class ApiClient {
     return uri.replace(queryParameters: queryMap);
   }
 
-  Future<dynamic> get(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-    Map<String, String>? headers,
+  String _buildSocketErrorMessage() {
+    if (kDebugMode &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        _baseUrl.contains('127.0.0.1')) {
+      return 'No se pudo conectar a la API local ($_baseUrl). '
+          'Si usas depuración USB, ejecuta "adb reverse tcp:$serverPort tcp:$serverPort" '
+          '(o scripts/run_android_usb.ps1) y verifica que macsa-api esté corriendo.';
+    }
+    return 'No se pudo establecer conexión con el servidor de la API.';
+  }
+
+  Future<dynamic> _executeRequest(
+    Future<http.Response> Function() requestFn, {
+    bool isUpload = false,
   }) async {
-    final uri = _buildUri(path, queryParameters);
     try {
-      final response = await _httpClient
-          .get(uri, headers: _buildHeaders(extraHeaders: headers))
-          .timeout(defaultTimeout);
+      final response = await requestFn().timeout(defaultTimeout);
       return _handleResponse(response);
     } on TimeoutException catch (_) {
-      throw const ServerFailure(
-        message:
-            'Tiempo de espera agotado al conectar con el servidor (15 s). Verifica la red o la API.',
+      throw ServerFailure(
+        message: isUpload
+            ? 'Tiempo de espera agotado al subir el archivo (15 s). Verifica tu conexión.'
+            : 'Tiempo de espera agotado al conectar con el servidor (15 s). Verifica la red o la API.',
       );
     } on SocketException catch (_) {
-      throw const ServerFailure(
-        message: 'No se pudo establecer conexión con el servidor de la API.',
-      );
+      throw ServerFailure(message: _buildSocketErrorMessage());
     } on Failure {
       rethrow;
     } catch (e) {
       throw ServerFailure(message: 'Error de red: ${e.toString()}');
     }
+  }
+
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) {
+    final uri = _buildUri(path, queryParameters);
+    return _executeRequest(
+      () => _httpClient.get(uri, headers: _buildHeaders(extraHeaders: headers)),
+    );
   }
 
   Future<dynamic> post(
@@ -145,31 +245,15 @@ class ApiClient {
     dynamic body,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
+  }) {
     final uri = _buildUri(path, queryParameters);
-    try {
-      final response = await _httpClient
-          .post(
-            uri,
-            headers: _buildHeaders(extraHeaders: headers),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(defaultTimeout);
-      return _handleResponse(response);
-    } on TimeoutException catch (_) {
-      throw const ServerFailure(
-        message:
-            'Tiempo de espera agotado al conectar con el servidor (15 s). Verifica la red o la API.',
-      );
-    } on SocketException catch (_) {
-      throw const ServerFailure(
-        message: 'No se pudo establecer conexión con el servidor de la API.',
-      );
-    } on Failure {
-      rethrow;
-    } catch (e) {
-      throw ServerFailure(message: 'Error de red: ${e.toString()}');
-    }
+    return _executeRequest(
+      () => _httpClient.post(
+        uri,
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   Future<dynamic> put(
@@ -177,31 +261,15 @@ class ApiClient {
     dynamic body,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
+  }) {
     final uri = _buildUri(path, queryParameters);
-    try {
-      final response = await _httpClient
-          .put(
-            uri,
-            headers: _buildHeaders(extraHeaders: headers),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(defaultTimeout);
-      return _handleResponse(response);
-    } on TimeoutException catch (_) {
-      throw const ServerFailure(
-        message:
-            'Tiempo de espera agotado al conectar con el servidor (15 s). Verifica la red o la API.',
-      );
-    } on SocketException catch (_) {
-      throw const ServerFailure(
-        message: 'No se pudo establecer conexión con el servidor de la API.',
-      );
-    } on Failure {
-      rethrow;
-    } catch (e) {
-      throw ServerFailure(message: 'Error de red: ${e.toString()}');
-    }
+    return _executeRequest(
+      () => _httpClient.put(
+        uri,
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   Future<dynamic> patch(
@@ -209,31 +277,15 @@ class ApiClient {
     dynamic body,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
+  }) {
     final uri = _buildUri(path, queryParameters);
-    try {
-      final response = await _httpClient
-          .patch(
-            uri,
-            headers: _buildHeaders(extraHeaders: headers),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(defaultTimeout);
-      return _handleResponse(response);
-    } on TimeoutException catch (_) {
-      throw const ServerFailure(
-        message:
-            'Tiempo de espera agotado al conectar con el servidor (15 s). Verifica la red o la API.',
-      );
-    } on SocketException catch (_) {
-      throw const ServerFailure(
-        message: 'No se pudo establecer conexión con el servidor de la API.',
-      );
-    } on Failure {
-      rethrow;
-    } catch (e) {
-      throw ServerFailure(message: 'Error de red: ${e.toString()}');
-    }
+    return _executeRequest(
+      () => _httpClient.patch(
+        uri,
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   Future<dynamic> delete(
@@ -241,31 +293,15 @@ class ApiClient {
     dynamic body,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
-  }) async {
+  }) {
     final uri = _buildUri(path, queryParameters);
-    try {
-      final response = await _httpClient
-          .delete(
-            uri,
-            headers: _buildHeaders(extraHeaders: headers),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(defaultTimeout);
-      return _handleResponse(response);
-    } on TimeoutException catch (_) {
-      throw const ServerFailure(
-        message:
-            'Tiempo de espera agotado al conectar con el servidor (15 s). Verifica la red o la API.',
-      );
-    } on SocketException catch (_) {
-      throw const ServerFailure(
-        message: 'No se pudo establecer conexión con el servidor de la API.',
-      );
-    } on Failure {
-      rethrow;
-    } catch (e) {
-      throw ServerFailure(message: 'Error de red: ${e.toString()}');
-    }
+    return _executeRequest(
+      () => _httpClient.delete(
+        uri,
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   /// Sube un archivo mediante multipart/form-data.
@@ -275,54 +311,41 @@ class ApiClient {
     required String filename,
     String fieldName = 'image',
     Map<String, String>? fields,
-  }) async {
+  }) {
     final uri = _buildUri(path);
-    try {
-      final request = http.MultipartRequest('POST', uri);
-      final token = _sessionManager.token;
-      if (token != null && token.isNotEmpty) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-      final ext = filename.contains('.')
-          ? filename.toLowerCase().split('.').last
-          : 'jpg';
-      final mediaType = switch (ext) {
-        'png' => MediaType('image', 'png'),
-        'webp' => MediaType('image', 'webp'),
-        'gif' => MediaType('image', 'gif'),
-        _ => MediaType('image', 'jpeg'),
-      };
+    return _executeRequest(
+      isUpload: true,
+      () async {
+        final request = http.MultipartRequest('POST', uri);
+        final token = _sessionManager.token;
+        if (token != null && token.isNotEmpty) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+        final ext = filename.contains('.')
+            ? filename.toLowerCase().split('.').last
+            : 'jpg';
+        final mediaType = switch (ext) {
+          'png' => MediaType('image', 'png'),
+          'webp' => MediaType('image', 'webp'),
+          'gif' => MediaType('image', 'gif'),
+          _ => MediaType('image', 'jpeg'),
+        };
 
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          fieldName,
-          fileBytes,
-          filename: filename,
-          contentType: mediaType,
-        ),
-      );
-      if (fields != null) {
-        request.fields.addAll(fields);
-      }
-      final streamedResponse = await _httpClient
-          .send(request)
-          .timeout(defaultTimeout);
-      final response = await http.Response.fromStream(streamedResponse);
-      return _handleResponse(response);
-    } on TimeoutException catch (_) {
-      throw const ServerFailure(
-        message:
-            'Tiempo de espera agotado al subir el archivo (15 s). Verifica tu conexión.',
-      );
-    } on SocketException catch (_) {
-      throw const ServerFailure(
-        message: 'No se pudo establecer conexión con el servidor de la API.',
-      );
-    } on Failure {
-      rethrow;
-    } catch (e) {
-      throw ServerFailure(message: 'Error de red: ${e.toString()}');
-    }
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fieldName,
+            fileBytes,
+            filename: filename,
+            contentType: mediaType,
+          ),
+        );
+        if (fields != null) {
+          request.fields.addAll(fields);
+        }
+        final streamedResponse = await _httpClient.send(request);
+        return http.Response.fromStream(streamedResponse);
+      },
+    );
   }
 
   /// Notifica al backend la terminación de la sesión para liberar la sesión activa en BD.
@@ -385,7 +408,9 @@ class ApiClient {
     }
 
     if (statusCode == 401) {
-      SessionManager.instance.notifySessionExpired(errorMessage);
+      if (_sessionManager.isAuthenticated) {
+        _sessionManager.notifySessionExpired(errorMessage);
+      }
       throw UnauthorizedFailure(message: errorMessage);
     } else if (statusCode == 403 || statusCode == 423) {
       throw ValidationFailure(message: errorMessage);

@@ -274,7 +274,8 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
 
   @override
   Widget build(BuildContext context) {
-    final canManage = context.watch<AuthViewModel>().hasPermission('asset.create');
+    final authVm = context.watch<AuthViewModel>();
+    final canManage = authVm.hasPermission('area.manage');
 
     return Scaffold(
       body: Consumer<AreaListViewModel>(
@@ -448,14 +449,15 @@ class _AreaPaginatedListView extends StatelessWidget {
                     onPressed: () => context.read<AreaListViewModel>().fetchAreas(forceRefresh: true),
                     icon: const Icon(Icons.refresh, size: 20),
                   ),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  if (context.watch<AuthViewModel>().hasPermission('asset.export'))
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                      onPressed: () => AssetReportFilterDialog.showMultiAreaReport(context),
+                      icon: const Icon(Icons.description_outlined, size: 18),
+                      label: Text(useShortLabels ? 'Reportes' : 'Reportes de Activos (PDF / Excel)'),
                     ),
-                    onPressed: () => AssetReportFilterDialog.showMultiAreaReport(context),
-                    icon: const Icon(Icons.description_outlined, size: 18),
-                    label: Text(useShortLabels ? 'Reportes' : 'Reportes de Activos (PDF / Excel)'),
-                  ),
                   if (canManage && onCreateArea != null)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
@@ -494,28 +496,42 @@ class _AreaPaginatedListView extends StatelessWidget {
 
         // Barra Métrica de Resumen y Paginación
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           color: colors.surfaceContainerHighest.withValues(alpha: 0.3),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Icon(Icons.business_outlined, size: 16, color: colors.primary),
-              const SizedBox(width: 8),
-              Text(
-                '$totalItems área(s) disponible(s)',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: colors.onSurface,
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.business_outlined, size: 16, color: colors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$totalItems área(s) disponible(s)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (totalItems > 0)
+                    Text(
+                      '• Mostrando ${startIndex + 1}-$endIndex de $totalItems',
+                      style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+                    ),
+                ],
               ),
-              if (totalItems > 0) ...[
-                const SizedBox(width: 8),
-                Text(
-                  '• Mostrando ${startIndex + 1}-$endIndex de $totalItems',
-                  style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
-                ),
-              ],
-              const Spacer(),
               Text(
                 'Página ${validPage + 1} de $totalPages',
                 style: TextStyle(
@@ -700,6 +716,7 @@ class _ModernAreaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     const accentColor = Color(0xFF0284C7);
+    final isCompact = MediaQuery.sizeOf(context).width < 480;
 
     return Card(
       elevation: 0,
@@ -786,31 +803,88 @@ class _ModernAreaCard extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.5,
                               ),
+                              maxLines: isCompact ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.description_outlined, size: 18, color: Color(0xFF0369A1)),
-                        tooltip: 'Reporte e inventario de esta área (PDF / Excel)',
-                        onPressed: () => AssetReportFilterDialog.showAreaReport(
-                          context,
-                          areaId: area.id,
-                          areaName: area.name,
-                        ),
-                      ),
-                      if (canManage) ...[
+                      if (isCompact)
+                        PopupMenuButton<String>(
+                          tooltip: 'Acciones del área',
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(Icons.more_vert, size: 20),
+                          onSelected: (value) {
+                            switch (value) {
+                              case 'report':
+                                AssetReportFilterDialog.showAreaReport(
+                                  context,
+                                  areaId: area.id,
+                                  areaName: area.name,
+                                );
+                                break;
+                              case 'edit':
+                                onEdit();
+                                break;
+                              case 'delete':
+                                onDelete();
+                                break;
+                            }
+                          },
+                          itemBuilder: (ctx) => [
+                            const PopupMenuItem(
+                              value: 'report',
+                              child: ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(Icons.description_outlined, size: 18, color: Color(0xFF0369A1)),
+                                title: Text('Reporte (PDF / Excel)'),
+                              ),
+                            ),
+                            if (canManage) ...[
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.edit_outlined, size: 18),
+                                  title: Text('Editar área'),
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
+                                  title: Text('Eliminar área'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        )
+                      else ...[
                         IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          tooltip: 'Editar nombre y centro de costo',
-                          onPressed: onEdit,
+                          icon: const Icon(Icons.description_outlined, size: 18, color: Color(0xFF0369A1)),
+                          tooltip: 'Reporte e inventario de esta área (PDF / Excel)',
+                          onPressed: () => AssetReportFilterDialog.showAreaReport(
+                            context,
+                            areaId: area.id,
+                            areaName: area.name,
+                          ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
-                          tooltip: 'Eliminar área',
-                          onPressed: onDelete,
-                        ),
+                        if (canManage) ...[
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            tooltip: 'Editar nombre y centro de costo',
+                            onPressed: onEdit,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
+                            tooltip: 'Eliminar área',
+                            onPressed: onDelete,
+                          ),
+                        ],
                       ],
                       const SizedBox(width: 4),
                       const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),

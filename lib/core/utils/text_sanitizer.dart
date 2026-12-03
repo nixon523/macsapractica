@@ -28,6 +28,10 @@ class TextSanitizer {
         .replaceAll('\u00C2\u00BF', '¿')
         .replaceAll('\u00C2\u00A1', '¡')
         .replaceAll('\u00C2\u00B0', '°')
+        .replaceAll('\u00C2\u00B2', '²')
+        .replaceAll('\u00C2\u00B3', '³')
+        .replaceAll('\u00C2\u00AA', 'ª')
+        .replaceAll('\u00C2\u00BA', 'º')
         .replaceAll('\u00C2\u00B7', '·');
   }
 
@@ -54,7 +58,14 @@ class TextSanitizer {
         .replaceAll('\u0080', '')
         .replaceAll('•', '- ')
         .replaceAll('—', ' - ')
-        .replaceAll('–', ' - ');
+        .replaceAll('–', ' - ')
+        .replaceAll('≥', '>=')
+        .replaceAll('≤', '<=')
+        .replaceAll('→', '->')
+        .replaceAll('✓', 'OK')
+        .replaceAll('✔', 'OK')
+        .replaceAll('\u202F', ' ')
+        .replaceAll('\u00A0', ' ');
 
     // 2. Normalizar asteriscos como viñetas al inicio de línea o tras saltos de línea
     cleaned = cleaned.replaceAll(RegExp(r'^\s*[*•]\s*', multiLine: true), '- ');

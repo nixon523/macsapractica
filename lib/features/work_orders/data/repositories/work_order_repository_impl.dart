@@ -41,6 +41,8 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     List<String> requestedWorkTypes = const [],
     String? assignedTo,
     int? assignedStaffCount,
+    bool esPersonalExterno = false,
+    List<int> assignedEmployeeIds = const [],
     double? estimatedHours,
     List<WorkOrderMaterial> materials = const [],
     DateTime? scheduledDate,
@@ -60,6 +62,8 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
       requestedWorkTypes: requestedWorkTypes,
       assignedTo: assignedTo,
       assignedStaffCount: assignedStaffCount,
+      esPersonalExterno: esPersonalExterno,
+      assignedEmployeeIds: assignedEmployeeIds,
       estimatedHours: estimatedHours,
       materials: materials,
       scheduledDate: scheduledDate,
@@ -84,6 +88,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
     String? trabajoRealizado,
     String? observaciones,
     String? approvalType,
+    bool isReopen = false,
   }) {
     return _remoteDataSource.updateStatus(
       workOrderId: workOrderId,
@@ -97,6 +102,7 @@ class WorkOrderRepositoryImpl implements WorkOrderRepository {
       trabajoRealizado: trabajoRealizado,
       observaciones: observaciones,
       approvalType: approvalType,
+      isReopen: isReopen,
     );
   }
 

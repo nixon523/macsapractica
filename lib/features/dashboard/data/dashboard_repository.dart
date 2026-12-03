@@ -1,4 +1,5 @@
 import '../domain/entities/cost_center_maintenance_stats.dart';
+import '../domain/entities/dashboard_analytics.dart';
 import '../domain/entities/dashboard_stats.dart';
 import 'datasources/dashboard_remote_datasource.dart';
 
@@ -7,8 +8,14 @@ class DashboardRepository {
 
   final DashboardRemoteDataSource _remoteDataSource;
 
-  Future<DashboardStats> getStats() {
-    return _remoteDataSource.getStats();
+  Future<DashboardStats> getStats({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    return _remoteDataSource.getStats(
+      startDate: startDate,
+      endDate: endDate,
+    );
   }
 
   Future<List<CostCenterMaintenanceStats>> getMaintenanceByCostCenter({
@@ -34,6 +41,20 @@ class DashboardRepository {
       areaId: areaId,
       startDate: startDate,
       endDate: endDate,
+    );
+  }
+
+  Future<List<PersonnelProductivityStats>> getPersonnelProductivity({
+    DateTime? startDate,
+    DateTime? endDate,
+    bool onlyActive = true,
+    bool onlyMaintenance = false,
+  }) {
+    return _remoteDataSource.getPersonnelProductivity(
+      startDate: startDate,
+      endDate: endDate,
+      onlyActive: onlyActive,
+      onlyMaintenance: onlyMaintenance,
     );
   }
 }

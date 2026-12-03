@@ -77,20 +77,22 @@ void main() {
       expect(bytes.isNotEmpty, isTrue);
     });
 
-    test('soporta firma de Jefe de Área cuando está definida o en blanco', () async {
-      // Con jefe de área explícito
-      final orderWithAreaHead = sampleOrder.copyWith(
-        areaHeadResponsible: 'Ing. Carlos Rodriguez',
+    test('genera PDF de una orden aprobada con firmas en blanco', () async {
+      // Aunque la orden ya esté aprobada, los nombres no se imprimen sobre
+      // las líneas de firma: el espacio queda libre para la firma manuscrita.
+      final approvedOrder = sampleOrder.copyWith(
+        status: WorkOrderStatus.completed,
+        aprobadoPorNombreUsuario: 'Ing. Jefe de Mantenimiento',
+        aprobadoEn: DateTime(2026, 11, 21, 9, 0),
+        aprobadoCalidadPorNombreUsuario: 'Ing. Calidad',
+        aprobadoCalidadEn: DateTime(2026, 11, 21, 10, 0),
       );
-      final bytes1 = await WorkOrderPdfBuilder.buildPdf(orderWithAreaHead);
-      expect(bytes1.isNotEmpty, isTrue);
 
-      // Sin jefe de área explícito (debe quedar en blanco para firma manual sin poner el usuario)
-      final orderWithoutAreaHead = sampleOrder.copyWith(
-        areaHeadResponsible: null,
-      );
-      final bytes2 = await WorkOrderPdfBuilder.buildPdf(orderWithoutAreaHead);
-      expect(bytes2.isNotEmpty, isTrue);
+      final bytes = await WorkOrderPdfBuilder.buildPdf(approvedOrder);
+      expect(bytes, isNotNull);
+      expect(bytes.isNotEmpty, isTrue);
+      final header = String.fromCharCodes(bytes.sublist(0, 5));
+      expect(header, equals('%PDF-'));
     });
   });
 }

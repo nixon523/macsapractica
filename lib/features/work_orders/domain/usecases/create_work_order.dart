@@ -13,6 +13,8 @@ class CreateWorkOrderParams {
     this.requestedWorkTypes = const [],
     this.assignedTo,
     this.assignedStaffCount,
+    this.esPersonalExterno = false,
+    this.assignedEmployeeIds = const [],
     this.estimatedHours,
     this.materials = const [],
     this.scheduledDate,
@@ -32,6 +34,8 @@ class CreateWorkOrderParams {
   final List<String> requestedWorkTypes;
   final String? assignedTo;
   final int? assignedStaffCount;
+  final bool esPersonalExterno;
+  final List<int> assignedEmployeeIds;
   final double? estimatedHours;
   final List<WorkOrderMaterial> materials;
   final DateTime? scheduledDate;
@@ -59,6 +63,8 @@ class CreateWorkOrderUseCase implements UseCase<WorkOrder, CreateWorkOrderParams
       requestedWorkTypes: params.requestedWorkTypes,
       assignedTo: params.assignedTo,
       assignedStaffCount: params.assignedStaffCount,
+      esPersonalExterno: params.esPersonalExterno,
+      assignedEmployeeIds: params.assignedEmployeeIds,
       estimatedHours: params.estimatedHours,
       materials: params.materials,
       scheduledDate: params.scheduledDate,

@@ -153,50 +153,42 @@ class _GeneratePreventiveOtDialogState
 
     final currentYear = DateTime.now().year;
     final years = [currentYear - 1, currentYear, currentYear + 1, currentYear + 2];
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
-    return AlertDialog(
-      title: Row(
+    return AppDialog(
+      maxWidth: 680,
+      icon: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(Icons.assignment_turned_in,
+            color: Color(0xFF0284C7), size: 22),
+      ),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.assignment_turned_in,
-                color: Color(0xFF0284C7), size: 22),
+          const Text(
+            'Generar Orden de Trabajo Preventiva',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Generar Orden de Trabajo Preventiva',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  'Plan ${schedule.id} · ${schedule.assetName.isNotEmpty ? schedule.assetName : schedule.assetId}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.normal,
-                    color: Colors.grey.shade600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+          Text(
+            'Plan ${schedule.id} · ${schedule.assetName.isNotEmpty ? schedule.assetName : schedule.assetId}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.normal,
+              color: Colors.grey.shade600,
             ),
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
-      content: SizedBox(
-        width: responsiveDialogWidth(context, 680),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
               if (activeOt != null) ...[
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -344,12 +336,14 @@ class _GeneratePreventiveOtDialogState
                 children: [
                   const Icon(Icons.check_circle_outline, color: Color(0xFF0055A5), size: 18),
                   const SizedBox(width: 6),
-                  Text(
-                    'Tareas a Realizar en este Periodo (${includedActs.isNotEmpty ? includedActs.length : (canGenerate ? 1 : 0)}):',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Color(0xFF0055A5),
+                  Expanded(
+                    child: Text(
+                      'Tareas a Realizar en este Periodo (${includedActs.isNotEmpty ? includedActs.length : (canGenerate ? 1 : 0)}):',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Color(0xFF0055A5),
+                      ),
                     ),
                   ),
                 ],
@@ -394,7 +388,10 @@ class _GeneratePreventiveOtDialogState
                                   style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -411,7 +408,6 @@ class _GeneratePreventiveOtDialogState
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
                                     Text(
                                       'Frecuencia: ${act.frequencyLabel}',
                                       style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
@@ -469,12 +465,14 @@ class _GeneratePreventiveOtDialogState
                   children: [
                     Icon(Icons.do_not_disturb_on_outlined, color: Colors.grey.shade600, size: 17),
                     const SizedBox(width: 6),
-                    Text(
-                      'Tareas Excluidas para este Periodo (${excludedActs.length}):',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
-                        color: Colors.grey.shade700,
+                    Expanded(
+                      child: Text(
+                        'Tareas Excluidas para este Periodo (${excludedActs.length}):',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                          color: Colors.grey.shade700,
+                        ),
                       ),
                     ),
                   ],
@@ -486,6 +484,17 @@ class _GeneratePreventiveOtDialogState
                 ),
                 const SizedBox(height: 6),
                 ...excludedActs.map((act) {
+                  final tocaBadge = Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: Text(
+                      'Toca: ${act.nextDate.day.toString().padLeft(2, '0')}/${act.nextDate.month.toString().padLeft(2, '0')}/${act.nextDate.year}',
+                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+                    ),
+                  );
                   return Container(
                     margin: const EdgeInsets.only(bottom: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -494,30 +503,47 @@ class _GeneratePreventiveOtDialogState
                       borderRadius: BorderRadius.circular(5),
                       border: Border.all(color: Colors.grey.shade300),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule, size: 15, color: Colors.grey.shade500),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-                            overflow: TextOverflow.ellipsis,
+                    child: isMobile
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Icon(Icons.schedule, size: 15, color: Colors.grey.shade500),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
+                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    tocaBadge,
+                                  ],
+                                ),
+                              ),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Icon(Icons.schedule, size: 15, color: Colors.grey.shade500),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
+                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              tocaBadge,
+                            ],
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                          child: Text(
-                            'Toca: ${act.nextDate.day.toString().padLeft(2, '0')}/${act.nextDate.month.toString().padLeft(2, '0')}/${act.nextDate.year}',
-                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
-                          ),
-                        ),
-                      ],
-                    ),
                   );
                 }),
               ],
@@ -569,8 +595,6 @@ class _GeneratePreventiveOtDialogState
               ),
             ],
           ),
-        ),
-      ),
       actions: [
         TextButton(
           onPressed: _isGenerating ? null : () => Navigator.pop(context, false),

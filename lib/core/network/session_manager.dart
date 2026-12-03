@@ -25,7 +25,9 @@ class SessionManager {
   bool get isAuthenticated => _token != null && _token!.isNotEmpty;
 
   /// Notifica a la aplicación que la sesión expiró (por inactividad o desplazamiento concurrente).
+  /// Ignora notificaciones duplicadas o tardías cuando ya no existe una sesión activa.
   void notifySessionExpired([String message = 'Tu sesión ha expirado.']) {
+    if (!isAuthenticated) return;
     clear();
     if (!_sessionExpiredController.isClosed) {
       _sessionExpiredController.add(message);

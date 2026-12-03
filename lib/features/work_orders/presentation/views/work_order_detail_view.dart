@@ -74,6 +74,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     String? trabajoRealizado,
     String? observaciones,
     String? approvalType,
+    bool isReopen = false,
   }) async {
     final user = context.read<AuthViewModel>().currentUser;
     if (user == null) return;
@@ -91,6 +92,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
       trabajoRealizado: trabajoRealizado,
       observaciones: observaciones,
       approvalType: approvalType,
+      isReopen: isReopen,
     );
     if (!mounted) return;
 
@@ -253,15 +255,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: const Row(
-            children: [
-              Icon(Icons.pause_circle_outline, color: Color(0xFFD97706)),
-              SizedBox(width: 8),
-              Text('Pausar Trabajo'),
-            ],
-          ),
+        builder: (ctx, setDialogState) => AppDialog(
+          maxWidth: 460,
+          icon: const Icon(Icons.pause_circle_outline, color: Color(0xFFD97706)),
+          title: const Text('Pausar Trabajo'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -272,13 +269,26 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: selectedReason,
+                initialValue: selectedReason,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: 'Motivo de la pausa',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
-                items: reasons.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 12.5)))).toList(),
+                items: reasons
+                    .map(
+                      (r) => DropdownMenuItem(
+                        value: r,
+                        child: Text(
+                          r,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (val) {
                   if (val != null) setDialogState(() => selectedReason = val);
                 },
@@ -330,15 +340,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: const Row(
-            children: [
-              Icon(Icons.calendar_month_outlined, color: Color(0xFF0055A5)),
-              SizedBox(width: 8),
-              Text('Reprogramar OT'),
-            ],
-          ),
+        builder: (ctx, setDialogState) => AppDialog(
+          maxWidth: 460,
+          icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF0055A5)),
+          title: const Text('Reprogramar OT'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -352,6 +357,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                 icon: const Icon(Icons.date_range, size: 18),
                 label: Text(
                   'Nueva Fecha: ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onPressed: () async {
@@ -453,14 +459,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final hasPartialApproval = _currentOrder.approvalCount > 0;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.assignment_return_outlined, color: Color(0xFFDC2626)),
-            SizedBox(width: 8),
-            Text('Reabrir Orden de Trabajo'),
-          ],
-        ),
+      builder: (ctx) => AppDialog(
+        maxWidth: 460,
+        icon: const Icon(Icons.assignment_return_outlined, color: Color(0xFFDC2626)),
+        title: const Text('Reabrir Orden de Trabajo'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -508,7 +510,11 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     );
 
     if (confirmed == true && mounted) {
-      await _changeStatus(WorkOrderStatus.inProgress, observaciones: obsCtrl.text.trim());
+      await _changeStatus(
+        WorkOrderStatus.inProgress,
+        observaciones: obsCtrl.text.trim(),
+        isReopen: true,
+      );
     }
   }
 
@@ -528,14 +534,18 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final workDoneCtrl = TextEditingController(text: _currentOrder.workDoneDescription);
     final hoursCtrl = TextEditingController(text: calculatedHours.toStringAsFixed(2));
 
-    final initialMtn = (_currentOrder.maintenanceResponsible != null && _currentOrder.maintenanceResponsible!.trim().isNotEmpty)
-        ? _currentOrder.maintenanceResponsible!
-        : (_currentOrder.assignedTo ?? '');
+    final initialMtn = _currentOrder.esPersonalExterno
+        ? 'Personal Externo (Contratista)'
+        : ((_currentOrder.maintenanceResponsible != null &&
+                _currentOrder.maintenanceResponsible!.trim().isNotEmpty)
+            ? _currentOrder.maintenanceResponsible!
+            : (_currentOrder.assignedTo ?? ''));
     final mtnCtrl = TextEditingController(text: initialMtn);
-    final areaHeadCtrl = TextEditingController(text: _currentOrder.areaHeadResponsible);
     final mtnHeadCtrl = TextEditingController(text: _currentOrder.maintenanceHeadResponsible);
 
     bool isCompleted = _currentOrder.isCompleted ?? true;
+    bool isExternalContractor = _currentOrder.esPersonalExterno;
+    final List<int> selectedEmpIds = List<int>.from(_currentOrder.assignedEmployeeIds);
     final unfulfillmentCtrl = TextEditingController(text: _currentOrder.unfulfillmentReason);
 
     int getTechCount() => mtnCtrl.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).length;
@@ -646,12 +656,17 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    const Text('Técnicos Ejecutores y Firmas:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    const Text('Firmas del Informe Técnico:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '1.ª firma: Ejecutor(es) de Mantenimiento. La 2.ª firma (Calidad / Inocuidad) se registra al aprobar la OT y la 3.ª al cierre por Jefatura de Mantenimiento.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: mtnCtrl,
                       decoration: InputDecoration(
-                        labelText: 'Personal Mantenimiento (Ejecutores)',
+                        labelText: '1. Ejecutor(es) de Mantenimiento',
                         hintText: 'Ej: Carlos Hernández, Jorge Morales...',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -694,8 +709,12 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                                           setMulti(() {
                                             if (val == true) {
                                               currentTechs.add(t.fullName);
+                                              if (!selectedEmpIds.contains(t.id)) {
+                                                selectedEmpIds.add(t.id);
+                                              }
                                             } else {
                                               currentTechs.remove(t.fullName);
+                                              selectedEmpIds.remove(t.id);
                                             }
                                           });
                                         },
@@ -724,19 +743,9 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                     ),
                     const SizedBox(height: 8),
                     TextField(
-                      controller: areaHeadCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'Jefe de Área (Recepción de conformidad)',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
                       controller: mtnHeadCtrl,
                       decoration: InputDecoration(
-                        labelText: 'Jefe de Mantenimiento (Aprobación)',
+                        labelText: '3. Jefe de Mantenimiento (Aprobación)',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         isDense: true,
@@ -783,12 +792,13 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
       final staffCount = getTechCount() > 0 ? getTechCount() : 1;
       final updated = _currentOrder.copyWith(
         assignedStaffCount: staffCount,
+        esPersonalExterno: isExternalContractor,
+        assignedEmployeeIds: isExternalContractor ? const [] : selectedEmpIds,
         actualHours: hoursVal,
         workDoneDescription: workDoneCtrl.text.trim(),
         isCompleted: isCompleted,
         unfulfillmentReason: !isCompleted ? unfulfillmentCtrl.text.trim() : null,
         maintenanceResponsible: mtnCtrl.text.trim(),
-        areaHeadResponsible: areaHeadCtrl.text.trim(),
         maintenanceHeadResponsible: mtnHeadCtrl.text.trim(),
       );
 
@@ -824,78 +834,109 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final canPrint = authVm.hasPermission(AppPermissions.workOrderPrint);
     final canExecute = authVm.hasPermission(AppPermissions.workOrderExecute) ||
         authVm.hasPermission(AppPermissions.workOrderCreate);
-    final canApproveMaintenance = authVm.hasPermission(AppPermissions.workOrderApprove) ||
-        authVm.currentUser?.role == UserRole.admin ||
-        authVm.currentUser?.role == UserRole.jefe;
-    final canApproveQuality = authVm.hasPermission(AppPermissions.workOrderApproveQuality) ||
-        authVm.currentUser?.role == UserRole.admin ||
-        authVm.currentUser?.role == UserRole.calidad;
-    final canCancel = authVm.hasPermission(AppPermissions.workOrderCreate);
+    final canPause = authVm.hasPermission(AppPermissions.workOrderPause);
+    final canReschedule = authVm.hasPermission(AppPermissions.workOrderReschedule);
+    final canApproveMaintenance = authVm.hasPermission(AppPermissions.workOrderApprove);
+    final canApproveQuality = authVm.hasPermission(AppPermissions.workOrderApproveQuality);
+    final canReopen = authVm.hasPermission(AppPermissions.workOrderReopen);
+    final canCancel = authVm.hasPermission(AppPermissions.workOrderCancel);
 
     return ChangeNotifierProvider<WorkOrderDetailViewModel>.value(
       value: _viewModel,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              Text(order.displayCorrelative, style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'REG.GMC-MTN-001',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              icon: _isRefreshing
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isTinyToolbar = constraints.maxWidth < 180;
+          final showRegBadge = constraints.maxWidth >= 460;
+          return Scaffold(
+            appBar: AppBar(
+              title: showRegBadge
+                  ? Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            order.displayCorrelative,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          flex: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'REG.GMC-MTN-001',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     )
-                  : const Icon(Icons.refresh),
-              tooltip: 'Actualizar estado de la OT',
-              onPressed: _isRefreshing ? null : _reloadFromServer,
+                  : Text(
+                      order.displayCorrelative,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+              actions: isTinyToolbar
+                  ? null
+                  : [
+                      IconButton(
+                        icon: _isRefreshing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.refresh),
+                        tooltip: 'Actualizar estado de la OT',
+                        onPressed: _isRefreshing ? null : _reloadFromServer,
+                      ),
+                      if (canPrint)
+                        IconButton(
+                          icon: const Icon(Icons.print_outlined),
+                          tooltip: 'Imprimir Orden de Trabajo (PDF)',
+                          onPressed: _printWorkOrder,
+                        ),
+                    ],
             ),
-            if (canPrint)
-              IconButton(
-                icon: const Icon(Icons.print_outlined),
-                tooltip: 'Imprimir Orden de Trabajo (PDF)',
-                onPressed: _printWorkOrder,
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: _WorkOrderDetail(
+                  order: order,
+                  isProcessing: _viewModel.isProcessing,
+                  canExecute: canExecute,
+                  canPause: canPause,
+                  canReschedule: canReschedule,
+                  canApproveMaintenance: canApproveMaintenance,
+                  canApproveQuality: canApproveQuality,
+                  canReopen: canReopen,
+                  canCancel: canCancel,
+                  onStart: () => _changeStatus(WorkOrderStatus.inProgress),
+                  onPause: _showPauseDialog,
+                  onResume: () => _changeStatus(WorkOrderStatus.inProgress),
+                  onFinishReport: _editExecutionDetails,
+                  onReschedule: _showRescheduleDialog,
+                  onApproveMaintenance: () => _approveAndClose('maintenance'),
+                  onApproveQuality: () => _approveAndClose('quality'),
+                  onReopen: _reopenOrder,
+                  onCancel: _confirmCancel,
+                  onPrint: canPrint ? _printWorkOrder : null,
+                ),
               ),
-          ],
-        ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: _WorkOrderDetail(
-              order: order,
-              isProcessing: _viewModel.isProcessing,
-              canExecute: canExecute,
-              canApproveMaintenance: canApproveMaintenance,
-              canApproveQuality: canApproveQuality,
-              canCancel: canCancel,
-              onStart: () => _changeStatus(WorkOrderStatus.inProgress),
-              onPause: _showPauseDialog,
-              onResume: () => _changeStatus(WorkOrderStatus.inProgress),
-              onFinishReport: _editExecutionDetails,
-              onReschedule: _showRescheduleDialog,
-              onApproveMaintenance: () => _approveAndClose('maintenance'),
-              onApproveQuality: () => _approveAndClose('quality'),
-              onReopen: _reopenOrder,
-              onCancel: _confirmCancel,
-              onPrint: canPrint ? _printWorkOrder : null,
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -906,8 +947,11 @@ class _WorkOrderDetail extends StatelessWidget {
     required this.order,
     required this.isProcessing,
     required this.canExecute,
+    required this.canPause,
+    required this.canReschedule,
     required this.canApproveMaintenance,
     required this.canApproveQuality,
+    required this.canReopen,
     required this.canCancel,
     required this.onStart,
     required this.onPause,
@@ -924,8 +968,11 @@ class _WorkOrderDetail extends StatelessWidget {
   final WorkOrder order;
   final bool isProcessing;
   final bool canExecute;
+  final bool canPause;
+  final bool canReschedule;
   final bool canApproveMaintenance;
   final bool canApproveQuality;
+  final bool canReopen;
   final bool canCancel;
   final VoidCallback onStart;
   final VoidCallback onPause;
@@ -998,6 +1045,15 @@ class _WorkOrderDetail extends StatelessWidget {
       WorkOrderPriority.medium => const Color(0xFFD97706),
       WorkOrderPriority.high => const Color(0xFFDC2626),
     };
+    final executorSignature = order.maintenanceResponsible?.trim();
+    final qualitySignature =
+        (order.aprobadoCalidadPorNombreUsuario?.trim().isNotEmpty ?? false)
+            ? order.aprobadoCalidadPorNombreUsuario
+            : order.accHaccpResponsible;
+    final maintenanceHeadSignature =
+        (order.aprobadoPorNombreUsuario?.trim().isNotEmpty ?? false)
+            ? order.aprobadoPorNombreUsuario
+            : order.maintenanceHeadResponsible;
 
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
@@ -1075,6 +1131,11 @@ class _WorkOrderDetail extends StatelessWidget {
                                     : 'Mantenimiento Correctivo',
                                 color: const Color(0xFFD97706),
                               ),
+                            if (order.esPersonalExterno)
+                              const _Tag(
+                                label: 'Personal Externo (Contratista)',
+                                color: Color(0xFF7C3AED),
+                              ),
                             if (order.createdAt != null)
                               Text(
                                 'Emitida: ${order.createdAt!.day.toString().padLeft(2, '0')}/${order.createdAt!.month.toString().padLeft(2, '0')}/${order.createdAt!.year}',
@@ -1130,14 +1191,16 @@ class _WorkOrderDetail extends StatelessWidget {
                                 children: [
                                   const Icon(Icons.photo_camera_outlined, size: 15, color: Color(0xFF0055A5)),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    order.reportId != null && order.reportId!.isNotEmpty
-                                        ? 'Evidencia de Avería #${order.reportId}'
-                                        : 'Evidencia Fotográfica de la Falla',
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0055A5),
+                                  Expanded(
+                                    child: Text(
+                                      order.reportId != null && order.reportId!.isNotEmpty
+                                          ? 'Evidencia de Avería #${order.reportId}'
+                                          : 'Evidencia Fotográfica de la Falla',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF0055A5),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1162,6 +1225,12 @@ class _WorkOrderDetail extends StatelessWidget {
                   icon: Icons.build_circle_outlined,
                   label: 'Tipos de Trabajo',
                   value: order.requestedWorkTypes.map((t) => kWorkTypeLabels[t] ?? t).join(', '),
+                ),
+              if (order.esPersonalExterno)
+                const _InfoTile(
+                  icon: Icons.business_center_outlined,
+                  label: 'Tipo de Ejecución',
+                  value: 'Personal Externo (Contratista)',
                 ),
               if (order.assignedTo != null && order.assignedTo!.isNotEmpty)
                 _InfoTile(icon: Icons.person_outline, label: 'Técnico(s) Asignado(s)', value: order.assignedTo!),
@@ -1193,9 +1262,11 @@ class _WorkOrderDetail extends StatelessWidget {
                   children: [
                     Icon(Icons.inventory_2_outlined, size: 18, color: theme.colorScheme.primary),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Materiales, Refacciones y Herramientas',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    const Expanded(
+                      child: Text(
+                        'Materiales, Refacciones y Herramientas',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ],
                 ),
@@ -1282,9 +1353,11 @@ class _WorkOrderDetail extends StatelessWidget {
                     children: [
                       Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF16A34A), size: 20),
                       SizedBox(width: 8),
-                      Text(
-                        'Informe de Mantenimiento Ejecutado',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF14532D)),
+                      Expanded(
+                        child: Text(
+                          'Informe de Mantenimiento Ejecutado',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF14532D)),
+                        ),
                       ),
                     ],
                   ),
@@ -1318,28 +1391,22 @@ class _WorkOrderDetail extends StatelessWidget {
                       label: 'Fin Real',
                       value: _formatDateTime(order.fechaFinReal),
                     ),
-                  if (order.aprobadoPorNombreUsuario != null)
-                    _InfoTile(
-                      icon: Icons.verified_user_outlined,
-                      label: 'Aprobación Mantenimiento',
-                      value: '${order.aprobadoPorNombreUsuario!}${order.aprobadoEn != null ? " (${_formatDateTime(order.aprobadoEn)})" : ""}',
-                    ),
-                  if (order.aprobadoCalidadPorNombreUsuario != null)
-                    _InfoTile(
-                      icon: Icons.health_and_safety_outlined,
-                      label: 'Aprobación Calidad',
-                      value: '${order.aprobadoCalidadPorNombreUsuario!}${order.aprobadoCalidadEn != null ? " (${_formatDateTime(order.aprobadoCalidadEn)})" : ""}',
-                    ),
                   if (order.unfulfillmentReason != null)
                     _InfoTile(icon: Icons.warning_amber_outlined, label: 'Motivo No Cumplimiento', value: order.unfulfillmentReason!),
-                  if (order.maintenanceResponsible != null && order.maintenanceResponsible!.isNotEmpty)
-                    _InfoTile(icon: Icons.engineering_outlined, label: '1. Ejecutor(es) Mantenimiento', value: order.maintenanceResponsible!),
-                  if (order.areaHeadResponsible != null && order.areaHeadResponsible!.isNotEmpty)
-                    _InfoTile(icon: Icons.person_pin_outlined, label: '2. Jefe de Área', value: order.areaHeadResponsible!),
-                  if (order.maintenanceHeadResponsible != null && order.maintenanceHeadResponsible!.isNotEmpty)
-                    _InfoTile(icon: Icons.admin_panel_settings_outlined, label: '3. Jefe Mantenimiento', value: order.maintenanceHeadResponsible!),
-                  if (order.accHaccpResponsible != null && order.accHaccpResponsible!.isNotEmpty)
-                    _InfoTile(icon: Icons.verified_outlined, label: '4. Calidad / Inocuidad', value: order.accHaccpResponsible!),
+                  if (executorSignature != null && executorSignature.isNotEmpty)
+                    _InfoTile(icon: Icons.engineering_outlined, label: '1. Ejecutor(es) Mantenimiento', value: executorSignature),
+                  if (qualitySignature != null && qualitySignature.trim().isNotEmpty)
+                    _InfoTile(
+                      icon: Icons.health_and_safety_outlined,
+                      label: '2. Calidad / Inocuidad',
+                      value: '$qualitySignature${order.aprobadoCalidadEn != null ? " (${_formatDateTime(order.aprobadoCalidadEn)})" : ""}',
+                    ),
+                  if (maintenanceHeadSignature != null && maintenanceHeadSignature.trim().isNotEmpty)
+                    _InfoTile(
+                      icon: Icons.admin_panel_settings_outlined,
+                      label: '3. Jefe de Mantenimiento',
+                      value: '$maintenanceHeadSignature${order.aprobadoEn != null ? " (${_formatDateTime(order.aprobadoEn)})" : ""}',
+                    ),
                 ],
               ),
             ),
@@ -1349,12 +1416,19 @@ class _WorkOrderDetail extends StatelessWidget {
 
         // Botones de Acción y Estados de Flujo
         if (onPrint != null) ...[
-          SizedBox(
-            height: 44,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: OutlinedButton.icon(
               onPressed: onPrint,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              ),
               icon: const Icon(Icons.print_outlined, size: 18),
-              label: const Text('Imprimir Orden de Trabajo Oficial (PDF)', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Imprimir Orden de Trabajo Oficial (PDF)',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1363,34 +1437,55 @@ class _WorkOrderDetail extends StatelessWidget {
         // 1. Estado: PENDIENTE
         if (order.status == WorkOrderStatus.pending) ...[
           if (canExecute) ...[
-            SizedBox(
-              height: 46,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0055A5),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onStart,
                 icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                label: const Text('Iniciar Trabajo (Pasar a En Progreso)', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Iniciar Trabajo (Pasar a En Progreso)',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 42,
+          ],
+          if (canReschedule) ...[
+            if (canExecute) const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 42),
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onReschedule,
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                label: const Text('Reprogramar Trabajo'),
+                label: const Text(
+                  'Reprogramar Trabajo',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           ],
           if (canCancel) ...[
             const SizedBox(height: 8),
-            SizedBox(
-              height: 38,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 38),
               child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFDC2626),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                ),
                 onPressed: isProcessing ? null : onCancel,
                 icon: const Icon(Icons.cancel_outlined, size: 18),
-                label: const Text('Cancelar Orden de Trabajo'),
+                label: const Text(
+                  'Cancelar Orden de Trabajo',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           ],
@@ -1434,44 +1529,53 @@ class _WorkOrderDetail extends StatelessWidget {
             ),
           ),
           if (canExecute) ...[
-            SizedBox(
-              height: 46,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onFinishReport,
                 icon: const Icon(Icons.assignment_turned_in_outlined, size: 20),
                 label: const Text(
                   'Finalizar Informe Técnico (Enviar a Revisión)',
+                  textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 42,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE65100)),
-                      onPressed: isProcessing ? null : onPause,
-                      icon: const Icon(Icons.pause_circle_outline, size: 18),
-                      label: const Text('Pausar Trabajo'),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SizedBox(
-                    height: 42,
-                    child: OutlinedButton.icon(
-                      onPressed: isProcessing ? null : onReschedule,
-                      icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                      label: const Text('Reprogramar'),
-                    ),
-                  ),
-                ),
-              ],
+          ],
+          if (canPause || canReschedule) ...[
+            if (canExecute) const SizedBox(height: 10),
+            _PairedActionButtons(
+              first: canPause
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 42),
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFE65100),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
+                        onPressed: isProcessing ? null : onPause,
+                        icon: const Icon(Icons.pause_circle_outline, size: 18),
+                        label: const Text('Pausar Trabajo', textAlign: TextAlign.center),
+                      ),
+                    )
+                  : null,
+              second: canReschedule
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 42),
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
+                        onPressed: isProcessing ? null : onReschedule,
+                        icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                        label: const Text('Reprogramar', textAlign: TextAlign.center),
+                      ),
+                    )
+                  : null,
             ),
           ],
         ],
@@ -1516,22 +1620,34 @@ class _WorkOrderDetail extends StatelessWidget {
             ),
           ),
           if (canExecute) ...[
-            SizedBox(
-              height: 46,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0055A5),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onResume,
                 icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                label: const Text('Reanudar Trabajo', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Reanudar Trabajo',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 42,
+          ],
+          if (canReschedule) ...[
+            if (canExecute) const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 42),
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onReschedule,
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                label: const Text('Reprogramar Trabajo'),
+                label: const Text('Reprogramar Trabajo', textAlign: TextAlign.center),
               ),
             ),
           ],
@@ -1565,7 +1681,7 @@ class _WorkOrderDetail extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           const Text(
-                            'Para cerrar definitivamente la OT se requiere la firma de Jefatura de Mantenimiento y la firma de Calidad / Inocuidad.',
+                            'El ejecutor firma primero el informe; para cerrar definitivamente la OT se requiere la 2.ª firma de Calidad / Inocuidad y la 3.ª firma de Jefatura de Mantenimiento.',
                             style: TextStyle(color: Color(0xFF581C87), fontSize: 12),
                           ),
                         ],
@@ -1575,54 +1691,83 @@ class _WorkOrderDetail extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _ApprovalStepTile(
-                  title: '1. Jefatura de Mantenimiento',
-                  approved: order.hasMaintenanceApproval,
-                  approverName: order.aprobadoPorNombreUsuario,
-                  approvedAt: order.aprobadoEn,
-                ),
-                const SizedBox(height: 6),
-                _ApprovalStepTile(
-                  title: '2. Calidad / Inocuidad',
+                  title: '2.ª firma · Calidad / Inocuidad',
                   approved: order.hasQualityApproval,
                   approverName: order.aprobadoCalidadPorNombreUsuario,
                   approvedAt: order.aprobadoCalidadEn,
                 ),
+                const SizedBox(height: 6),
+                _ApprovalStepTile(
+                  title: '3.ª firma · Jefatura de Mantenimiento',
+                  approved: order.hasMaintenanceApproval,
+                  approverName: order.aprobadoPorNombreUsuario,
+                  approvedAt: order.aprobadoEn,
+                ),
               ],
             ),
           ),
-          if (canApproveMaintenance && !order.hasMaintenanceApproval) ...[
-            SizedBox(
-              height: 46,
+          if (canApproveQuality && !order.hasQualityApproval) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
-                onPressed: isProcessing ? null : onApproveMaintenance,
-                icon: const Icon(Icons.verified_user_outlined, size: 20),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF16A34A),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
+                onPressed: isProcessing ? null : onApproveQuality,
+                icon: const Icon(Icons.health_and_safety_outlined, size: 20),
                 label: Text(
-                  order.hasQualityApproval
-                      ? 'Aprobar y Cerrar OT (Mantenimiento)'
-                      : 'Aprobar por Jefatura de Mantenimiento',
+                  order.hasMaintenanceApproval
+                      ? 'Aprobar y Cerrar OT (Calidad)'
+                      : '2.ª firma · Aprobar por Calidad / Inocuidad',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
               ),
             ),
             const SizedBox(height: 8),
           ],
-          if (canApproveQuality && !order.hasQualityApproval) ...[
-            SizedBox(
-              height: 46,
+          if (canApproveMaintenance && !order.hasMaintenanceApproval && order.hasQualityApproval) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
-                onPressed: isProcessing ? null : onApproveQuality,
-                icon: const Icon(Icons.health_and_safety_outlined, size: 20),
-                label: Text(
-                  order.hasMaintenanceApproval
-                      ? 'Aprobar y Cerrar OT (Calidad)'
-                      : 'Aprobar por Calidad / Inocuidad',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0055A5),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
+                onPressed: isProcessing ? null : onApproveMaintenance,
+                icon: const Icon(Icons.verified_user_outlined, size: 20),
+                label: const Text(
+                  '3.ª firma · Aprobar y Cerrar OT (Jefatura de Mantenimiento)',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
               ),
             ),
             const SizedBox(height: 8),
+          ],
+          if (canApproveMaintenance && !order.hasMaintenanceApproval && !order.hasQualityApproval) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFBFDBFE)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: Color(0xFF1D4ED8)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'La 3.ª firma de Jefatura de Mantenimiento se habilita cuando Calidad / Inocuidad registre la 2.ª firma.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF1E3A8A), fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
           if ((canApproveMaintenance && order.hasMaintenanceApproval && !order.hasQualityApproval) ||
               (canApproveQuality && order.hasQualityApproval && !order.hasMaintenanceApproval)) ...[
@@ -1650,34 +1795,35 @@ class _WorkOrderDetail extends StatelessWidget {
               ),
             ),
           ],
-          if (canApproveMaintenance || canApproveQuality) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 42,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
-                      onPressed: isProcessing ? null : onReopen,
-                      icon: const Icon(Icons.replay_outlined, size: 18),
-                      label: const Text('Reabrir / Devolver'),
-                    ),
-                  ),
-                ),
-                if (canExecute || canApproveMaintenance) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 42,
+          if (canReopen || canExecute || canApproveMaintenance) ...[
+            _PairedActionButtons(
+              first: canReopen
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 42),
                       child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFDC2626),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
+                        onPressed: isProcessing ? null : onReopen,
+                        icon: const Icon(Icons.replay_outlined, size: 18),
+                        label: const Text('Reabrir / Devolver', textAlign: TextAlign.center),
+                      ),
+                    )
+                  : null,
+              second: (canExecute || canApproveMaintenance)
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 42),
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        ),
                         onPressed: isProcessing ? null : onFinishReport,
                         icon: const Icon(Icons.edit_note, size: 18),
-                        label: const Text('Editar Informe'),
+                        label: const Text('Editar Informe', textAlign: TextAlign.center),
                       ),
-                    ),
-                  ),
-                ],
-              ],
+                    )
+                  : null,
             ),
           ] else ...[
             Container(
@@ -1692,7 +1838,7 @@ class _WorkOrderDetail extends StatelessWidget {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'El informe técnico fue registrado. Espera la doble aprobación (Jefatura de Mantenimiento y Calidad) para el cierre formal.',
+                      'El informe técnico fue registrado. Espera la doble aprobación (Calidad / Inocuidad y Jefatura de Mantenimiento) para el cierre formal.',
                       style: TextStyle(fontSize: 12, color: Colors.black87),
                     ),
                   ),
@@ -1736,22 +1882,34 @@ class _WorkOrderDetail extends StatelessWidget {
             ),
           ),
           if (canExecute) ...[
-            SizedBox(
-              height: 46,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0055A5),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onStart,
                 icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                label: const Text('Iniciar Trabajo Reprogramado', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Iniciar Trabajo Reprogramado',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 42,
+          ],
+          if (canReschedule) ...[
+            if (canExecute) const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 42),
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
                 onPressed: isProcessing ? null : onReschedule,
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                label: const Text('Reprogramar Nuevamente'),
+                label: const Text('Reprogramar Nuevamente', textAlign: TextAlign.center),
               ),
             ),
           ],
@@ -1866,6 +2024,47 @@ class _ApprovalStepTile extends StatelessWidget {
   }
 }
 
+class _PairedActionButtons extends StatelessWidget {
+  const _PairedActionButtons({this.first, this.second});
+
+  final Widget? first;
+  final Widget? second;
+
+  @override
+  Widget build(BuildContext context) {
+    final buttons = [
+      ?first,
+      ?second,
+    ];
+    if (buttons.isEmpty) return const SizedBox.shrink();
+    if (buttons.length == 1) {
+      return SizedBox(width: double.infinity, child: buttons.first);
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 360) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              buttons[0],
+              const SizedBox(height: 8),
+              buttons[1],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: buttons[0]),
+            const SizedBox(width: 10),
+            Expanded(child: buttons[1]),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _InfoTile extends StatelessWidget {
   const _InfoTile({
     required this.icon,
@@ -1881,25 +2080,60 @@ class _InfoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: Colors.grey.shade600),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 140,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 360) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16, color: Colors.grey.shade600),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 24, top: 2),
+                  child: Text(
+                    value,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 16, color: Colors.grey.shade600),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 140,
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  value,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

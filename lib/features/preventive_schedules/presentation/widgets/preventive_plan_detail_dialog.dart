@@ -97,17 +97,19 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final sectionBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
 
-    final screenWidth = MediaQuery.of(context).size.width;
+    final media = MediaQuery.of(context);
+    final screenWidth = media.size.width;
+    final availableHeight = (media.size.height - media.viewInsets.bottom).clamp(280.0, 900.0);
     final isMobile = screenWidth < 600;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: cardBg,
-      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: isMobile ? 16 : 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: isMobile ? 16 : 24),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: responsiveDialogWidth(context, 780),
-          maxHeight: 760,
+          maxHeight: availableHeight * 0.88,
         ),
         child: LayoutBuilder(
           builder: (context, dialogConstraints) {
@@ -196,6 +198,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   padding: const EdgeInsets.all(6),
@@ -206,29 +209,37 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   child: const Icon(Icons.event_repeat_rounded, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  schedule.id,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        schedule.id,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          schedule.frequency.label,
+                          style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    schedule.frequency.label,
-                    style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const Spacer(),
+                const SizedBox(width: 4),
                 IconButton(
                   icon: const Icon(Icons.close, color: Colors.white70),
                   tooltip: 'Cerrar',
@@ -239,33 +250,37 @@ class PreventivePlanDetailDialog extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
                     schedule.title.isNotEmpty ? schedule.title : schedule.maintenanceType,
                     style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w500),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isPaused ? Colors.white24 : alertBg,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    isPaused ? 'Plan Pausado' : alertLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: isPaused ? Colors.white : alertTextColor,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isPaused ? Colors.white24 : alertBg,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      isPaused ? 'Plan Pausado' : alertLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: isPaused ? Colors.white : alertTextColor,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -508,96 +523,163 @@ class PreventivePlanDetailDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: borderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Equipo Principal:', style: TextStyle(fontSize: 11, color: textSecondary)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${schedule.assetId} · ${schedule.assetName.isNotEmpty ? schedule.assetName : "Equipo principal"}',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0055A5).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF0055A5)),
-                    const SizedBox(width: 4),
-                    Text(
-                      schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Divider(color: borderColor, height: 1),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Tipo de Intervención:', style: TextStyle(fontSize: 11, color: textSecondary)),
-                    Text(
-                      schedule.maintenanceType.isNotEmpty ? schedule.maintenanceType : 'Preventivo General',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Fecha de Inicio Base:', style: TextStyle(fontSize: 11, color: textSecondary)),
-                    Text(startDateStr, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary)),
-                  ],
-                ),
-              ),
-              if (schedule.lastWorkOrderId != null)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Última OT Ejecutada:', style: TextStyle(fontSize: 11, color: textSecondary)),
-                      Text(
-                        schedule.lastWorkOrderId!,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0055A5),
-                          fontFamily: 'monospace',
-                        ),
-                      ),
-                    ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 460;
+          final areaBadge = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0055A5).withOpacity(0.08),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF0055A5)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
                   ),
                 ),
+              ],
+            ),
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isCompact) ...[
+                Text('Equipo Principal:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                const SizedBox(height: 2),
+                Text(
+                  '${schedule.assetId} · ${schedule.assetName.isNotEmpty ? schedule.assetName : "Equipo principal"}',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textPrimary),
+                ),
+                const SizedBox(height: 8),
+                areaBadge,
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Equipo Principal:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${schedule.assetId} · ${schedule.assetName.isNotEmpty ? schedule.assetName : "Equipo principal"}',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textPrimary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(child: areaBadge),
+                  ],
+                ),
+              const SizedBox(height: 10),
+              Divider(color: borderColor, height: 1),
+              const SizedBox(height: 10),
+              if (isCompact)
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 10,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Tipo de Intervención:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                        Text(
+                          schedule.maintenanceType.isNotEmpty ? schedule.maintenanceType : 'Preventivo General',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Fecha de Inicio Base:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                        Text(startDateStr, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary)),
+                      ],
+                    ),
+                    if (schedule.lastWorkOrderId != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Última OT Ejecutada:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                          Text(
+                            schedule.lastWorkOrderId!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0055A5),
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Tipo de Intervención:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                          Text(
+                            schedule.maintenanceType.isNotEmpty ? schedule.maintenanceType : 'Preventivo General',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Fecha de Inicio Base:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                          Text(startDateStr, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary)),
+                        ],
+                      ),
+                    ),
+                    if (schedule.lastWorkOrderId != null)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Última OT Ejecutada:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                            Text(
+                              schedule.lastWorkOrderId!,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0055A5),
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              if (schedule.description.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text('Objetivo / Procedimiento General:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                const SizedBox(height: 2),
+                Text(schedule.description, style: TextStyle(fontSize: 12.5, color: textPrimary)),
+              ],
             ],
-          ),
-          if (schedule.description.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text('Objetivo / Procedimiento General:', style: TextStyle(fontSize: 11, color: textSecondary)),
-            const SizedBox(height: 2),
-            Text(schedule.description, style: TextStyle(fontSize: 12.5, color: textPrimary)),
-          ],
-        ],
+          );
+        },
       ),
     );
   }
@@ -668,127 +750,160 @@ class PreventivePlanDetailDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: borderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0055A5).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Icon(Icons.build_outlined, size: 16, color: Color(0xFF0055A5)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${act.childAssetId} · ${act.childAssetName}',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
-                    ),
-                    Text(
-                      'Nivel: ${act.childAssetLevel}',
-                      style: TextStyle(fontSize: 11, color: textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              // Chip Frecuencia
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0055A5).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  act.frequencyLabel,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Chip Semáforo individual
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: actBg,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  actStatus,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: actFg),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Divider(color: borderColor, height: 1),
-          const SizedBox(height: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 440;
+          final freqChip = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0055A5).withOpacity(0.08),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text(
+              act.frequencyLabel,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
+            ),
+          );
+          final statusChip = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: actBg,
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text(
+              actStatus,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: actFg),
+            ),
+          );
 
-          // Tarea
-          Row(
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Tarea / Procedimiento:', style: TextStyle(fontSize: 11, color: textSecondary)),
-                    const SizedBox(height: 2),
-                    Text(act.description, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: textPrimary)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0055A5).withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Icon(Icons.build_outlined, size: 16, color: Color(0xFF0055A5)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${act.childAssetId} · ${act.childAssetName}',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
+                        ),
+                        Text(
+                          'Nivel: ${act.childAssetLevel}',
+                          style: TextStyle(fontSize: 11, color: textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isCompact) ...[
+                    freqChip,
+                    const SizedBox(width: 8),
+                    statusChip,
                   ],
-                ),
+                ],
               ),
-              Expanded(
-                flex: 2,
-                child: Column(
+              if (isCompact) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [freqChip, statusChip],
+                ),
+              ],
+              const SizedBox(height: 8),
+              Divider(color: borderColor, height: 1),
+              const SizedBox(height: 8),
+
+              // Tarea
+              if (isCompact) ...[
+                Text('Tarea / Procedimiento:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                const SizedBox(height: 2),
+                Text(act.description, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: textPrimary)),
+                const SizedBox(height: 8),
+                Text('Próximo Mantenimiento:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                const SizedBox(height: 2),
+                Text(
+                  actNextStr,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: act.isOverdue ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                  ),
+                ),
+              ] else
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Próximo Mantenimiento:', style: TextStyle(fontSize: 11, color: textSecondary)),
-                    const SizedBox(height: 2),
-                    Text(
-                      actNextStr,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: act.isOverdue ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Tarea / Procedimiento:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                          const SizedBox(height: 2),
+                          Text(act.description, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: textPrimary)),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Próximo Mantenimiento:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                          const SizedBox(height: 2),
+                          Text(
+                            actNextStr,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: act.isOverdue ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
 
-          // Materiales de la actividad
-          if (act.materials.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text('Insumos / Refacciones requeridas:', style: TextStyle(fontSize: 11, color: textSecondary)),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: act.materials.map((m) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Text(
-                    '${m.quantity} ${m.unit} - ${m.name}',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: textPrimary),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
+              // Materiales de la actividad
+              if (act.materials.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text('Insumos / Refacciones requeridas:', style: TextStyle(fontSize: 11, color: textSecondary)),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: act.materials.map((m) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Text(
+                        '${m.quantity} ${m.unit} - ${m.name}',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: textPrimary),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -850,9 +965,11 @@ class PreventivePlanDetailDialog extends StatelessWidget {
             children: [
               const Icon(Icons.verified_user, size: 16, color: Colors.orange),
               const SizedBox(width: 6),
-              Text(
-                'Documento de Autorización: ${schedule.amendmentDocNumber}',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+              Expanded(
+                child: Text(
+                  'Documento de Autorización: ${schedule.amendmentDocNumber}',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+                ),
               ),
             ],
           ),
@@ -913,37 +1030,40 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   ),
                   child: const Text('Cerrar'),
                 ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    if (isAdmin && onToggleStatus != null)
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          onToggleStatus?.call();
-                        },
-                        icon: Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 14),
-                        label: Text(isPaused ? 'Reanudar' : 'Pausar'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          textStyle: const TextStyle(fontSize: 12),
+                Flexible(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (isAdmin && onToggleStatus != null)
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            onToggleStatus?.call();
+                          },
+                          icon: Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 14),
+                          label: Text(isPaused ? 'Reanudar' : 'Pausar'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            textStyle: const TextStyle(fontSize: 12),
+                          ),
                         ),
-                      ),
-                    if (isAdmin && onAmend != null)
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          onAmend?.call();
-                        },
-                        icon: const Icon(Icons.edit_note, size: 14),
-                        label: const Text('Modificar'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          textStyle: const TextStyle(fontSize: 12),
+                      if (isAdmin && onAmend != null)
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            onAmend?.call();
+                          },
+                          icon: const Icon(Icons.edit_note, size: 14),
+                          label: const Text('Modificar'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            textStyle: const TextStyle(fontSize: 12),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

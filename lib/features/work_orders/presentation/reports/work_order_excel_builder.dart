@@ -2,11 +2,13 @@ import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
 
+import '../../../../core/reports/excel_report_helper.dart';
+import '../../../../core/utils/text_sanitizer.dart';
 import '../../domain/entities/work_order.dart';
 
 /// Generador de libros nativos Microsoft Excel (.xlsx) para Órdenes de Trabajo de Grupo Macsa.
-/// Incluye resumen ejecutivo en cabecera, desglose detallado con formato formal y hoja
-/// de materiales / refacciones vinculadas.
+/// Incluye resumen ejecutivo en cabecera, desglose detallado con formato formal, fila de totales
+/// y hoja de materiales / refacciones vinculadas.
 class WorkOrderExcelBuilder {
   static Future<Uint8List> buildWorkOrdersExcel({
     required List<WorkOrder> workOrders,
@@ -24,92 +26,8 @@ class WorkOrderExcelBuilder {
     excel.rename(defaultSheet ?? 'Sheet1', sheetName);
     final Sheet sheet = excel[sheetName];
 
-    // Estilos
-    final titleStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString('#0055A5'),
-      fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
-      bold: true,
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 14,
-      horizontalAlign: HorizontalAlign.Left,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final subTitleStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString('#F0F4F8'),
-      fontColorHex: ExcelColor.fromHexString('#334155'),
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      italic: true,
-      horizontalAlign: HorizontalAlign.Left,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final kpiHeaderStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString('#1E3A8A'),
-      fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
-      bold: true,
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      horizontalAlign: HorizontalAlign.Center,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final kpiValueStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString('#F8FAFC'),
-      bold: true,
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 11,
-      horizontalAlign: HorizontalAlign.Center,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final headerStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString('#0055A5'),
-      fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
-      bold: true,
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 11,
-      horizontalAlign: HorizontalAlign.Center,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final textStyle = CellStyle(
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      horizontalAlign: HorizontalAlign.Left,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final textBoldStyle = CellStyle(
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      bold: true,
-      horizontalAlign: HorizontalAlign.Left,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final centerStyle = CellStyle(
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      horizontalAlign: HorizontalAlign.Center,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final centerBoldStyle = CellStyle(
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      bold: true,
-      horizontalAlign: HorizontalAlign.Center,
-      verticalAlign: VerticalAlign.Center,
-    );
-
-    final numberStyle = CellStyle(
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontSize: 10,
-      horizontalAlign: HorizontalAlign.Right,
-      verticalAlign: VerticalAlign.Center,
-    );
+    final kpiLabelStyle = ExcelReportHelper.kpiLabelStyle();
+    final headerStyle = ExcelReportHelper.tableHeaderStyle();
 
     // Métricas para bloque KPI superior
     final totalCount = workOrders.length;
@@ -125,108 +43,319 @@ class WorkOrderExcelBuilder {
       totalEstHours += (o.estimatedHours ?? 0.0);
       totalActHours += (o.actualHours ?? 0.0);
     }
+    final totalDesvHours = totalActHours - totalEstHours;
 
-    // Fila 0: Título principal
-    final titleCell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 0));
-    titleCell.value = TextCellValue(reportTitle.toUpperCase());
-    titleCell.cellStyle = titleStyle;
+    // Cabeceras de la tabla principal (16 columnas)
+    const headers = [
+      'Folio OT',
+      'Código Activo',
+      'Nombre del Activo',
+      'Área',
+      'Clasificación',
+      'Tipos de Trabajo',
+      'Prioridad',
+      'Estado',
+      'Técnico Asignado',
+      'Horas Estimadas',
+      'Horas Reales',
+      'Desviación Horas',
+      'Fecha Programada',
+      'Fecha Creación',
+      'Descripción del Trabajo',
+      'Trabajo Realizado / Cierre',
+    ];
 
-    // Fila 1: Subtítulo de periodo y emisión
+    // Filas 0 y 1: Banner combinado a lo ancho de las 16 columnas
     final now = DateTime.now();
-    final emissionStr = 'Emitido: ${_formatDate(now)} ${_formatTime(now)} | Alcance: ${dateFilterLabel ?? "Todo el histórico"} | Total registros: $totalCount';
-    final subCell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: 1));
-    subCell.value = TextCellValue(emissionStr);
-    subCell.cellStyle = subTitleStyle;
+    final emissionStr =
+        'Emitido: ${ExcelReportHelper.formatDateTime(now)} | Alcance: ${dateFilterLabel ?? "Todo el histórico"} | Total registros: $totalCount';
+    ExcelReportHelper.writeMergedBanner(
+      sheet,
+      title: reportTitle,
+      subtitle: emissionStr,
+      columnCount: headers.length,
+    );
 
-    // Fila 3 y 4: Bloque KPI Resumen
-    final kpis = [
-      ('Total OTs', '$totalCount'),
-      ('Pendientes', '$pendingCount'),
-      ('En Progreso', '$inProgressCount'),
-      ('Completadas', '$completedCount'),
-      ('Canceladas', '$cancelledCount'),
-      ('% Cumplimiento', '${compliancePct.toStringAsFixed(1)}%'),
-      ('Horas Estimadas', '${totalEstHours.toStringAsFixed(1)} h'),
-      ('Horas Reales', '${totalActHours.toStringAsFixed(1)} h'),
+    // Filas 3 y 4: Bloque KPI Resumen con valores numéricos y porcentajes reales
+    final kpis = <(String, CellValue, CellStyle)>[
+      (
+        'Total OTs',
+        IntCellValue(totalCount),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.intFmt,
+          fontColorHex: '#1E3A8A',
+        ),
+      ),
+      (
+        'Pendientes',
+        IntCellValue(pendingCount),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.intFmt,
+          fontColorHex: '#D97706',
+        ),
+      ),
+      (
+        'En Progreso',
+        IntCellValue(inProgressCount),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.intFmt,
+          fontColorHex: '#0055A5',
+        ),
+      ),
+      (
+        'Completadas',
+        IntCellValue(completedCount),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.intFmt,
+          fontColorHex: '#16A34A',
+        ),
+      ),
+      (
+        'Canceladas',
+        IntCellValue(cancelledCount),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.intFmt,
+          fontColorHex: '#64748B',
+        ),
+      ),
+      (
+        '% Cumplimiento',
+        DoubleCellValue(compliancePct / 100.0),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.pctFmt,
+          fontColorHex: '#16A34A',
+        ),
+      ),
+      (
+        'Horas Estimadas',
+        DoubleCellValue(totalEstHours),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.hoursFmt,
+          fontColorHex: '#1E3A8A',
+        ),
+      ),
+      (
+        'Horas Reales',
+        DoubleCellValue(totalActHours),
+        ExcelReportHelper.kpiValueStyle(
+          numberFormat: ExcelReportHelper.hoursFmt,
+          fontColorHex: '#0F172A',
+        ),
+      ),
     ];
 
     for (var k = 0; k < kpis.length; k++) {
-      final (label, val) = kpis[k];
-      final lblCell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: k, rowIndex: 3));
-      lblCell.value = TextCellValue(label);
-      lblCell.cellStyle = kpiHeaderStyle;
-
-      final valCell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: k, rowIndex: 4));
-      valCell.value = TextCellValue(val);
-      valCell.cellStyle = kpiValueStyle;
+      final (label, val, style) = kpis[k];
+      ExcelReportHelper.setCell(sheet, k, 3, TextCellValue(label), kpiLabelStyle);
+      ExcelReportHelper.setCell(sheet, k, 4, val, style);
     }
 
     // Fila 6: Cabeceras de la tabla principal
-    final headers = [
-      ('Folio OT', 18.0),
-      ('Código Activo', 18.0),
-      ('Nombre del Activo', 35.0),
-      ('Área', 24.0),
-      ('Clasificación', 18.0),
-      ('Tipos de Trabajo', 25.0),
-      ('Prioridad', 14.0),
-      ('Estado', 16.0),
-      ('Técnico Asignado', 25.0),
-      ('Horas Estimadas', 16.0),
-      ('Horas Reales', 16.0),
-      ('Desviación Horas', 16.0),
-      ('Fecha Programada', 18.0),
-      ('Fecha Creación', 18.0),
-      ('Descripción del Trabajo', 45.0),
-      ('Trabajo Realizado / Cierre', 45.0),
-    ];
-
     const startDataRow = 6;
     for (var col = 0; col < headers.length; col++) {
-      final (title, width) = headers[col];
-      final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: startDataRow));
-      cell.value = TextCellValue(title);
-      cell.cellStyle = headerStyle;
-      sheet.setColumnWidth(col, width);
+      ExcelReportHelper.setCell(
+        sheet,
+        col,
+        startDataRow,
+        TextCellValue(headers[col]),
+        headerStyle,
+      );
     }
 
     // Filas de datos
     for (var i = 0; i < workOrders.length; i++) {
       final o = workOrders[i];
       final rowIndex = startDataRow + 1 + i;
+      final isZebra = i.isOdd;
+
       final areaDisplay = o.areaName ?? areaNamesMap[o.areaId] ?? o.areaId ?? 'No asignada';
       final classification = o.isPreventive ? 'Preventivo' : (o.isCorrective ? 'Correctivo' : 'General');
       final workTypes = o.requestedWorkTypes.isNotEmpty ? o.requestedWorkTypes.join(', ') : '-';
+      final technician = o.esPersonalExterno
+          ? 'Personal Externo (Contratista)'
+          : (o.assignedTo ?? 'Sin asignar');
       final estH = o.estimatedHours ?? 0.0;
       final actH = o.actualHours ?? 0.0;
-      final desvH = actH - estH;
+      final desvH = double.parse((actH - estH).toStringAsFixed(2));
+      final cleanDesc = TextSanitizer.cleanDescription(o.description);
+      final rawWorkDone = o.workDoneDescription;
+      final cleanWorkDone = (rawWorkDone != null && rawWorkDone.trim().isNotEmpty)
+          ? TextSanitizer.cleanDescription(rawWorkDone)
+          : '-';
 
-      final rowData = [
-        (TextCellValue(o.displayCorrelative), centerBoldStyle),
-        (TextCellValue(o.assetId), centerStyle),
-        (TextCellValue(o.assetName), textBoldStyle),
-        (TextCellValue(areaDisplay), textStyle),
-        (TextCellValue(classification), centerStyle),
-        (TextCellValue(workTypes), textStyle),
-        (TextCellValue(o.priorityLabel), centerStyle),
-        (TextCellValue(o.statusLabel), centerBoldStyle),
-        (TextCellValue(o.assignedTo ?? 'Sin asignar'), textStyle),
-        (DoubleCellValue(estH), numberStyle),
-        (DoubleCellValue(actH), numberStyle),
-        (DoubleCellValue(double.parse(desvH.toStringAsFixed(2))), numberStyle),
-        (TextCellValue(o.scheduledDate != null ? _formatDate(o.scheduledDate!) : '-'), centerStyle),
-        (TextCellValue(o.createdAt != null ? _formatDate(o.createdAt!) : '-'), centerStyle),
-        (TextCellValue(o.description), textStyle),
-        (TextCellValue(o.workDoneDescription ?? '-'), textStyle),
+      final (priorityBg, priorityFg) = _priorityChipColors(o.priority);
+      final (statusBg, statusFg) = _statusChipColors(o.status);
+
+      final rowData = <(CellValue, CellStyle)>[
+        (
+          TextCellValue(o.displayCorrelative),
+          ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, bold: true, zebra: isZebra),
+        ),
+        (
+          TextCellValue(o.assetId),
+          ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, zebra: isZebra),
+        ),
+        (
+          TextCellValue(o.assetName),
+          ExcelReportHelper.dataStyle(bold: true, wrapText: true, zebra: isZebra),
+        ),
+        (
+          TextCellValue(areaDisplay),
+          ExcelReportHelper.dataStyle(zebra: isZebra),
+        ),
+        (
+          TextCellValue(classification),
+          ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, zebra: isZebra),
+        ),
+        (
+          TextCellValue(workTypes),
+          ExcelReportHelper.dataStyle(wrapText: true, zebra: isZebra),
+        ),
+        (
+          TextCellValue(o.priorityLabel),
+          ExcelReportHelper.dataStyle(
+            align: HorizontalAlign.Center,
+            bold: true,
+            bgHex: priorityBg,
+            fontColorHex: priorityFg,
+          ),
+        ),
+        (
+          TextCellValue(o.statusLabel),
+          ExcelReportHelper.dataStyle(
+            align: HorizontalAlign.Center,
+            bold: true,
+            bgHex: statusBg,
+            fontColorHex: statusFg,
+          ),
+        ),
+        (
+          TextCellValue(technician),
+          ExcelReportHelper.dataStyle(wrapText: true, zebra: isZebra),
+        ),
+        (
+          DoubleCellValue(estH),
+          ExcelReportHelper.dataStyle(
+            align: HorizontalAlign.Right,
+            zebra: isZebra,
+            numberFormat: ExcelReportHelper.decimalFmt,
+          ),
+        ),
+        (
+          DoubleCellValue(actH),
+          ExcelReportHelper.dataStyle(
+            align: HorizontalAlign.Right,
+            zebra: isZebra,
+            numberFormat: ExcelReportHelper.decimalFmt,
+          ),
+        ),
+        (
+          DoubleCellValue(desvH),
+          ExcelReportHelper.dataStyle(
+            align: HorizontalAlign.Right,
+            zebra: isZebra,
+            numberFormat: ExcelReportHelper.decimalFmt,
+          ),
+        ),
+        (
+          TextCellValue(o.scheduledDate != null ? ExcelReportHelper.formatDate(o.scheduledDate!) : '-'),
+          ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, zebra: isZebra),
+        ),
+        (
+          TextCellValue(o.createdAt != null ? ExcelReportHelper.formatDate(o.createdAt!) : '-'),
+          ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, zebra: isZebra),
+        ),
+        (
+          TextCellValue(cleanDesc.isEmpty ? '-' : cleanDesc),
+          ExcelReportHelper.dataStyle(wrapText: true, zebra: isZebra),
+        ),
+        (
+          TextCellValue(cleanWorkDone.isEmpty ? '-' : cleanWorkDone),
+          ExcelReportHelper.dataStyle(wrapText: true, zebra: isZebra),
+        ),
       ];
 
       for (var c = 0; c < rowData.length; c++) {
         final (val, style) = rowData[c];
-        final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: rowIndex));
-        cell.value = val;
-        cell.cellStyle = style;
+        ExcelReportHelper.setCell(sheet, c, rowIndex, val, style);
       }
     }
+
+    // Fila de totales de horas en Hoja 1
+    if (workOrders.isNotEmpty) {
+      final totalRow = startDataRow + 1 + workOrders.length;
+      final totalTextStyle = ExcelReportHelper.totalRowStyle(align: HorizontalAlign.Left);
+      final totalCenterStyle = ExcelReportHelper.totalRowStyle(align: HorizontalAlign.Center);
+      final totalHoursStyle = ExcelReportHelper.totalRowStyle(
+        align: HorizontalAlign.Right,
+        numberFormat: ExcelReportHelper.decimalFmt,
+      );
+
+      for (var c = 0; c < headers.length; c++) {
+        if (c == 0) {
+          ExcelReportHelper.setCell(sheet, c, totalRow, TextCellValue('TOTAL'), totalTextStyle);
+        } else if (c == 2) {
+          ExcelReportHelper.setCell(
+            sheet,
+            c,
+            totalRow,
+            TextCellValue('${workOrders.length} orden(es) de trabajo'),
+            totalTextStyle,
+          );
+        } else if (c == 9) {
+          ExcelReportHelper.setCell(
+            sheet,
+            c,
+            totalRow,
+            DoubleCellValue(double.parse(totalEstHours.toStringAsFixed(2))),
+            totalHoursStyle,
+          );
+        } else if (c == 10) {
+          ExcelReportHelper.setCell(
+            sheet,
+            c,
+            totalRow,
+            DoubleCellValue(double.parse(totalActHours.toStringAsFixed(2))),
+            totalHoursStyle,
+          );
+        } else if (c == 11) {
+          ExcelReportHelper.setCell(
+            sheet,
+            c,
+            totalRow,
+            DoubleCellValue(double.parse(totalDesvHours.toStringAsFixed(2))),
+            totalHoursStyle,
+          );
+        } else {
+          ExcelReportHelper.setCell(sheet, c, totalRow, TextCellValue(''), totalCenterStyle);
+        }
+      }
+    }
+
+    ExcelReportHelper.autoFitColumnsAndRows(
+      sheet,
+      wrappedCols: const {2, 5, 8, 14, 15},
+      minWidths: const {
+        0: 14.0,
+        1: 14.0,
+        6: 12.0,
+        7: 14.0,
+        9: 15.0,
+        10: 14.0,
+        11: 15.0,
+        12: 16.0,
+        13: 15.0,
+      },
+      maxWidths: const {
+        2: 36.0,
+        3: 28.0,
+        5: 28.0,
+        8: 28.0,
+        14: 48.0,
+        15: 48.0,
+      },
+      fixedRowHeights: const {3: 24.0, 4: 24.0, 6: 26.0},
+    );
 
     // ─────────────────────────────────────────────────────────────
     // Hoja 2: Materiales y Repuestos Utilizados
@@ -234,60 +363,149 @@ class WorkOrderExcelBuilder {
     const matSheetName = 'Materiales y Repuestos';
     final Sheet matSheet = excel[matSheetName];
 
-    final matHeaders = [
-      ('Folio OT', 18.0),
-      ('Código Activo', 18.0),
-      ('Nombre del Activo', 32.0),
-      ('Descripción del Material / Repuesto', 40.0),
-      ('Cantidad', 14.0),
-      ('Unidad', 12.0),
+    const matHeaders = [
+      'Folio OT',
+      'Código Activo',
+      'Nombre del Activo',
+      'Descripción del Material / Repuesto',
+      'Cantidad',
+      'Unidad',
     ];
 
+    ExcelReportHelper.writeMergedBanner(
+      matSheet,
+      title: 'Materiales y Repuestos Utilizados - Órdenes de Trabajo',
+      subtitle:
+          'Emitido: ${ExcelReportHelper.formatDateTime(now)} | Alcance: ${dateFilterLabel ?? "Todo el histórico"} | Órdenes incluidas: $totalCount',
+      columnCount: matHeaders.length,
+    );
+
+    const matHeaderRow = 3;
     for (var col = 0; col < matHeaders.length; col++) {
-      final (title, width) = matHeaders[col];
-      final cell = matSheet.cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: 0));
-      cell.value = TextCellValue(title);
-      cell.cellStyle = headerStyle;
-      matSheet.setColumnWidth(col, width);
+      ExcelReportHelper.setCell(
+        matSheet,
+        col,
+        matHeaderRow,
+        TextCellValue(matHeaders[col]),
+        headerStyle,
+      );
     }
 
-    var matRow = 1;
+    var matRow = matHeaderRow + 1;
+    var matIndex = 0;
+    var totalMatQuantity = 0.0;
+
     for (final o in workOrders) {
       for (final m in o.materials) {
-        final rowVals = [
-          (TextCellValue(o.displayCorrelative), centerBoldStyle),
-          (TextCellValue(o.assetId), centerStyle),
-          (TextCellValue(o.assetName), textStyle),
-          (TextCellValue(m.description), textStyle),
-          (DoubleCellValue(m.quantity), numberStyle),
-          (TextCellValue(m.unit), centerStyle),
+        final isZebra = matIndex.isOdd;
+        final cleanMatDesc = TextSanitizer.cleanDescription(m.description);
+        totalMatQuantity += m.quantity;
+
+        final rowVals = <(CellValue, CellStyle)>[
+          (
+            TextCellValue(o.displayCorrelative),
+            ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, bold: true, zebra: isZebra),
+          ),
+          (
+            TextCellValue(o.assetId),
+            ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, zebra: isZebra),
+          ),
+          (
+            TextCellValue(o.assetName),
+            ExcelReportHelper.dataStyle(wrapText: true, zebra: isZebra),
+          ),
+          (
+            TextCellValue(cleanMatDesc.isEmpty ? '-' : cleanMatDesc),
+            ExcelReportHelper.dataStyle(wrapText: true, zebra: isZebra),
+          ),
+          (
+            DoubleCellValue(m.quantity),
+            ExcelReportHelper.dataStyle(
+              align: HorizontalAlign.Right,
+              zebra: isZebra,
+              numberFormat: ExcelReportHelper.decimalFmt,
+            ),
+          ),
+          (
+            TextCellValue(m.unit),
+            ExcelReportHelper.dataStyle(align: HorizontalAlign.Center, zebra: isZebra),
+          ),
         ];
 
         for (var c = 0; c < rowVals.length; c++) {
           final (val, style) = rowVals[c];
-          final cell = matSheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: matRow));
-          cell.value = val;
-          cell.cellStyle = style;
+          ExcelReportHelper.setCell(matSheet, c, matRow, val, style);
         }
         matRow++;
+        matIndex++;
       }
     }
+
+    // Fila de totales de cantidad en Hoja 2
+    if (matIndex > 0) {
+      final totalTextStyle = ExcelReportHelper.totalRowStyle(align: HorizontalAlign.Left);
+      final totalCenterStyle = ExcelReportHelper.totalRowStyle(align: HorizontalAlign.Center);
+      final totalQtyStyle = ExcelReportHelper.totalRowStyle(
+        align: HorizontalAlign.Right,
+        numberFormat: ExcelReportHelper.decimalFmt,
+      );
+
+      for (var c = 0; c < matHeaders.length; c++) {
+        if (c == 0) {
+          ExcelReportHelper.setCell(matSheet, c, matRow, TextCellValue('TOTAL'), totalTextStyle);
+        } else if (c == 3) {
+          ExcelReportHelper.setCell(
+            matSheet,
+            c,
+            matRow,
+            TextCellValue('$matIndex material(es) / repuesto(s)'),
+            totalTextStyle,
+          );
+        } else if (c == 4) {
+          ExcelReportHelper.setCell(
+            matSheet,
+            c,
+            matRow,
+            DoubleCellValue(double.parse(totalMatQuantity.toStringAsFixed(2))),
+            totalQtyStyle,
+          );
+        } else {
+          ExcelReportHelper.setCell(matSheet, c, matRow, TextCellValue(''), totalCenterStyle);
+        }
+      }
+    }
+
+    ExcelReportHelper.autoFitColumnsAndRows(
+      matSheet,
+      wrappedCols: const {2, 3},
+      minWidths: const {0: 14.0, 1: 14.0, 4: 13.0, 5: 11.0},
+      maxWidths: const {2: 36.0, 3: 48.0},
+      fixedRowHeights: const {matHeaderRow: 26.0},
+    );
 
     final fileBytes = excel.encode();
     return Uint8List.fromList(fileBytes ?? []);
   }
 
-  static String _formatDate(DateTime dt) {
-    final y = dt.year.toString().padLeft(4, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
+  static (String bg, String fg) _priorityChipColors(WorkOrderPriority priority) {
+    return switch (priority) {
+      WorkOrderPriority.high => ('#FEE2E2', '#991B1B'),
+      WorkOrderPriority.medium => ('#FEF3C7', '#92400E'),
+      WorkOrderPriority.low => ('#DCFCE7', '#166534'),
+    };
   }
 
-  static String _formatTime(DateTime dt) {
-    final h = dt.hour.toString().padLeft(2, '0');
-    final m = dt.minute.toString().padLeft(2, '0');
-    return '$h:$m';
+  static (String bg, String fg) _statusChipColors(WorkOrderStatus status) {
+    return switch (status) {
+      WorkOrderStatus.pending => ('#FEF3C7', '#92400E'),
+      WorkOrderStatus.inProgress => ('#DBEAFE', '#1E40AF'),
+      WorkOrderStatus.paused => ('#FFEDD5', '#9A3412'),
+      WorkOrderStatus.reviewPending => ('#EDE9FE', '#5B21B6'),
+      WorkOrderStatus.completed => ('#DCFCE7', '#166534'),
+      WorkOrderStatus.cancelled => ('#F1F5F9', '#475569'),
+      WorkOrderStatus.unfulfilled => ('#FEE2E2', '#991B1B'),
+      WorkOrderStatus.rescheduled => ('#E0F2FE', '#075985'),
+    };
   }
 }
 

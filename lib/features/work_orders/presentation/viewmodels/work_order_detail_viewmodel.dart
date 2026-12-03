@@ -37,6 +37,7 @@ class WorkOrderDetailViewModel extends ChangeNotifier {
     String? trabajoRealizado,
     String? observaciones,
     String? approvalType,
+    bool isReopen = false,
   }) async {
     _isProcessing = true;
     _errorMessage = '';
@@ -56,6 +57,7 @@ class WorkOrderDetailViewModel extends ChangeNotifier {
           trabajoRealizado: trabajoRealizado,
           observaciones: observaciones,
           approvalType: approvalType,
+          isReopen: isReopen,
         ),
       );
 

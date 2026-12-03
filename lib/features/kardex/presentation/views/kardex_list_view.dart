@@ -516,21 +516,30 @@ class _KardexListViewState extends State<KardexListView> {
     final colors = theme.colorScheme;
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: colors.surfaceContainerHighest.withValues(alpha: 0.3),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Icon(Icons.shield_outlined, size: 16, color: colors.primary),
-          const SizedBox(width: 8),
-          Text(
-            '$count registro(s) de auditoría',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: colors.onSurface,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.shield_outlined, size: 16, color: colors.primary),
+              const SizedBox(width: 8),
+              Text(
+                '$count registro(s) de auditoría',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
+                ),
+              ),
+            ],
           ),
-          const Spacer(),
           Text(
             'Orden cronológico inverso',
             style: TextStyle(

@@ -177,6 +177,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
 
   final TextEditingController _manualTechCtrl = TextEditingController();
   List<String> _assignedTechnicians = [];
+  List<int> _assignedEmployeeIds = [];
 
   final TextEditingController _matDescCtrl = TextEditingController();
   final TextEditingController _matQtyCtrl = TextEditingController(text: '1');
@@ -262,7 +263,10 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
   void _syncTechnicians() {
     final combined = _assignedTechnicians.join(', ');
     _assignedToCtrl.text = combined;
-    widget.viewModel.setAssignedTo(combined);
+    widget.viewModel.setAssignedEmployees(
+      ids: _assignedEmployeeIds,
+      names: _assignedTechnicians,
+    );
 
     if (_assignedTechnicians.isNotEmpty) {
       _assignedStaffCountCtrl.text = _assignedTechnicians.length.toString();
@@ -278,7 +282,13 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
     final technicians = empVm.maintenanceTechnicians;
     if (!mounted) return;
 
-    final selected = Set<String>.from(_assignedTechnicians);
+    final selectedIds = Set<int>.from(_assignedEmployeeIds);
+    final selectedNames = Set<String>.from(_assignedTechnicians);
+    for (final t in technicians) {
+      if (selectedNames.contains(t.fullName)) {
+        selectedIds.add(t.id);
+      }
+    }
 
     await showDialog(
       context: context,
@@ -311,7 +321,8 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 )
               else
                 ...technicians.map((t) {
-                  final isChecked = selected.contains(t.fullName);
+                  final isChecked = selectedIds.contains(t.id) ||
+                      selectedNames.contains(t.fullName);
                   return CheckboxListTile(
                     value: isChecked,
                     dense: true,
@@ -327,9 +338,11 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                     onChanged: (val) {
                       setDlgState(() {
                         if (val == true) {
-                          selected.add(t.fullName);
+                          selectedIds.add(t.id);
+                          selectedNames.add(t.fullName);
                         } else {
-                          selected.remove(t.fullName);
+                          selectedIds.remove(t.id);
+                          selectedNames.remove(t.fullName);
                         }
                       });
                     },
@@ -346,12 +359,13 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
               onPressed: () {
                 setState(() {
-                  _assignedTechnicians = selected.toList();
+                  _assignedEmployeeIds = selectedIds.toList();
+                  _assignedTechnicians = selectedNames.toList();
                   _syncTechnicians();
                 });
                 Navigator.pop(ctx);
               },
-              child: Text('Confirmar (${selected.length})'),
+              child: Text('Confirmar (${selectedNames.length})'),
             ),
           ],
         ),
@@ -380,9 +394,13 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final secondaryText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 22,
+        vertical: isMobile ? 16 : 24,
+      ),
       children: [
         // ==========================================
         // BANNER OFICIAL DE ORDEN DE TRABAJO
@@ -410,7 +428,10 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 color: const Color(0xFF0055A5),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 16 : 20,
+                  vertical: 16,
+                ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -435,10 +456,15 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
                                   isFromReport
                                       ? 'Orden de Trabajo Correctiva'
                                       : (isFromPreventive
@@ -451,28 +477,28 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   ),
                                 ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                                    width: 0.8,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'REG.GMC-MTN-001',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'monospace',
+                                      color: Color(0xFF0055A5),
+                                    ),
                                   ),
                                 ),
-                                child: const Text(
-                                  'REG.GMC-MTN-001',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'monospace',
-                                    color: Color(0xFF0055A5),
-                                  ),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 5),
                           Text(
@@ -515,7 +541,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
               ),
             ],
           ),
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -615,12 +641,14 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        'Consultando catálogo de equipos del área ${vm.areaName.isNotEmpty ? vm.areaName : vm.areaId}...',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: theme.colorScheme.primary,
+                      Expanded(
+                        child: Text(
+                          'Consultando catálogo de equipos del área ${vm.areaName.isNotEmpty ? vm.areaName : vm.areaId}...',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -1021,12 +1049,14 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                 children: [
                                   const Icon(Icons.photo_camera_outlined, size: 15, color: Color(0xFF0055A5)),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'Evidencia Fotográfica de la Avería #${vm.report!.id}',
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0055A5),
+                                  Expanded(
+                                    child: Text(
+                                      'Evidencia Fotográfica de la Avería #${vm.report!.id}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0055A5),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1158,24 +1188,112 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                           children: const [
                             Icon(Icons.engineering, size: 20, color: Color(0xFF0055A5)),
                             SizedBox(width: 8),
-                            Text(
-                              'RESPONSABLE(S) DE MANTENIMIENTO',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                            Flexible(
+                              child: Text(
+                                'RESPONSABLE(S) DE MANTENIMIENTO',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                              ),
                             ),
                           ],
                         ),
-                        FilledButton.tonalIcon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                            foregroundColor: const Color(0xFF0055A5),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        if (!vm.esPersonalExterno)
+                          FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                              foregroundColor: const Color(0xFF0055A5),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            onPressed: _openTechnicianSelectorDialog,
+                            icon: const Icon(Icons.person_add_alt_1, size: 16),
+                            label: const Text('Catálogo de Técnicos', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           ),
-                          onPressed: _openTechnicianSelectorDialog,
-                          icon: const Icon(Icons.person_add_alt_1, size: 16),
-                          label: const Text('Catálogo de Técnicos', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Distinción: Personal Interno vs Personal Externo / Contratista
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          avatar: Icon(
+                            Icons.badge_outlined,
+                            size: 16,
+                            color: !vm.esPersonalExterno ? Colors.white : const Color(0xFF0055A5),
+                          ),
+                          label: Text(
+                            'Personal Interno',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: !vm.esPersonalExterno ? Colors.white : const Color(0xFF334155),
+                            ),
+                          ),
+                          selected: !vm.esPersonalExterno,
+                          selectedColor: const Color(0xFF0055A5),
+                          onSelected: (_) {
+                            setState(() {
+                              vm.setEsPersonalExterno(false);
+                              if (_assignedTechnicians.length == 1 &&
+                                  _assignedTechnicians.first == 'Personal Externo (Contratista)') {
+                                _assignedTechnicians.clear();
+                              }
+                            });
+                          },
+                        ),
+                        ChoiceChip(
+                          avatar: Icon(
+                            Icons.business_center_outlined,
+                            size: 16,
+                            color: vm.esPersonalExterno ? Colors.white : const Color(0xFF7C3AED),
+                          ),
+                          label: Text(
+                            'Personal Externo / Contratista',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: vm.esPersonalExterno ? Colors.white : const Color(0xFF334155),
+                            ),
+                          ),
+                          selected: vm.esPersonalExterno,
+                          selectedColor: const Color(0xFF7C3AED),
+                          onSelected: (_) {
+                            setState(() {
+                              _assignedEmployeeIds.clear();
+                              _assignedTechnicians.clear();
+                              vm.setEsPersonalExterno(true);
+                              if (_assignedStaffCountCtrl.text.trim().isEmpty) {
+                                _assignedStaffCountCtrl.text = '1';
+                              }
+                            });
+                          },
                         ),
                       ],
                     ),
+                    if (vm.esPersonalExterno) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3E8FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFC084FC)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.info_outline, size: 16, color: Color(0xFF6D28D9)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Se registrará como trabajo realizado por Personal Externo (Contratista). No es necesario especificar nombre; conservará el flujo completo de seguimiento y doble firma.',
+                                style: TextStyle(fontSize: 12, color: Color(0xFF5B21B6)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
                     if (_assignedTechnicians.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Wrap(
@@ -1207,8 +1325,8 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               hintText: _assignedTechnicians.isEmpty
-                                  ? 'Escribe nombre del técnico o cuadrilla externa y presiona "+"...'
-                                  : 'Agregar otro técnico o contratista externo...',
+                                  ? 'Escribe nombre del técnico y presiona "+" (o usa el catálogo)...'
+                                  : 'Agregar otro técnico...',
                               prefixIcon: const Icon(Icons.add_circle_outline, size: 18),
                               isDense: true,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -1242,6 +1360,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                         ),
                       ],
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -1496,9 +1615,8 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
               const SizedBox(height: 32),
 
               // Botón Final de Emisión Oficial
-              SizedBox(
-                width: double.infinity,
-                height: 48,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
                 child: FilledButton.icon(
                   key: const Key('ot-submit'),
                   onPressed: (vm.isSubmitting || vm.isAssetPending(vm.assetId)) ? null : widget.onSubmit,
@@ -1508,6 +1626,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                     disabledBackgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
                     disabledForegroundColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                     elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -1530,6 +1649,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                         : (vm.isAssetPending(vm.assetId)
                             ? 'Activo con OT Pendiente (${vm.getOpenWorkOrderForAsset(vm.assetId)?.id ?? ""})'
                             : 'Emitir Orden de Trabajo (REG.GMC-MTN-001)'),
+                    textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.2),
                   ),
                 ),
@@ -1698,6 +1818,175 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
     );
   }
 
+  Widget _buildResponsiveSelectorContent({
+    required bool hasSelection,
+    required String code,
+    required String name,
+    required String? subtitle,
+    required String emptyText,
+    required String buttonLabel,
+    required VoidCallback? onTap,
+  }) {
+    final actionBtn = OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        foregroundColor: const Color(0xFF0055A5),
+        side: BorderSide(
+          color: const Color(0xFF0055A5).withValues(alpha: 0.3),
+          width: 0.9,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      child: Text(
+        buttonLabel,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    );
+
+    final codeBadge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        code,
+        style: const TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF0055A5),
+        ),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 400;
+
+        if (!hasSelection) {
+          if (isCompact) {
+            return SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    emptyText,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: const Color(0xFF64748B).withValues(alpha: 0.8),
+                    ),
+                  ),
+                  actionBtn,
+                ],
+              ),
+            );
+          }
+          return Row(
+            children: [
+              Expanded(
+                child: Text(
+                  emptyText,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: const Color(0xFF64748B).withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              actionBtn,
+            ],
+          );
+        }
+
+        if (isCompact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    codeBadge,
+                    actionBtn,
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (subtitle != null && subtitle.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            codeBadge,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null && subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            actionBtn,
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildAreaSelectorCard({
     required BuildContext context,
     required ThemeData theme,
@@ -1725,87 +2014,18 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                if (!hasArea) ...[
-                  Expanded(
-                    child: Text(
-                      vm.isLoadingAreas
-                          ? 'Cargando catálogo de áreas...'
-                          : 'Buscar o seleccionar área operativa...',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: const Color(0xFF64748B).withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      vm.areaId,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0055A5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          vm.areaName.isNotEmpty ? vm.areaName : vm.areaId,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (selectedArea != null && selectedArea.costCenter.isNotEmpty)
-                          Text(
-                            'Centro de Costos: ${selectedArea.costCenter}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: vm.isLoadingAreas ? null : onTapSearch,
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF0055A5),
-                    side: BorderSide(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.3),
-                      width: 0.9,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  ),
-                  child: Text(
-                    hasArea ? 'Cambiar' : 'Buscar Área',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+            child: _buildResponsiveSelectorContent(
+              hasSelection: hasArea,
+              code: vm.areaId,
+              name: vm.areaName.isNotEmpty ? vm.areaName : vm.areaId,
+              subtitle: selectedArea != null && selectedArea.costCenter.isNotEmpty
+                  ? 'Centro de Costos: ${selectedArea.costCenter}'
+                  : null,
+              emptyText: vm.isLoadingAreas
+                  ? 'Cargando catálogo de áreas...'
+                  : 'Buscar o seleccionar área operativa...',
+              buttonLabel: hasArea ? 'Cambiar' : 'Buscar Área',
+              onTap: vm.isLoadingAreas ? null : onTapSearch,
             ),
           ),
         ),
@@ -1844,85 +2064,14 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                if (!hasAsset) ...[
-                  Expanded(
-                    child: Text(
-                      'Buscar o seleccionar equipo (${vm.assets.length} disponibles)...',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: const Color(0xFF64748B).withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      vm.assetId,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0055A5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          vm.assetName.isNotEmpty ? vm.assetName : vm.assetId,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (hasSerial)
-                          Text(
-                            'Serie: $serial',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: onTapSearch,
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF0055A5),
-                    side: BorderSide(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.3),
-                      width: 0.9,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  ),
-                  child: Text(
-                    hasAsset ? 'Cambiar' : 'Buscar Equipo',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+            child: _buildResponsiveSelectorContent(
+              hasSelection: hasAsset,
+              code: vm.assetId,
+              name: vm.assetName.isNotEmpty ? vm.assetName : vm.assetId,
+              subtitle: hasSerial ? 'Serie: $serial' : null,
+              emptyText: 'Buscar o seleccionar equipo (${vm.assets.length} disponibles)...',
+              buttonLabel: hasAsset ? 'Cambiar' : 'Buscar Equipo',
+              onTap: onTapSearch,
             ),
           ),
         ),
@@ -2433,8 +2582,11 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
             const SizedBox(height: 6),
 
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isNarrow = constraints.maxWidth < 440;
+                  if (filtered.isEmpty) {
+                    return Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
@@ -2450,103 +2602,132 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                           ],
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, indent: 56),
-                      itemBuilder: (context, idx) {
-                        final asset = filtered[idx];
-                        final isSelected = asset.id == widget.selectedAssetId;
-                        final hasSerial = asset.serial != null && asset.serial!.isNotEmpty;
+                    );
+                  }
 
-                        return Material(
-                          color: isSelected
-                              ? const Color(0xFF0055A5).withValues(alpha: 0.07)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(6),
-                          child: ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                            leading: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  return ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 56),
+                    itemBuilder: (context, idx) {
+                      final asset = filtered[idx];
+                      final isSelected = asset.id == widget.selectedAssetId;
+                      final hasSerial = asset.serial != null && asset.serial!.isNotEmpty;
+                      final openWo = widget.getOpenWorkOrder?.call(asset.id);
+
+                      final openWoBadge = openWo == null
+                          ? null
+                          : Container(
+                              margin: isNarrow ? EdgeInsets.zero : const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                               decoration: BoxDecoration(
-                                color: isSelected
-                                    ? const Color(0xFF0055A5)
-                                    : const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                color: const Color(0xFFFEF3C7),
                                 borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: const Color(0xFFF59E0B)),
                               ),
-                              child: Text(
-                                asset.id,
-                                style: TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isSelected ? Colors.white : const Color(0xFF0055A5),
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFB45309)),
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      'OT: ${openWo.id}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF92400E),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
+                            );
+
+                      final statusIcon = isSelected
+                          ? const Icon(Icons.check_circle_rounded, color: Color(0xFF0055A5), size: 18)
+                          : const Icon(Icons.chevron_right_rounded, color: Color(0xFFCBD5E1), size: 18);
+
+                      return Material(
+                        color: isSelected
+                            ? const Color(0xFF0055A5).withValues(alpha: 0.07)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(6),
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          leading: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF0055A5)
+                                  : const Color(0xFF0055A5).withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(4),
                             ),
-                            title: Text(
-                              asset.name,
+                            child: Text(
+                              asset.id,
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                fontFamily: 'monospace',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected ? Colors.white : const Color(0xFF0055A5),
                               ),
                             ),
-                            subtitle: hasSerial
-                                ? Text(
-                                    'Serie: ${asset.serial!}',
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                                  )
-                                : null,
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Builder(builder: (context) {
-                                  final openWo = widget.getOpenWorkOrder?.call(asset.id);
-                                  if (openWo == null) return const SizedBox.shrink();
-                                  return Container(
-                                    margin: const EdgeInsets.only(right: 6),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFEF3C7),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFF59E0B)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFB45309)),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          'OT: ${openWo.id}',
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF92400E),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                                if (isSelected)
-                                  const Icon(Icons.check_circle_rounded,
-                                      color: Color(0xFF0055A5), size: 18)
-                                else
-                                  const Icon(Icons.chevron_right_rounded,
-                                      color: Color(0xFFCBD5E1), size: 18),
-                              ],
-                            ),
-                            onTap: () {
-                              widget.onAssetSelected(asset);
-                              Navigator.of(context).pop();
-                            },
                           ),
-                        );
-                      },
-                    ),
+                          title: Text(
+                            asset.name,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                          subtitle: isNarrow
+                              ? (hasSerial || openWoBadge != null)
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          if (hasSerial)
+                                            Text(
+                                              'Serie: ${asset.serial!}',
+                                              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                            ),
+                                          ?openWoBadge,
+                                        ],
+                                      ),
+                                    )
+                                  : null
+                              : (hasSerial
+                                  ? Text(
+                                      'Serie: ${asset.serial!}',
+                                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                    )
+                                  : null),
+                          trailing: isNarrow
+                              ? statusIcon
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ?openWoBadge,
+                                    statusIcon,
+                                  ],
+                                ),
+                          onTap: () {
+                            widget.onAssetSelected(asset);
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ],
         ),

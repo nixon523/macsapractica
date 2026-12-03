@@ -249,6 +249,7 @@ class _ReportForm extends StatelessWidget {
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final secondaryText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
@@ -256,7 +257,10 @@ class _ReportForm extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 24,
+              vertical: isMobile ? 14 : 28,
+            ),
             children: [
               // Encabezado Corporativo Formal (Estilo Ficha Ejecutiva)
               Container(
@@ -281,44 +285,52 @@ class _ReportForm extends StatelessWidget {
                       color: theme.colorScheme.primary,
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 14 : 22,
+                        vertical: isMobile ? 14 : 18,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
                                   'Reporte de Avería o Incidencia Técnica',
                                   style: TextStyle(
-                                    fontSize: 18,
+                                    fontSize: isMobile ? 16.5 : 18,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.3,
                                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   ),
                                 ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0284C7).withValues(alpha: 0.09),
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(
-                                    color: const Color(0xFF0284C7).withValues(alpha: 0.3),
-                                    width: 0.8,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0284C7).withValues(alpha: 0.09),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: const Color(0xFF0284C7).withValues(alpha: 0.3),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Mantenimiento Correctivo',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF0369A1),
+                                      letterSpacing: 0.2,
+                                    ),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Mantenimiento Correctivo',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0369A1),
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -352,7 +364,7 @@ class _ReportForm extends StatelessWidget {
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.all(26),
+                padding: EdgeInsets.all(isMobile ? 14 : 26),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -438,12 +450,14 @@ class _ReportForm extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            Text(
-                              'Consultando catálogo de equipos del área ${selectedArea?.name ?? ''}...',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                                color: theme.colorScheme.primary,
+                            Expanded(
+                              child: Text(
+                                'Consultando catálogo de equipos del área ${selectedArea?.name ?? ''}...',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: theme.colorScheme.primary,
+                                ),
                               ),
                             ),
                           ],
@@ -798,68 +812,10 @@ class _ReportForm extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                if (!hasArea) ...[
-                  Expanded(
-                    child: Text(
-                      vm.isLoadingAreas
-                          ? 'Cargando catálogo de áreas...'
-                          : 'Buscar o seleccionar área operativa...',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: const Color(0xFF64748B).withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      selectedArea.id,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0055A5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          selectedArea.name,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (selectedArea.costCenter.isNotEmpty)
-                          Text(
-                            'Centro de Costos: ${selectedArea.costCenter}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                OutlinedButton(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = MediaQuery.sizeOf(context).width < 420 || constraints.maxWidth < 360;
+                final actionButton = OutlinedButton(
                   onPressed: vm.isLoadingAreas ? null : onTapSearch,
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
@@ -877,8 +833,91 @@ class _ReportForm extends StatelessWidget {
                     hasArea ? 'Cambiar' : 'Buscar Área',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
-                ),
-              ],
+                );
+
+                final contentRow = Row(
+                  children: [
+                    if (!hasArea) ...[
+                      Expanded(
+                        child: Text(
+                          vm.isLoadingAreas
+                              ? 'Cargando catálogo de áreas...'
+                              : 'Buscar o seleccionar área operativa...',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: const Color(0xFF64748B).withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          selectedArea.id,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0055A5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selectedArea.name,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: isNarrow ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (selectedArea.costCenter.isNotEmpty)
+                              Text(
+                                'Centro de Costos: ${selectedArea.costCenter}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (!isNarrow) ...[
+                      const SizedBox(width: 8),
+                      actionButton,
+                    ],
+                  ],
+                );
+
+                if (isNarrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      contentRow,
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: actionButton,
+                      ),
+                    ],
+                  );
+                }
+                return contentRow;
+              },
             ),
           ),
         ),
@@ -915,66 +954,10 @@ class _ReportForm extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                if (!hasAsset) ...[
-                  Expanded(
-                    child: Text(
-                      'Buscar o seleccionar equipo (${vm.assets.length} disponibles)...',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: const Color(0xFF64748B).withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Text(
-                      selectedAsset.id,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0055A5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          selectedAsset.name,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (hasSerial)
-                          Text(
-                            'Serie: ${selectedAsset.serial!}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                OutlinedButton(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = MediaQuery.sizeOf(context).width < 420 || constraints.maxWidth < 360;
+                final actionButton = OutlinedButton(
                   onPressed: onTapSearch,
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
@@ -992,8 +975,89 @@ class _ReportForm extends StatelessWidget {
                     hasAsset ? 'Cambiar' : 'Buscar Equipo',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
-                ),
-              ],
+                );
+
+                final contentRow = Row(
+                  children: [
+                    if (!hasAsset) ...[
+                      Expanded(
+                        child: Text(
+                          'Buscar o seleccionar equipo (${vm.assets.length} disponibles)...',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: const Color(0xFF64748B).withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          selectedAsset.id,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0055A5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selectedAsset.name,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: isNarrow ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (hasSerial)
+                              Text(
+                                'Serie: ${selectedAsset.serial!}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (!isNarrow) ...[
+                      const SizedBox(width: 8),
+                      actionButton,
+                    ],
+                  ],
+                );
+
+                if (isNarrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      contentRow,
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: actionButton,
+                      ),
+                    ],
+                  );
+                }
+                return contentRow;
+              },
             ),
           ),
         ),
@@ -1055,10 +1119,12 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
           ccClean.contains(cleanQuery);
     }).toList();
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 600),
         child: Column(
@@ -1305,10 +1371,12 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
           serialClean.contains(cleanQuery);
     }).toList();
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 600),
         child: Column(
@@ -1439,6 +1507,33 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                         final asset = filtered[idx];
                         final isSelected = asset.id == widget.selectedAssetId;
                         final hasSerial = asset.serial != null && asset.serial!.isNotEmpty;
+                        final openReport = widget.getOpenReport?.call(asset.id);
+                        final warningBadge = openReport == null
+                            ? null
+                            : Container(
+                                margin: isMobile ? EdgeInsets.zero : const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF3C7),
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: const Color(0xFFF59E0B)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFB45309)),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      'Avería #${openReport.id}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF92400E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
 
                         return Material(
                           color: isSelected
@@ -1474,43 +1569,28 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                               ),
                             ),
-                            subtitle: hasSerial
-                                ? Text(
-                                    'Serie: ${asset.serial!}',
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                            subtitle: (hasSerial || (isMobile && warningBadge != null))
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        if (hasSerial)
+                                          Text(
+                                            'Serie: ${asset.serial!}',
+                                            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                          ),
+                                        if (isMobile && warningBadge != null) warningBadge,
+                                      ],
+                                    ),
                                   )
                                 : null,
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Builder(builder: (context) {
-                                  final openReport = widget.getOpenReport?.call(asset.id);
-                                  if (openReport == null) return const SizedBox.shrink();
-                                  return Container(
-                                    margin: const EdgeInsets.only(right: 6),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFEF3C7),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFF59E0B)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFB45309)),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          'Avería #${openReport.id}',
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF92400E),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
+                                if (!isMobile && warningBadge != null) warningBadge,
                                 if (isSelected)
                                   const Icon(Icons.check_circle_rounded,
                                       color: Color(0xFF0055A5), size: 18)

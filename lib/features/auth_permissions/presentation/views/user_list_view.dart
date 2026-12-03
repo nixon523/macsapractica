@@ -371,6 +371,7 @@ class _UserListViewState extends State<UserListView> {
                 );
 
                 if (isCompact) {
+                  final isVeryNarrow = width < 450;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -381,17 +382,30 @@ class _UserListViewState extends State<UserListView> {
                       const SizedBox(height: 8),
                       searchField,
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(child: buildRoleDropdown()),
-                          const SizedBox(width: 4),
-                          refreshBtn,
-                          if (createBtn != null) ...[
-                            const SizedBox(width: 8),
-                            createBtn,
+                      if (isVeryNarrow) ...[
+                        Row(
+                          children: [
+                            Expanded(child: buildRoleDropdown()),
+                            const SizedBox(width: 4),
+                            refreshBtn,
                           ],
+                        ),
+                        if (createBtn != null) ...[
+                          const SizedBox(height: 8),
+                          createBtn,
                         ],
-                      ),
+                      ] else
+                        Row(
+                          children: [
+                            Expanded(child: buildRoleDropdown()),
+                            const SizedBox(width: 4),
+                            refreshBtn,
+                            if (createBtn != null) ...[
+                              const SizedBox(width: 8),
+                              createBtn,
+                            ],
+                          ],
+                        ),
                     ],
                   );
                 }
@@ -495,6 +509,83 @@ class _SimpleUserTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isPendingReset = user.passwordResetRequested && !user.disabled;
     final isTempPass = user.mustChangePassword && !user.disabled && !isPendingReset;
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
+    final avatar = CircleAvatar(
+      radius: 18,
+      child: Text(
+        user.username.isNotEmpty ? user.username[0].toUpperCase() : '?',
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+
+    final titleWidget = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 2,
+      children: [
+        Text(
+          user.displayName?.isNotEmpty == true ? user.displayName! : user.username,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            decoration: user.disabled ? TextDecoration.lineThrough : null,
+          ),
+        ),
+        Text(
+          '@${user.username}',
+          style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: Colors.grey.shade600),
+        ),
+      ],
+    );
+
+    final subtitleWidget = Wrap(
+      spacing: 6,
+      runSpacing: 2,
+      children: [
+        Text('Rol: ${user.role.label}', style: const TextStyle(fontSize: 12)),
+        if (user.employeePosition != null && user.employeePosition!.isNotEmpty)
+          Text(
+            '· ${user.employeePosition!}${user.employeeAreaName != null && user.employeeAreaName!.isNotEmpty ? ' (${user.employeeAreaName})' : ''}',
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF0055A5)),
+          ),
+        if (user.disabled)
+          const Text('· Deshabilitado', style: TextStyle(fontSize: 12, color: Colors.red))
+        else if (isPendingReset)
+          const Text('· Solicitó Clave', style: TextStyle(fontSize: 12, color: Colors.red, fontWeight: FontWeight.bold))
+        else if (isTempPass)
+          const Text('· Clave Temporal', style: TextStyle(fontSize: 12, color: Colors.orange))
+        else
+          const Text('· Activo', style: TextStyle(fontSize: 12, color: Colors.green)),
+      ],
+    );
+
+    final editBtn = IconButton(
+      icon: const Icon(Icons.edit_outlined, size: 18),
+      tooltip: 'Editar',
+      visualDensity: isMobile ? VisualDensity.compact : null,
+      onPressed: onEdit,
+    );
+
+    final moreMenu = PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, size: 18),
+      padding: isMobile ? EdgeInsets.zero : const EdgeInsets.all(8.0),
+      onSelected: (val) {
+        if (val == 'reset') onResetPassword();
+        if (val == 'toggle') onToggleDisabled();
+      },
+      itemBuilder: (_) => [
+        if (user.passwordResetRequested)
+          const PopupMenuItem(
+            value: 'reset',
+            child: Text('Restablecer clave temporal'),
+          ),
+        PopupMenuItem(
+          value: 'toggle',
+          child: Text(user.disabled ? 'Habilitar cuenta' : 'Deshabilitar cuenta'),
+        ),
+      ],
+    );
 
     return Card(
       elevation: 0,
@@ -505,96 +596,82 @@ class _SimpleUserTile extends StatelessWidget {
           color: isPendingReset ? Colors.orange.shade300 : Colors.grey.shade300,
         ),
       ),
-      child: ListTile(
-        leading: CircleAvatar(
-          radius: 18,
-          child: Text(
-            user.username.isNotEmpty ? user.username[0].toUpperCase() : '?',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        title: Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          runSpacing: 2,
-          children: [
-            Text(
-              user.displayName?.isNotEmpty == true ? user.displayName! : user.username,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                decoration: user.disabled ? TextDecoration.lineThrough : null,
-              ),
-            ),
-            Text(
-              '@${user.username}',
-              style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: Colors.grey.shade600),
-            ),
-          ],
-        ),
-        subtitle: Wrap(
-          spacing: 6,
-          runSpacing: 2,
-          children: [
-            Text('Rol: ${user.role.label}', style: const TextStyle(fontSize: 12)),
-            if (user.employeePosition != null && user.employeePosition!.isNotEmpty)
-              Text(
-                '· ${user.employeePosition!}${user.employeeAreaName != null && user.employeeAreaName!.isNotEmpty ? ' (${user.employeeAreaName})' : ''}',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF0055A5)),
-              ),
-            if (user.disabled)
-              const Text('· Deshabilitado', style: TextStyle(fontSize: 12, color: Colors.red))
-            else if (isPendingReset)
-              const Text('· Solicitó Clave', style: TextStyle(fontSize: 12, color: Colors.red, fontWeight: FontWeight.bold))
-            else if (isTempPass)
-              const Text('· Clave Temporal', style: TextStyle(fontSize: 12, color: Colors.orange))
-            else
-              const Text('· Activo', style: TextStyle(fontSize: 12, color: Colors.green)),
-          ],
-        ),
-        trailing: canManage
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
+      child: isMobile
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (isPendingReset) ...[
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      onPressed: onResetPassword,
-                      child: const Text('Atender', style: TextStyle(fontSize: 11)),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    tooltip: 'Editar',
-                    onPressed: onEdit,
-                  ),
-                  PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert, size: 18),
-                    onSelected: (val) {
-                      if (val == 'reset') onResetPassword();
-                      if (val == 'toggle') onToggleDisabled();
-                    },
-                    itemBuilder: (_) => [
-                      if (user.passwordResetRequested)
-                        const PopupMenuItem(
-                          value: 'reset',
-                          child: Text('Restablecer clave temporal'),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      avatar,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            titleWidget,
+                            const SizedBox(height: 4),
+                            subtitleWidget,
+                          ],
                         ),
-                      PopupMenuItem(
-                        value: 'toggle',
-                        child: Text(user.disabled ? 'Habilitar cuenta' : 'Deshabilitar cuenta'),
                       ),
+                      if (canManage)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            editBtn,
+                            moreMenu,
+                          ],
+                        ),
                     ],
                   ),
+                  if (canManage && isPendingReset) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        ),
+                        onPressed: onResetPassword,
+                        icon: const Icon(Icons.key, size: 15),
+                        label: const Text('Atender', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                  ],
                 ],
-              )
-            : null,
-      ),
+              ),
+            )
+          : ListTile(
+              leading: avatar,
+              title: titleWidget,
+              subtitle: subtitleWidget,
+              trailing: canManage
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isPendingReset) ...[
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            onPressed: onResetPassword,
+                            child: const Text('Atender', style: TextStyle(fontSize: 11)),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        editBtn,
+                        moreMenu,
+                      ],
+                    )
+                  : null,
+            ),
     );
   }
 }
@@ -732,62 +809,60 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
   Widget build(BuildContext context) {
     final vm = context.watch<UserListViewModel>();
 
-    return AlertDialog(
+    return AppDialog(
+      maxWidth: 400,
       title: Text('Restablecer Clave: @${widget.user.username}'),
-      content: SizedBox(
-        width: responsiveDialogWidth(context, 400),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Genera o escribe una clave temporal para el usuario. Al iniciar sesión se le exigirá cambiarla.',
-                style: TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: _obscure,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [UpperCaseTextFormatter()],
-              enableSuggestions: false,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: 'Contraseña Temporal *',
-                border: const OutlineInputBorder(),
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.refresh),
-                      tooltip: 'Generar otra',
-                      onPressed: _generatePassword,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.copy),
-                      tooltip: 'Copiar',
-                      onPressed: _copyToClipboard,
-                    ),
-                    IconButton(
-                      icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                  ],
-                ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Genera o escribe una clave temporal para el usuario. Al iniciar sesión se le exigirá cambiarla.',
+            style: TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _passwordController,
+            obscureText: _obscure,
+            textCapitalization: TextCapitalization.characters,
+            inputFormatters: [UpperCaseTextFormatter()],
+            enableSuggestions: false,
+            autocorrect: false,
+            decoration: InputDecoration(
+              labelText: 'Contraseña Temporal *',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),
-            if (vm.errorMessage.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                vm.errorMessage,
-                style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _generatePassword,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Generar'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _copyToClipboard,
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('Copiar'),
               ),
             ],
+          ),
+          if (vm.errorMessage.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              vm.errorMessage,
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+            ),
           ],
-        ),
+        ],
       ),
-    ),
       actions: [
         TextButton(
           onPressed: vm.isSaving ? null : () => Navigator.pop(context, false),
@@ -810,59 +885,107 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
 
 /// Mapa de permisos agrupados por módulo para mostrar en checkboxes.
 const _permissionGroups = <String, List<({String code, String label})>>{
-  'Dashboard, Operación y KPIs': [
+  'Dashboard y Reportería Ejecutiva': [
     (code: AppPermissions.dashboardView, label: 'Ver Dashboard e Indicadores'),
+    (
+      code: AppPermissions.dashboardExport,
+      label: 'Exportar Reportes Ejecutivos (PDF / Excel)'
+    ),
+  ],
+  'Operación OEE y Analítica': [
     (
       code: AppPermissions.operationReportView,
       label: 'Ver Reportes de Operación y Analítica OEE'
     ),
     (
       code: AppPermissions.operationReportEdit,
-      label: 'Registrar / Editar Reportes de Operación'
+      label: 'Registrar / Editar Reportes de Operación Diaria'
     ),
   ],
-  'Activos': [
-    (code: AppPermissions.assetView, label: 'Ver Activos y Exportar Reportes'),
-    (code: AppPermissions.assetCreate, label: 'Crear Activos y Áreas'),
+  'Áreas, Activos y Catálogos': [
+    (code: AppPermissions.areaManage, label: 'Crear, Editar y Eliminar Áreas'),
+    (code: AppPermissions.assetView, label: 'Ver Activos y Árbol Jerárquico'),
+    (
+      code: AppPermissions.assetCreate,
+      label: 'Crear Activos y Clonar / Usar Plantillas'
+    ),
     (code: AppPermissions.assetEdit, label: 'Editar Activos y Equipos de Proceso'),
+    (code: AppPermissions.assetExport, label: 'Exportar Inventario de Activos (PDF / Excel)'),
     (code: AppPermissions.assetTransfer, label: 'Traspasar / Reactivar Activos'),
-    (code: AppPermissions.assetDeleteRequest, label: 'Solicitar Baja'),
+    (
+      code: AppPermissions.assetTemplateManage,
+      label: 'Guardar y Eliminar Plantillas de Activos'
+    ),
+    (
+      code: AppPermissions.catalogManage,
+      label: 'Gestionar Catálogos (Marcas, Unidades y Atributos)'
+    ),
+    (code: AppPermissions.assetDeleteRequest, label: 'Solicitar Baja de Activos'),
     (
       code: AppPermissions.assetDeleteApprove,
-      label: 'Aprobar/Rechazar Baja (Solo Admin)'
+      label: 'Aprobar / Rechazar Bajas (Jefe Mtto / Gerente / Admin)'
     ),
   ],
   'Órdenes de Trabajo': [
-    (code: AppPermissions.workOrderView, label: 'Ver OTs y Reportes'),
-    (code: AppPermissions.workOrderCreate, label: 'Crear / Gestionar OTs'),
-    (code: AppPermissions.workOrderExecute, label: 'Ejecutar OTs (Iniciar / Pausar / Enviar a Revisión)'),
-    (code: AppPermissions.workOrderApprove, label: 'Aprobar Cierre de OT (Jefatura de Mantenimiento)'),
-    (code: AppPermissions.workOrderApproveQuality, label: 'Aprobar Cierre de OT (Calidad / Inocuidad)'),
-    (code: AppPermissions.workOrderPrint, label: 'Imprimir / Exportar OTs'),
+    (code: AppPermissions.workOrderView, label: 'Ver Órdenes de Trabajo'),
+    (code: AppPermissions.workOrderCreate, label: 'Crear / Editar Detalles de OTs'),
+    (
+      code: AppPermissions.workOrderExecute,
+      label: 'Ejecutar OTs (Iniciar / Enviar a Revisión)'
+    ),
+    (code: AppPermissions.workOrderPause, label: 'Pausar Órdenes de Trabajo'),
+    (
+      code: AppPermissions.workOrderReschedule,
+      label: 'Reprogramar Órdenes de Trabajo'
+    ),
+    (
+      code: AppPermissions.workOrderApprove,
+      label: 'Aprobar Cierre de OT · Mtto (Jefe Mtto / Gerente / Admin)'
+    ),
+    (
+      code: AppPermissions.workOrderApproveQuality,
+      label: 'Aprobar Cierre de OT · Calidad (Calidad / Gerente / Admin)'
+    ),
+    (code: AppPermissions.workOrderReopen, label: 'Reabrir / Devolver OT a Ejecución'),
+    (code: AppPermissions.workOrderCancel, label: 'Cancelar Órdenes de Trabajo'),
+    (code: AppPermissions.workOrderPrint, label: 'Imprimir / Exportar OTs (PDF / Excel)'),
   ],
   'Planes Preventivos': [
-    (code: AppPermissions.preventiveView, label: 'Ver Preventivos y Reportes'),
+    (code: AppPermissions.preventiveView, label: 'Ver Planes Preventivos'),
     (
       code: AppPermissions.preventiveManage,
       label: 'Crear / Editar / Pausar Preventivos y Generar OTs'
     ),
+    (
+      code: AppPermissions.preventiveExport,
+      label: 'Exportar Reportes Preventivos (PDF / Excel)'
+    ),
   ],
   'Kardex': [
-    (code: AppPermissions.kardexView, label: 'Ver Kardex'),
+    (code: AppPermissions.kardexView, label: 'Ver Bitácora Kardex'),
   ],
   'Averías': [
-    (code: AppPermissions.breakdownReport, label: 'Reportar Averías'),
-    (code: AppPermissions.breakdownView, label: 'Ver Reportes de Averías'),
+    (code: AppPermissions.breakdownReport, label: 'Reportar Averías y Ver Mis Reportes'),
+    (code: AppPermissions.breakdownView, label: 'Ver Bandeja General de Averías'),
     (
       code: AppPermissions.breakdownManage,
-      label: 'Gestionar Averías (Generar OT / Rechazar)'
+      label: 'Gestionar Averías (Generar OT / Resolver / Rechazar)'
+    ),
+    (
+      code: AppPermissions.breakdownExport,
+      label: 'Exportar Reportes de Averías (PDF / Excel)'
     ),
   ],
   'Personal y Administración': [
-    (code: AppPermissions.employeeManage, label: 'Gestionar Empleados y Puestos'),
+    (code: AppPermissions.employeeView, label: 'Ver Empleados y Puestos'),
+    (code: AppPermissions.employeeManage, label: 'Crear / Editar Empleados y Puestos'),
     (
       code: AppPermissions.userManage,
-      label: 'Gestionar Usuarios y Contraseñas (Solo Admin)'
+      label: 'Gestionar Usuarios, Permisos y Reinicios de Clave'
+    ),
+    (
+      code: AppPermissions.appUpdateManage,
+      label: 'Publicar Actualizaciones Android (APK)'
     ),
   ],
 };
@@ -903,10 +1026,13 @@ class _UserFormDialogState extends State<_UserFormDialog> {
     _selectedRole = widget.editUser?.role ?? UserRole.reportador;
 
     if (isEditing) {
-      _selectedPermissions = {
-        ..._selectedRole.defaultPermissions,
-        ...widget.editUser!.permissions,
-      };
+      final user = widget.editUser!;
+      _selectedPermissions = (user.hasCustomPermissions || user.permissions.isNotEmpty)
+          ? Set<String>.from(user.permissions)
+          : Set<String>.from(_selectedRole.defaultPermissions);
+      _selectedPermissions.removeWhere(
+        (p) => !AppPermissions.isAllowedForRole(_selectedRole, p),
+      );
     } else {
       _selectedPermissions = Set<String>.from(_selectedRole.defaultPermissions);
     }
@@ -1028,6 +1154,13 @@ class _UserFormDialogState extends State<_UserFormDialog> {
     final vm = context.read<UserListViewModel>();
     bool success;
 
+    final defaults = _selectedRole.defaultPermissions;
+    final matchesDefaults = _selectedPermissions.length == defaults.length &&
+        _selectedPermissions.containsAll(defaults);
+    final sanitizedPermissions = _selectedPermissions
+        .where((p) => AppPermissions.isAllowedForRole(_selectedRole, p))
+        .toSet();
+
     if (isEditing) {
       final newPassword = _passwordController.text.isNotEmpty
           ? _passwordController.text
@@ -1038,7 +1171,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
         displayName: _displayNameController.text.trim(),
         role: _selectedRole,
         newPassword: newPassword,
-        permissions: _selectedPermissions,
+        permissions: sanitizedPermissions,
+        hasCustomPermissions: !matchesDefaults,
         employeeId: _selectedEmployee?.id ?? widget.editUser!.employeeId,
       );
     } else {
@@ -1047,7 +1181,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
         displayName: _displayNameController.text.trim(),
         password: _passwordController.text,
         role: _selectedRole,
-        permissions: _selectedPermissions,
+        permissions: sanitizedPermissions,
+        hasCustomPermissions: !matchesDefaults,
         employeeId: _selectedEmployee?.id,
       );
     }
@@ -1086,17 +1221,15 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                 .firstOrNull
             : null);
 
-    return AlertDialog(
+    return AppDialog(
+      maxWidth: 540,
       title: Text(isEditing ? 'Editar Usuario' : 'Crear Nuevo Usuario'),
-      content: SizedBox(
-        width: responsiveDialogWidth(context, 540),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                 // --- Vincular con Empleado del Catálogo ---
                 if (!isEditing || linkedEmp == null) ...[
                   Container(
@@ -1182,42 +1315,39 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                     : const Color(0xFFE2E8F0),
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _selectedEmployee == null
-                                      ? Text(
-                                          vm.employees.isEmpty
-                                              ? 'Toca para cargar empleados del catálogo...'
-                                              : 'Seleccionar empleado para auto-asignar nombre y rol...',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            color: Colors.grey.shade600,
-                                          ),
-                                        )
-                                      : Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              _selectedEmployee!.fullName,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            Text(
-                                              '${_selectedEmployee!.position} · ${_selectedEmployee!.areaName?.isNotEmpty == true ? _selectedEmployee!.areaName! : 'Taller Central'}',
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                color: Color(0xFF64748B),
-                                              ),
-                                            ),
-                                          ],
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final isNarrow = MediaQuery.sizeOf(context).width < 420 || constraints.maxWidth < 340;
+                                final empInfo = _selectedEmployee == null
+                                    ? Text(
+                                        vm.employees.isEmpty
+                                            ? 'Toca para cargar empleados del catálogo...'
+                                            : 'Seleccionar empleado para auto-asignar nombre y rol...',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: Colors.grey.shade600,
                                         ),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton(
+                                      )
+                                    : Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _selectedEmployee!.fullName,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${_selectedEmployee!.position} · ${_selectedEmployee!.areaName?.isNotEmpty == true ? _selectedEmployee!.areaName! : 'Taller Central'}',
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                final searchBtn = OutlinedButton(
                                   onPressed: () => _openEmployeePicker(vm),
                                   style: OutlinedButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
@@ -1240,8 +1370,30 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                ),
-                              ],
+                                );
+
+                                if (isNarrow) {
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      empInfo,
+                                      const SizedBox(height: 8),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: searchBtn,
+                                      ),
+                                    ],
+                                  );
+                                }
+
+                                return Row(
+                                  children: [
+                                    Expanded(child: empInfo),
+                                    const SizedBox(width: 8),
+                                    searchBtn,
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -1465,7 +1617,45 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                           padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: _permissionGroups.entries.map((group) {
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Puedes activar o desactivar cualquier permiso, incluidos los del rol base.',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    if (!(_selectedPermissions.length == roleDefaults.length &&
+                                        _selectedPermissions.containsAll(roleDefaults)))
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            _selectedPermissions =
+                                                Set<String>.from(roleDefaults);
+                                          });
+                                        },
+                                        icon: const Icon(Icons.restart_alt, size: 15),
+                                        label: const Text(
+                                          'Restablecer del rol',
+                                          style: TextStyle(fontSize: 11),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              ..._permissionGroups.entries.map((group) {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -1486,56 +1676,103 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                   ...group.value.map((perm) {
                                     final isFromRole =
                                         roleDefaults.contains(perm.code);
-                                    final isChecked = isFromRole ||
+                                    final isAllowedForRole =
+                                        AppPermissions.isAllowedForRole(
+                                            _selectedRole, perm.code);
+                                    final isChecked = isAllowedForRole &&
                                         _selectedPermissions
                                             .contains(perm.code);
+                                    final isRemovedFromRole =
+                                        isFromRole && !isChecked;
+                                    final isExtra =
+                                        !isFromRole && isChecked;
+
+                                    String? badgeText;
+                                    Color? badgeBg;
+                                    Color? badgeFg;
+                                    if (!isAllowedForRole) {
+                                      badgeText = perm.code ==
+                                              AppPermissions.workOrderApproveQuality
+                                          ? 'Solo Calidad / Gerente / Admin'
+                                          : 'Solo Jefe / Gerente / Admin';
+                                      badgeBg = Colors.grey.shade200;
+                                      badgeFg = Colors.grey.shade700;
+                                    } else if (isRemovedFromRole) {
+                                      badgeText = 'Quitado del rol';
+                                      badgeBg = const Color(0xFFFFEDD5);
+                                      badgeFg = const Color(0xFFC2410C);
+                                    } else if (isFromRole) {
+                                      badgeText = 'Del Rol';
+                                      badgeBg = const Color(0xFF0055A5)
+                                          .withValues(alpha: 0.1);
+                                      badgeFg = const Color(0xFF0055A5);
+                                    } else if (isExtra) {
+                                      badgeText = 'Extra';
+                                      badgeBg = const Color(0xFFDCFCE7);
+                                      badgeFg = const Color(0xFF15803D);
+                                    }
+
                                     return CheckboxListTile(
-                                      title: Row(
+                                      title: Text(
+                                        perm.label,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: !isAllowedForRole
+                                              ? Colors.grey.shade500
+                                              : null,
+                                          decoration: isRemovedFromRole
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                        ),
+                                      ),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Expanded(
-                                            child: Text(
-                                              perm.label,
-                                              style: const TextStyle(
-                                                  fontSize: 12.5),
+                                          Text(
+                                            perm.code,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: Colors.grey.shade500,
+                                              fontFamily: 'monospace',
                                             ),
                                           ),
-                                          if (isFromRole)
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
+                                          if (badgeText != null) ...[
+                                            const SizedBox(height: 4),
+                                            Wrap(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
                                                       horizontal: 6,
                                                       vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF0055A5)
-                                                    .withValues(alpha: 0.1),
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                              ),
-                                              child: const Text(
-                                                'Del Rol',
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: Color(0xFF0055A5),
+                                                  decoration: BoxDecoration(
+                                                    color: badgeBg,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            4),
+                                                  ),
+                                                  child: Text(
+                                                    badgeText,
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: badgeFg,
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
+                                              ],
                                             ),
+                                          ],
                                         ],
-                                      ),
-                                      subtitle: Text(
-                                        perm.code,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.grey.shade500,
-                                          fontFamily: 'monospace',
-                                        ),
                                       ),
                                       value: isChecked,
                                       dense: true,
                                       visualDensity: VisualDensity.compact,
                                       controlAffinity:
                                           ListTileControlAffinity.leading,
-                                      onChanged: isFromRole
+                                      onChanged: !isAllowedForRole
                                           ? null
                                           : (val) {
                                               setState(() {
@@ -1555,7 +1792,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                         height: 1, indent: 12, endIndent: 12),
                                 ],
                               );
-                            }).toList(),
+                            }),
+                            ],
                           ),
                         ),
                     ],
@@ -1573,8 +1811,6 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                 ],
               ],
             ),
-          ),
-        ),
       ),
       actions: [
         TextButton(
@@ -1654,10 +1890,12 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
           _clean(e.areaName ?? '').contains(cleanQ);
     }).toList();
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 580),
         child: Column(

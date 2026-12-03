@@ -1,3 +1,4 @@
+import '../../../../core/utils/text_sanitizer.dart';
 import '../../domain/entities/asset_delete_request.dart';
 
 class AssetDeleteRequestModel extends AssetDeleteRequest {
@@ -49,31 +50,39 @@ class AssetDeleteRequestModel extends AssetDeleteRequest {
         ? subtreeVal
         : int.tryParse(subtreeVal.toString()) ?? 0;
 
+    final rawDecidedBy = (map['decidedByUserName'] ?? map['DecidedByUserName'])?.toString();
+    final rawDecisionReason =
+        (map['decisionReason'] ?? map['DecisionReason'] ?? map['resolutionReason'])?.toString();
+
     return AssetDeleteRequestModel(
       id: id,
       assetId: (map['assetId'] ?? map['AssetCode'] ?? map['assetCode'] ?? '')
           .toString(),
-      assetName: (map['assetName'] ?? map['AssetName'] ?? '').toString(),
+      assetName: TextSanitizer.fixEncoding(
+        (map['assetName'] ?? map['AssetName'] ?? '').toString(),
+      ),
       areaId: (map['areaId'] ?? map['AreaId'] ?? '').toString(),
       status: status,
-      reason: (map['reason'] ?? map['Reason'] ?? '').toString(),
+      reason: TextSanitizer.fixEncoding(
+        (map['reason'] ?? map['Reason'] ?? '').toString(),
+      ),
       requestedByUserId:
           (map['requestedByUserId'] ?? map['RequestedByUserId'] ?? '')
               .toString(),
-      requestedByUserName:
-          (map['requestedByUserName'] ?? map['RequestedByUserName'] ?? '')
-              .toString(),
+      requestedByUserName: TextSanitizer.fixEncoding(
+        (map['requestedByUserName'] ?? map['RequestedByUserName'] ?? '')
+            .toString(),
+      ),
       requestedAt: parseDate(map['requestedAt'] ?? map['RequestedAt']),
       subtreeCount: subtreeCount,
       decidedByUserId:
           (map['decidedByUserId'] ?? map['DecidedByUserId'])?.toString(),
       decidedByUserName:
-          (map['decidedByUserName'] ?? map['DecidedByUserName'])?.toString(),
+          rawDecidedBy != null ? TextSanitizer.fixEncoding(rawDecidedBy) : null,
       decidedAt: parseDate(map['decidedAt'] ?? map['DecidedAt']),
-      decisionReason: (map['decisionReason'] ??
-              map['DecisionReason'] ??
-              map['resolutionReason'])
-          ?.toString(),
+      decisionReason: rawDecisionReason != null
+          ? TextSanitizer.fixEncoding(rawDecisionReason)
+          : null,
     );
   }
 

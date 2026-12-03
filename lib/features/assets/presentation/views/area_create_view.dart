@@ -285,21 +285,24 @@ class _AreaFormState extends State<_AreaForm> {
                           ),
 
                         // Botones de Acción
-                        Row(
-                          children: [
-                            Expanded(
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cancelBtn = ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 46),
                               child: OutlinedButton(
                                 onPressed: vm.isLoading ? null : () => Navigator.of(context).pop(),
                                 style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
-                                child: const Text('Cancelar'),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Cancelar'),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              flex: 2,
+                            );
+                            final saveBtn = ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 46),
                               child: FilledButton.icon(
                                 onPressed: vm.isLoading ? null : _onSave,
                                 icon: vm.isLoading
@@ -312,14 +315,37 @@ class _AreaFormState extends State<_AreaForm> {
                                         ),
                                       )
                                     : const Icon(Icons.check, size: 18),
-                                label: Text(vm.isLoading ? 'Guardando...' : 'Crear Área'),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(vm.isLoading ? 'Guardando...' : 'Crear Área'),
+                                ),
                                 style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
-                            ),
-                          ],
+                            );
+
+                            if (constraints.maxWidth < 260) {
+                              return Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                alignment: WrapAlignment.end,
+                                children: [
+                                  SizedBox(width: constraints.maxWidth, child: saveBtn),
+                                  SizedBox(width: constraints.maxWidth, child: cancelBtn),
+                                ],
+                              );
+                            }
+
+                            return Row(
+                              children: [
+                                Expanded(child: cancelBtn),
+                                const SizedBox(width: 12),
+                                Expanded(flex: 2, child: saveBtn),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),

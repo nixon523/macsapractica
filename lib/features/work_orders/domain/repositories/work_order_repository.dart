@@ -21,6 +21,8 @@ abstract class WorkOrderRepository {
     List<String> requestedWorkTypes = const [],
     String? assignedTo,
     int? assignedStaffCount,
+    bool esPersonalExterno = false,
+    List<int> assignedEmployeeIds = const [],
     double? estimatedHours,
     List<WorkOrderMaterial> materials = const [],
     DateTime? scheduledDate,
@@ -43,6 +45,7 @@ abstract class WorkOrderRepository {
     String? trabajoRealizado,
     String? observaciones,
     String? approvalType,
+    bool isReopen = false,
   });
 
   /// Actualiza los detalles de ejecución de mantenimiento, materiales, informe y firmas.

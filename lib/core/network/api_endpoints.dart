@@ -92,6 +92,8 @@ abstract final class ApiEndpoints {
 
   // Dashboard
   static const String dashboardStats = '/dashboard/estadisticas';
+  static const String dashboardPersonnelProductivity =
+      '/dashboard/productividad-personal';
 
   // Reportes de Operación & Analítica Avanzada
   static const String operationReports         = '/reportes-operacion';

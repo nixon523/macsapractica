@@ -15,6 +15,7 @@ class UpdateWorkOrderStatusParams {
     this.trabajoRealizado,
     this.observaciones,
     this.approvalType,
+    this.isReopen = false,
   });
 
   final String workOrderId;
@@ -28,6 +29,7 @@ class UpdateWorkOrderStatusParams {
   final String? trabajoRealizado;
   final String? observaciones;
   final String? approvalType;
+  final bool isReopen;
 }
 
 class UpdateWorkOrderStatusUseCase
@@ -50,6 +52,7 @@ class UpdateWorkOrderStatusUseCase
       trabajoRealizado: params.trabajoRealizado,
       observaciones: params.observaciones,
       approvalType: params.approvalType,
+      isReopen: params.isReopen,
     );
   }
 }

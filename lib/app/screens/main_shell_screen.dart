@@ -19,7 +19,9 @@ import '../../features/breakdown_reports/presentation/views/report_breakdown_vie
 import '../../features/breakdown_reports/presentation/views/my_reports_view.dart';
 import '../../features/breakdown_reports/presentation/views/breakdown_reports_view.dart';
 import '../../features/breakdown_reports/presentation/viewmodels/breakdown_alerts_viewmodel.dart';
+import '../../features/breakdown_reports/presentation/viewmodels/breakdown_reports_viewmodel.dart';
 import '../../features/breakdown_reports/presentation/viewmodels/my_reports_notifications_viewmodel.dart';
+import '../../features/breakdown_reports/presentation/viewmodels/my_reports_viewmodel.dart';
 import '../../features/auth_permissions/presentation/viewmodels/password_reset_alerts_viewmodel.dart';
 import '../../features/preventive_schedules/presentation/viewmodels/preventive_schedule_viewmodel.dart';
 import '../../features/work_orders/presentation/viewmodels/work_order_alerts_viewmodel.dart';
@@ -73,7 +75,33 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
   DateTime _lastActivityTime = DateTime.now();
   Timer? _inactivityTimer;
   bool _showingInactivityWarning = false;
+  bool _isLoggingOut = false;
   StreamSubscription<String>? _sessionExpiredSubscription;
+
+  void _stopSessionWatchers() {
+    _inactivityTimer?.cancel();
+    _inactivityTimer = null;
+    _sessionExpiredSubscription?.cancel();
+    _sessionExpiredSubscription = null;
+    if (getIt.isRegistered<AppUpdateViewModel>()) {
+      getIt<AppUpdateViewModel>().stop();
+    }
+    if (getIt.isRegistered<BreakdownAlertsViewModel>()) {
+      getIt<BreakdownAlertsViewModel>().stop();
+    }
+    if (getIt.isRegistered<PasswordResetAlertsViewModel>()) {
+      getIt<PasswordResetAlertsViewModel>().stop();
+    }
+    if (getIt.isRegistered<MyReportsNotificationsViewModel>()) {
+      getIt<MyReportsNotificationsViewModel>().stop();
+    }
+    if (getIt.isRegistered<WorkOrderAlertsViewModel>()) {
+      getIt<WorkOrderAlertsViewModel>().stop();
+    }
+    if (getIt.isRegistered<NotificationQueue>()) {
+      getIt<NotificationQueue>().clear();
+    }
+  }
 
   Widget _getContentForSection(_ShellSection section, List<_ShellSection> sections) {
     return _cachedViews.putIfAbsent(
@@ -138,19 +166,25 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
   }
 
   void _handleForcedLogout(String message) {
+    if (_isLoggingOut || !mounted) return;
+    _isLoggingOut = true;
+    _stopSessionWatchers();
     _cachedViews.clear();
     context.read<AuthViewModel>().logout();
+    final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRouter.login,
       (route) => false,
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.redAccent,
-        duration: const Duration(seconds: 5),
-      ),
-    );
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.redAccent,
+          duration: const Duration(seconds: 5),
+        ),
+      );
   }
 
   @override
@@ -184,19 +218,21 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     );
     localNotifications.requestPermissions();
 
-    if (user.isAdmin || user.role == UserRole.jefe || user.hasPermission(AppPermissions.breakdownManage)) {
+    if (user.hasPermission(AppPermissions.breakdownManage)) {
       getIt<BreakdownAlertsViewModel>().start();
     }
-    if (user.isAdmin || user.hasPermission(AppPermissions.userManage)) {
+    if (user.hasPermission(AppPermissions.userManage)) {
       getIt<PasswordResetAlertsViewModel>().start();
     }
-    if (user.role == UserRole.reportador || user.hasPermission(AppPermissions.breakdownReport)) {
+    if (user.hasPermission(AppPermissions.breakdownReport)) {
       getIt<MyReportsNotificationsViewModel>().start(user.userId);
     }
-    // Alerta de OTs pendientes/vencidas para roles que gestionan OTs
-    if (user.isAdmin || user.role == UserRole.jefe ||
-        user.hasPermission(AppPermissions.workOrderView) ||
-        user.hasPermission(AppPermissions.workOrderCreate)) {
+    // Alerta de OTs pendientes/vencidas para usuarios con acceso a OTs
+    if (user.hasPermission(AppPermissions.workOrderView) ||
+        user.hasPermission(AppPermissions.workOrderCreate) ||
+        user.hasPermission(AppPermissions.workOrderExecute) ||
+        user.hasPermission(AppPermissions.workOrderApprove) ||
+        user.hasPermission(AppPermissions.workOrderApproveQuality)) {
       getIt<WorkOrderAlertsViewModel>().start();
     }
 
@@ -207,14 +243,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _inactivityTimer?.cancel();
-    _sessionExpiredSubscription?.cancel();
-    getIt<AppUpdateViewModel>().stop();
-    getIt<BreakdownAlertsViewModel>().stop();
-    getIt<PasswordResetAlertsViewModel>().stop();
-    getIt<MyReportsNotificationsViewModel>().stop();
-    getIt<WorkOrderAlertsViewModel>().stop();
-    getIt<NotificationQueue>().clear();
+    _stopSessionWatchers();
     super.dispose();
   }
 
@@ -311,8 +340,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     if (user.hasPermission(AppPermissions.dashboardView)) {
       sections.add(_ShellSection.dashboard);
     }
-    if (user.hasPermission(AppPermissions.operationReportView) ||
-        user.hasPermission(AppPermissions.dashboardView)) {
+    if (user.hasPermission(AppPermissions.operationReportView)) {
       sections.add(_ShellSection.operationReports);
       sections.add(_ShellSection.maintenanceAnalytics);
     }
@@ -324,11 +352,16 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     if (user.hasPermission(AppPermissions.assetView) ||
         user.hasPermission(AppPermissions.assetCreate) ||
         user.hasPermission(AppPermissions.assetEdit) ||
-        user.hasPermission(AppPermissions.assetTransfer)) {
+        user.hasPermission(AppPermissions.assetTransfer) ||
+        user.hasPermission(AppPermissions.areaManage) ||
+        user.hasPermission(AppPermissions.assetExport)) {
       sections.add(_ShellSection.assets);
     }
     if (user.hasPermission(AppPermissions.workOrderView) ||
         user.hasPermission(AppPermissions.workOrderCreate) ||
+        user.hasPermission(AppPermissions.workOrderExecute) ||
+        user.hasPermission(AppPermissions.workOrderApprove) ||
+        user.hasPermission(AppPermissions.workOrderApproveQuality) ||
         user.hasPermission(AppPermissions.workOrderPrint)) {
       sections.add(_ShellSection.workOrders);
     }
@@ -348,12 +381,11 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     }
 
     // Administración del Sistema
-    if (user.hasPermission(AppPermissions.assetDeleteApprove) ||
-        user.hasPermission(AppPermissions.assetDeleteRequest)) {
+    if (user.hasPermission(AppPermissions.assetDeleteApprove)) {
       sections.add(_ShellSection.deletionRequests);
     }
-    if (user.hasPermission(AppPermissions.employeeManage) ||
-        user.hasPermission(AppPermissions.userManage)) {
+    if (user.hasPermission(AppPermissions.employeeView) ||
+        user.hasPermission(AppPermissions.employeeManage)) {
       sections.add(_ShellSection.employees);
     }
     if (user.hasPermission(AppPermissions.userManage)) {
@@ -414,12 +446,44 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     };
   }
 
+  /// Cierra cualquier vista apilada (detalles/formularios) y navega a la sección del shell.
+  void _navigateToSection(_ShellSection section, AppUser user) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    final sections = _sectionsFor(user);
+    final index = sections.indexOf(section);
+    if (index < 0) return;
+
+    final wasCached = _cachedViews.containsKey(section);
+    setState(() {
+      _selectedIndex = index;
+      if (section == _ShellSection.myReports) {
+        getIt<MyReportsNotificationsViewModel>().markSectionSeen();
+      }
+    });
+
+    if (!wasCached) return;
+
+    if (section == _ShellSection.breakdownReports &&
+        getIt.isRegistered<BreakdownReportsViewModel>()) {
+      final now = DateTime.now();
+      final sevenDaysAgo = now.subtract(const Duration(days: 6));
+      getIt<BreakdownReportsViewModel>().load(
+        startDate: DateTime(sevenDaysAgo.year, sevenDaysAgo.month, sevenDaysAgo.day),
+        endDate: DateTime(now.year, now.month, now.day, 23, 59, 59),
+      );
+    } else if (section == _ShellSection.myReports &&
+        getIt.isRegistered<MyReportsViewModel>()) {
+      getIt<MyReportsViewModel>().load(user.userId);
+    }
+  }
+
   /// Maneja los taps en notificaciones nativas de Android / sistema.
   void _handleNotificationPayload(String? payload) {
     if (payload == null || !mounted) return;
     final user = context.read<AuthViewModel>().currentUser;
     if (user == null) return;
-    final sections = _sectionsFor(user);
 
     _ShellSection? targetSection;
     if (payload.startsWith('breakdown:')) {
@@ -433,13 +497,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     }
 
     if (targetSection != null) {
-      final index = sections.indexOf(targetSection);
-      if (index >= 0) {
-        setState(() => _selectedIndex = index);
-        if (targetSection == _ShellSection.myReports) {
-          getIt<MyReportsNotificationsViewModel>().markSectionSeen();
-        }
-      }
+      _navigateToSection(targetSection, user);
     }
   }
 
@@ -472,11 +530,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
               '${report.assetId} — ${report.assetName} '
               '(Área ${report.areaId}).',
           actionLabel: 'Ver',
-          onAction: () {
-            final sections = _sectionsFor(user);
-            final index = sections.indexOf(_ShellSection.breakdownReports);
-            if (index >= 0) setState(() => _selectedIndex = index);
-          },
+          onAction: () => _navigateToSection(_ShellSection.breakdownReports, user),
           soundCallback: () => getIt<NotificationSound>().play(),
         ),
       );
@@ -525,16 +579,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
           iconColor: isAccepted ? Colors.greenAccent : Colors.redAccent,
           message: message,
           actionLabel: 'Ver',
-          onAction: () {
-            final sections = _sectionsFor(user);
-            final index = sections.indexOf(_ShellSection.myReports);
-            if (index >= 0) {
-              setState(() {
-                _selectedIndex = index;
-                getIt<MyReportsNotificationsViewModel>().markSectionSeen();
-              });
-            }
-          },
+          onAction: () => _navigateToSection(_ShellSection.myReports, user),
         ),
       );
     });
@@ -569,11 +614,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
               '${requestUser.displayName ?? requestUser.username} '
               '(@${requestUser.username}) solicitó una clave temporal.',
           actionLabel: 'Atender',
-          onAction: () {
-            final sections = _sectionsFor(user);
-            final index = sections.indexOf(_ShellSection.users);
-            if (index >= 0) setState(() => _selectedIndex = index);
-          },
+          onAction: () => _navigateToSection(_ShellSection.users, user),
           soundCallback: () => getIt<NotificationSound>().play(),
         ),
       );
@@ -611,11 +652,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
               '${order.displayCorrelative} — ${order.assetName} '
               '(${order.description}).',
           actionLabel: 'Ver',
-          onAction: () {
-            final sections = _sectionsFor(user);
-            final index = sections.indexOf(_ShellSection.workOrders);
-            if (index >= 0) setState(() => _selectedIndex = index);
-          },
+          onAction: () => _navigateToSection(_ShellSection.workOrders, user),
           soundCallback: () => getIt<NotificationSound>().play(),
         ),
       );
@@ -662,17 +699,18 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     _showReportOutcomeAlert(reportsVm, user);
 
     final resetAlertsVm = context.watch<PasswordResetAlertsViewModel>();
-    if (user.isAdmin) {
+    if (user.hasPermission(AppPermissions.userManage)) {
       _showPasswordResetAlert(resetAlertsVm, user);
     }
 
     final preventiveVm = context.watch<PreventiveScheduleViewModel>();
 
     final woAlertsVm = context.watch<WorkOrderAlertsViewModel>();
-    if (user.isAdmin ||
-        user.role == UserRole.jefe ||
-        user.hasPermission(AppPermissions.workOrderView) ||
-        user.hasPermission(AppPermissions.workOrderCreate)) {
+    if (user.hasPermission(AppPermissions.workOrderView) ||
+        user.hasPermission(AppPermissions.workOrderCreate) ||
+        user.hasPermission(AppPermissions.workOrderExecute) ||
+        user.hasPermission(AppPermissions.workOrderApprove) ||
+        user.hasPermission(AppPermissions.workOrderApproveQuality)) {
       _showWorkOrderAlert(woAlertsVm, user);
     }
 
@@ -783,6 +821,9 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     }
 
     void onLogout() {
+      if (_isLoggingOut) return;
+      _isLoggingOut = true;
+      _stopSessionWatchers();
       _cachedViews.clear();
       context.read<AuthViewModel>().logout();
       Navigator.pushReplacementNamed(context, AppRouter.login);
@@ -817,7 +858,11 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     final mainScaffold = isMobile
         ? Scaffold(
             appBar: AppBar(
-              title: Text(_getTitle(safeIndex, user, sections)),
+              title: Text(
+                _getTitle(safeIndex, user, sections),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               // En móvil el AppBar muestra el ícono de menú automáticamente.
             ),
             drawer: Drawer(

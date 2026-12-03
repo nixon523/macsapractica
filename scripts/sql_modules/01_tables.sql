@@ -150,6 +150,12 @@ IF TYPE_ID(N'dbo.TipoListaTexto') IS NULL
     );
 GO
 
+IF TYPE_ID(N'dbo.TipoListaEnteros') IS NULL
+    CREATE TYPE dbo.TipoListaEnteros AS TABLE (
+        Valor INT NOT NULL
+    );
+GO
+
 IF TYPE_ID(N'dbo.TipoMaterialOrdenTrabajo') IS NULL
     CREATE TYPE dbo.TipoMaterialOrdenTrabajo AS TABLE (
         NumeroLinea INT            NOT NULL,
@@ -313,6 +319,7 @@ CREATE TABLE dbo.Empleado (
     NombreArea         NVARCHAR(200) NULL,
     EsMantenimiento    BIT NOT NULL CONSTRAINT DF_Empleado_EsMantenimiento DEFAULT (1),
     Activo             BIT NOT NULL CONSTRAINT DF_Empleado_Activo DEFAULT (1),
+    FechaIngreso       DATE NULL,
     CreadoEn           DATETIME2(3) NOT NULL CONSTRAINT DF_Empleado_CreadoEn DEFAULT (SYSUTCDATETIME()),
     ActualizadoEn      DATETIME2(3) NOT NULL CONSTRAINT DF_Empleado_ActualizadoEn DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT FK_Empleado_Puesto FOREIGN KEY (PuestoId) REFERENCES dbo.Puesto(PuestoId),
@@ -581,6 +588,7 @@ CREATE TABLE dbo.OrdenTrabajo (
     CreadoPorUsuarioId          INT           NULL,
     CreadoPorNombreUsuario      NVARCHAR(100) NULL,
     PlanPreventivoId            NVARCHAR(20)  NULL,
+    EsPersonalExterno           BIT           NOT NULL CONSTRAINT DF_OT_EsPersonalExterno DEFAULT (0),
     ActualizadoEn               DATETIME2(3)  NULL,
     CreadoEn                    DATETIME2(3)  NOT NULL CONSTRAINT DF_OT_CreadoEn DEFAULT (SYSUTCDATETIME()),
     VersionFila                 ROWVERSION,
@@ -626,6 +634,22 @@ CREATE TABLE dbo.TipoTrabajoOrdenTrabajo (
         ('electric','mechanical','urgency','refrigeration','plumbing','preventive','corrective','scheduled')),
     CONSTRAINT FK_TTOT_Orden FOREIGN KEY (OrdenTrabajoId) REFERENCES dbo.OrdenTrabajo(OrdenTrabajoId) ON DELETE CASCADE
 );
+GO
+
+CREATE TABLE dbo.OrdenTrabajoPersonal (
+    OrdenTrabajoId NVARCHAR(20) NOT NULL,
+    EmpleadoId     INT          NOT NULL,
+    EsResponsable  BIT          NOT NULL CONSTRAINT DF_OTP_EsResp DEFAULT (0),
+    AsignadoEn     DATETIME2(3) NOT NULL CONSTRAINT DF_OTP_AsignadoEn DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_OrdenTrabajoPersonal PRIMARY KEY (OrdenTrabajoId, EmpleadoId),
+    CONSTRAINT FK_OTP_OrdenTrabajo FOREIGN KEY (OrdenTrabajoId) REFERENCES dbo.OrdenTrabajo(OrdenTrabajoId) ON DELETE CASCADE,
+    CONSTRAINT FK_OTP_Empleado     FOREIGN KEY (EmpleadoId)     REFERENCES dbo.Empleado(EmpleadoId)
+);
+GO
+
+CREATE NONCLUSTERED INDEX IX_OrdenTrabajoPersonal_EmpleadoId
+    ON dbo.OrdenTrabajoPersonal (EmpleadoId)
+    INCLUDE (OrdenTrabajoId, AsignadoEn);
 GO
 
 -- ----------------------------------------------------------------------------
