@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import 'package:macsapractica/app/di/get_it.dart';
@@ -11,10 +13,7 @@ import 'area_search_dialog.dart';
 
 /// Modal dialog for cloning an asset and its entire subtree to a target area.
 class CloneAssetTreeDialog extends StatefulWidget {
-  const CloneAssetTreeDialog({
-    super.key,
-    required this.sourceAsset,
-  });
+  const CloneAssetTreeDialog({super.key, required this.sourceAsset});
 
   final Asset sourceAsset;
 
@@ -49,7 +48,9 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
   @override
   void initState() {
     super.initState();
-    _nameCtrl = TextEditingController(text: '${widget.sourceAsset.name} (Copia)');
+    _nameCtrl = TextEditingController(
+      text: '${widget.sourceAsset.name} (Copia)',
+    );
     _serialCtrl = TextEditingController();
     _observationsCtrl = TextEditingController(
       text: widget.sourceAsset.observations ?? '',
@@ -68,7 +69,9 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
             break;
           }
         }
-        final resolvedArea = currentArea ?? (areaVm.state.areas.isNotEmpty ? areaVm.state.areas.first : null);
+        final resolvedArea =
+            currentArea ??
+            (areaVm.state.areas.isNotEmpty ? areaVm.state.areas.first : null);
         if (resolvedArea != null) {
           setState(() {
             _selectedAreaName = resolvedArea.name;
@@ -124,14 +127,20 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
 
     try {
       final cloneUseCase = getIt<CloneAssetTreeUseCase>();
-      final result = await cloneUseCase(CloneAssetTreeParams(
-        sourceAssetCode: widget.sourceAsset.id,
-        targetAreaId: _selectedAreaId!,
-        newRootName: _nameCtrl.text.trim(),
-        newSerial: _serialCtrl.text.trim().isEmpty ? null : _serialCtrl.text.trim(),
-        observations: _observationsCtrl.text.trim().isEmpty ? null : _observationsCtrl.text.trim(),
-        copyAttributes: _copyAttributes,
-      ));
+      final result = await cloneUseCase(
+        CloneAssetTreeParams(
+          sourceAssetCode: widget.sourceAsset.id,
+          targetAreaId: _selectedAreaId!,
+          newRootName: _nameCtrl.text.trim(),
+          newSerial: _serialCtrl.text.trim().isEmpty
+              ? null
+              : _serialCtrl.text.trim(),
+          observations: _observationsCtrl.text.trim().isEmpty
+              ? null
+              : _observationsCtrl.text.trim(),
+          copyAttributes: _copyAttributes,
+        ),
+      );
 
       if (mounted) {
         Navigator.of(context).pop(result);
@@ -152,20 +161,23 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
     final areaVm = context.watch<AreaListViewModel>();
     final areas = areaVm.state.areas;
 
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
+
     return AppDialog(
       maxWidth: 520,
       scrollable: true,
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.indigo.shade50,
-          borderRadius: BorderRadius.circular(8),
+          color: appColors.infoContainer,
+          borderRadius: AppRadius.allMd,
         ),
-        child: Icon(Icons.copy_all, color: Colors.indigo.shade700, size: 24),
+        child: Icon(Icons.copy_all, color: primary, size: 24),
       ),
       title: const Text(
         'Duplicar Estructura de Activo',
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
       ),
       content: Form(
         key: _formKey,
@@ -177,38 +189,45 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.shade200),
+                color: appColors.neutralSurface,
+                borderRadius: AppRadius.allMd,
+                border: Border.all(color: appColors.neutralBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.info_outline, size: 18, color: Colors.blue.shade800),
+                      Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: primary,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Origen: ${widget.sourceAsset.id} - ${widget.sourceAsset.name}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
                             fontSize: 13,
-                            color: Colors.blue.shade900,
+                            color: Color(0xFF0F172A),
                           ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  const Text(
                     'Se duplicará el equipo raíz junto con todos sus sub-equipos y partes de forma jerárquica con nuevos correlativos automáticos.',
-                    style: TextStyle(fontSize: 12, color: Colors.blue.shade900),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF334155)),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  const Text(
                     '• Las imágenes NO se clonarán (los nuevos componentes iniciarán sin foto).\n• Los números de serie en subcomponentes se reiniciarán.',
-                    style: TextStyle(fontSize: 11.5, color: Colors.blue.shade800),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ],
               ),
@@ -218,21 +237,30 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
             // Selector de Área Destino
             Text(
               'Área de Destino *',
-              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 6),
             InkWell(
               onTap: _isCloning ? null : () => _pickArea(areas),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadius.allMd,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: Colors.grey.shade400),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.allMd,
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 20, color: Color(0xFF0055A5)),
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 20,
+                      color: Color(0xFF0055A5),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -241,8 +269,12 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
                             : 'Seleccione área de destino...',
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: _selectedAreaId != null ? FontWeight.w600 : FontWeight.normal,
-                          color: _selectedAreaId != null ? Colors.black87 : Colors.grey.shade600,
+                          fontWeight: _selectedAreaId != null
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: _selectedAreaId != null
+                              ? Colors.black87
+                              : Colors.grey.shade600,
                         ),
                       ),
                     ),
@@ -260,7 +292,6 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
               decoration: const InputDecoration(
                 labelText: 'Nombre del nuevo equipo raíz *',
                 hintText: 'Ej: Clasificadora 2',
-                border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.label_outline),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
@@ -276,7 +307,6 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
               decoration: const InputDecoration(
                 labelText: 'N° de Serie nuevo equipo raíz (opcional)',
                 hintText: 'Dejar vacío si no se conoce la serie aún',
-                border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.qr_code),
               ),
             ),
@@ -289,8 +319,8 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Observaciones (opcional)',
-                hintText: 'Notas sobre la clonación o condiciones del equipo...',
-                border: OutlineInputBorder(),
+                hintText:
+                    'Notas sobre la clonación o condiciones del equipo...',
                 prefixIcon: Icon(Icons.notes_outlined),
               ),
             ),
@@ -300,7 +330,9 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _copyAttributes,
-              onChanged: _isCloning ? null : (val) => setState(() => _copyAttributes = val),
+              onChanged: _isCloning
+                  ? null
+                  : (val) => setState(() => _copyAttributes = val),
               title: const Text(
                 '¿Copiar atributos técnicos en los componentes?',
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
@@ -316,18 +348,27 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.red.shade200),
+                  color: appColors.dangerContainer,
+                  borderRadius: AppRadius.allSm,
+                  border: Border.all(
+                    color: appColors.danger.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.error_outline, size: 18, color: Colors.red.shade800),
+                    Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: appColors.danger,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: appColors.danger,
+                        ),
                       ),
                     ),
                   ],
@@ -343,15 +384,15 @@ class _CloneAssetTreeDialogState extends State<CloneAssetTreeDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.indigo.shade700,
-          ),
           onPressed: _isCloning ? null : _submit,
           icon: _isCloning
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.copy_all, size: 18),
           label: Text(_isCloning ? 'Duplicando...' : 'Duplicar Estructura'),

@@ -111,8 +111,8 @@ class WorkOrderReportPdfBuilder {
             PdfReportStyle.buildSignatureBlock(
               signatures: const [
                 ('Ejecutor', 'Personal de Mantenimiento'),
-                ('Calidad / Inocuidad', '2.ª firma'),
-                ('Jefe de Mantenimiento', '3.ª firma'),
+                ('Calidad / Inocuidad', 'Validación de Calidad'),
+                ('Jefatura de Mantenimiento', 'Validación de Mantenimiento'),
               ],
             ),
           ];

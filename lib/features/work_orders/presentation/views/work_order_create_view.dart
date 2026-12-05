@@ -132,7 +132,7 @@ class _WorkOrderCreateViewState extends State<WorkOrderCreateView> {
           title: Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               fontSize: 16.5,
               letterSpacing: -0.2,
             ),
@@ -408,7 +408,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
         Container(
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor, width: 1),
             boxShadow: [
               BoxShadow(
@@ -472,7 +472,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                           : 'Emisión de Orden de Trabajo'),
                                   style: TextStyle(
                                     fontSize: 16.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     letterSpacing: -0.2,
                                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   ),
@@ -491,7 +491,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                     'REG.GMC-MTN-001',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                       fontFamily: 'monospace',
                                       color: Color(0xFF0055A5),
                                     ),
@@ -531,7 +531,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
         Container(
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor, width: 1),
             boxShadow: [
               BoxShadow(
@@ -562,7 +562,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 'ÁREA OPERATIVA DE UBICACIÓN *',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                   color: Color(0xFF475569),
                 ),
@@ -593,7 +593,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 'ACTIVO O EQUIPO AFECTADO *',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                   color: Color(0xFF475569),
                 ),
@@ -706,7 +706,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                               child: Text(
                                 'Orden de trabajo activa en este activo (${pendingWo?.id ?? ""})',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                   color: Color(0xFF92400E),
                                 ),
@@ -733,7 +733,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 'NATURALEZA DEL MANTENIMIENTO',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                   color: Color(0xFF475569),
                 ),
@@ -764,7 +764,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                   'Correctivo',
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    fontWeight: vm.isCorrective ? FontWeight.w700 : FontWeight.w500,
+                                    fontWeight: vm.isCorrective ? FontWeight.w600 : FontWeight.w500,
                                     color: vm.isCorrective
                                         ? (isDark ? Colors.white : const Color(0xFFB45309))
                                         : secondaryText,
@@ -807,7 +807,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             'Correctivo (Atención a Fallas)',
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: vm.isCorrective ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: vm.isCorrective ? FontWeight.w600 : FontWeight.w500,
                               color: vm.isCorrective
                                   ? (isDark ? Colors.white : const Color(0xFFB45309))
                                   : secondaryText,
@@ -840,7 +840,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                   'Preventivo',
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    fontWeight: vm.isPreventive ? FontWeight.w700 : FontWeight.w500,
+                                    fontWeight: vm.isPreventive ? FontWeight.w600 : FontWeight.w500,
                                     color: vm.isPreventive
                                         ? (isDark ? Colors.white : const Color(0xFF0055A5))
                                         : secondaryText,
@@ -883,7 +883,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             'Preventivo (Planificado)',
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: vm.isPreventive ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: vm.isPreventive ? FontWeight.w600 : FontWeight.w500,
                               color: vm.isPreventive
                                   ? (isDark ? Colors.white : const Color(0xFF0055A5))
                                   : secondaryText,
@@ -910,7 +910,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             decoration: BoxDecoration(
                               color: vm.isCorrective
                                   ? const Color(0xFFD97706).withValues(alpha: isDark ? 0.18 : 0.08)
-                                  : (isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA)),
+                                  : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: vm.isCorrective ? const Color(0xFFD97706) : borderColor,
@@ -934,7 +934,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             decoration: BoxDecoration(
                               color: vm.isPreventive
                                   ? const Color(0xFF0055A5).withValues(alpha: isDark ? 0.2 : 0.08)
-                                  : (isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA)),
+                                  : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: vm.isPreventive ? const Color(0xFF0055A5) : borderColor,
@@ -956,7 +956,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 'ESPECIALIDAD / TIPO DE TRABAJO SOLICITADO',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                   color: Color(0xFF475569),
                 ),
@@ -977,7 +977,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                     checkmarkColor: const Color(0xFF0055A5),
                     labelStyle: TextStyle(
                       fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: isSelected ? const Color(0xFF0055A5) : (isDark ? Colors.white70 : const Color(0xFF334155)),
                     ),
                     shape: RoundedRectangleBorder(
@@ -1003,11 +1003,11 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 style: const TextStyle(fontSize: 13.5),
                 decoration: InputDecoration(
                   labelText: 'DESCRIPCIÓN TÉCNICA DEL TRABAJO O FALLA *',
-                  labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                  labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.5),
                   hintText: 'Especifica las tareas a realizar, ajustes o piezas a revisar...',
                   alignLabelWithHint: true,
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA),
+                  fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   contentPadding: const EdgeInsets.all(14),
                 ),
@@ -1054,7 +1054,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                       'Evidencia Fotográfica de la Avería #${vm.report!.id}',
                                       style: const TextStyle(
                                         fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w600,
                                         color: Color(0xFF0055A5),
                                       ),
                                     ),
@@ -1111,7 +1111,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       labelText: 'PERSONAL ASIGNADO (CANTIDAD)',
-                      labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                      labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.5),
                       hintText: 'Ej: 2',
                       prefixIcon: const Icon(Icons.people_outline, size: 18),
                       filled: true,
@@ -1135,7 +1135,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       labelText: 'HORAS ESTIMADAS (HRS ENTERAS)',
-                      labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                      labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.5),
                       hintText: 'Ej: 2',
                       prefixIcon: const Icon(Icons.access_time, size: 18),
                       filled: true,
@@ -1171,7 +1171,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: borderColor),
                 ),
                 child: Column(
@@ -1191,7 +1191,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             Flexible(
                               child: Text(
                                 'RESPONSABLE(S) DE MANTENIMIENTO',
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 0.5),
                               ),
                             ),
                           ],
@@ -1205,7 +1205,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             ),
                             onPressed: _openTechnicianSelectorDialog,
                             icon: const Icon(Icons.person_add_alt_1, size: 16),
-                            label: const Text('Catálogo de Técnicos', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            label: const Text('Catálogo de Técnicos', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           ),
                       ],
                     ),
@@ -1245,7 +1245,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                           avatar: Icon(
                             Icons.business_center_outlined,
                             size: 16,
-                            color: vm.esPersonalExterno ? Colors.white : const Color(0xFF7C3AED),
+                            color: vm.esPersonalExterno ? Colors.white : const Color(0xFF0055A5),
                           ),
                           label: Text(
                             'Personal Externo / Contratista',
@@ -1256,7 +1256,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             ),
                           ),
                           selected: vm.esPersonalExterno,
-                          selectedColor: const Color(0xFF7C3AED),
+                          selectedColor: const Color(0xFF0055A5),
                           onSelected: (_) {
                             setState(() {
                               _assignedEmployeeIds.clear();
@@ -1470,7 +1470,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                   ),
                   child: Text(
                     'No se han agregado materiales o refacciones a esta orden.',
-                    style: TextStyle(fontSize: 12, color: secondaryText, fontStyle: FontStyle.italic),
+                    style: TextStyle(fontSize: 12, color: secondaryText),
                   ),
                 )
               else
@@ -1502,7 +1502,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                                 '${idx + 1}',
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   color: Color(0xFF0055A5),
                                 ),
                               ),
@@ -1522,7 +1522,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                               ),
                               child: Text(
                                 '${mat.quantity} ${mat.unit}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -1562,7 +1562,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                       priority: WorkOrderPriority.low,
                       badgeText: 'Nivel 1',
                       label: 'Baja Prioridad',
-                      color: const Color(0xFF059669),
+                      color: const Color(0xFF475569),
                       isSelected: vm.priority == WorkOrderPriority.low,
                       onTap: () => vm.setPriority(WorkOrderPriority.low),
                       isDark: isDark,
@@ -1650,7 +1650,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                             ? 'Activo con OT Pendiente (${vm.getOpenWorkOrderForAsset(vm.assetId)?.id ?? ""})'
                             : 'Emitir Orden de Trabajo (REG.GMC-MTN-001)'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.2),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2),
                   ),
                 ),
               ),
@@ -1687,7 +1687,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
             stepNumber,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: Color(0xFF0055A5),
               letterSpacing: -0.5,
             ),
@@ -1702,7 +1702,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 title,
                 style: TextStyle(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: isDark ? Colors.white : const Color(0xFF1E293B),
                 ),
@@ -1752,7 +1752,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
               style: const TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: Color(0xFF0055A5),
               ),
             ),
@@ -1800,7 +1800,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
               style: const TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: Color(0xFF0055A5),
               ),
             ),
@@ -1862,7 +1862,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
         style: const TextStyle(
           fontFamily: 'monospace',
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: Color(0xFF0055A5),
         ),
       ),
@@ -2138,7 +2138,7 @@ class _PriorityOptionCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected
                 ? color.withValues(alpha: isDark ? 0.15 : 0.06)
-                : (isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA)),
+                : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected ? color : borderColor,
@@ -2158,7 +2158,7 @@ class _PriorityOptionCard extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     fontSize: 12.5,
                     color: isSelected ? (isDark ? Colors.white : color) : (isDark ? Colors.white70 : const Color(0xFF334155)),
                   ),
@@ -2226,7 +2226,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
     }).toList();
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -2258,7 +2258,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                           'Seleccionar Área Operativa',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -2381,7 +2381,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                                 style: TextStyle(
                                   fontFamily: 'monospace',
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: isSelected ? Colors.white : const Color(0xFF0055A5),
                                 ),
                               ),
@@ -2390,7 +2390,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                               area.name,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                               ),
                             ),
                             subtitle: area.costCenter.isNotEmpty
@@ -2475,7 +2475,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
     }).toList();
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -2507,7 +2507,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                           'Seleccionar Equipo Afectado',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -2637,7 +2637,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w600,
                                         color: Color(0xFF92400E),
                                       ),
                                     ),
@@ -2672,7 +2672,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                               style: TextStyle(
                                 fontFamily: 'monospace',
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: isSelected ? Colors.white : const Color(0xFF0055A5),
                               ),
                             ),
@@ -2681,7 +2681,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                             asset.name,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                             ),
                           ),
                           subtitle: isNarrow

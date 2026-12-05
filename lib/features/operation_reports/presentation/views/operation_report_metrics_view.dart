@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/entities/operation_report.dart';
@@ -177,7 +178,7 @@ class _MetricsBody extends StatelessWidget {
       children: [
         // KPI Principal: Disponibilidad
         Card(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
           child: Padding(
             padding: EdgeInsets.all(isMobile ? 18 : 24),
             child: Column(
@@ -204,7 +205,7 @@ class _MetricsBody extends StatelessWidget {
                   valueColor: AlwaysStoppedAnimation<Color>(
                       _dispColor(m.disponibilidadPct, colors)),
                   minHeight: 12,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: AppRadius.allSm,
                 ),
                 const SizedBox(height: 12),
                 Text(

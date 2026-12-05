@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/entities/kardex_log.dart';
@@ -75,12 +76,33 @@ class _KardexListViewState extends State<KardexListView> {
           break;
         case 'ayer':
           final yesterday = now.subtract(const Duration(days: 1));
-          _startDate = DateTime(yesterday.year, yesterday.month, yesterday.day, 0, 0, 0);
-          _endDate = DateTime(yesterday.year, yesterday.month, yesterday.day, 23, 59, 59);
+          _startDate = DateTime(
+            yesterday.year,
+            yesterday.month,
+            yesterday.day,
+            0,
+            0,
+            0,
+          );
+          _endDate = DateTime(
+            yesterday.year,
+            yesterday.month,
+            yesterday.day,
+            23,
+            59,
+            59,
+          );
           break;
         case '7dias':
           final sevenDaysAgo = now.subtract(const Duration(days: 6));
-          _startDate = DateTime(sevenDaysAgo.year, sevenDaysAgo.month, sevenDaysAgo.day, 0, 0, 0);
+          _startDate = DateTime(
+            sevenDaysAgo.year,
+            sevenDaysAgo.month,
+            sevenDaysAgo.day,
+            0,
+            0,
+            0,
+          );
           _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
           break;
         case 'mes':
@@ -116,8 +138,22 @@ class _KardexListViewState extends State<KardexListView> {
     if (picked != null) {
       setState(() {
         _selectedPreset = 'personalizado';
-        _startDate = DateTime(picked.start.year, picked.start.month, picked.start.day, 0, 0, 0);
-        _endDate = DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59);
+        _startDate = DateTime(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+          0,
+          0,
+          0,
+        );
+        _endDate = DateTime(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+          23,
+          59,
+          59,
+        );
       });
       _loadData();
     }
@@ -148,14 +184,16 @@ class _KardexListViewState extends State<KardexListView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<KardexListViewModel>();
-    final isEntityDetail = widget.entityId != null && widget.entityId!.isNotEmpty;
+    final isEntityDetail =
+        widget.entityId != null && widget.entityId!.isNotEmpty;
 
     final filteredLogs = _filterLogs(vm.logs);
 
     final content = LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 850;
-        final isTablet = constraints.maxWidth >= 550 && constraints.maxWidth < 850;
+        final isTablet =
+            constraints.maxWidth >= 550 && constraints.maxWidth < 850;
 
         return Column(
           children: [
@@ -163,9 +201,7 @@ class _KardexListViewState extends State<KardexListView> {
               _buildFilterSection(isDesktop: isDesktop, isTablet: isTablet),
               const Divider(height: 1),
             ],
-            Expanded(
-              child: _buildBody(vm, filteredLogs),
-            ),
+            Expanded(child: _buildBody(vm, filteredLogs)),
           ],
         );
       },
@@ -190,7 +226,10 @@ class _KardexListViewState extends State<KardexListView> {
     return content;
   }
 
-  Widget _buildFilterSection({required bool isDesktop, required bool isTablet}) {
+  Widget _buildFilterSection({
+    required bool isDesktop,
+    required bool isTablet,
+  }) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -249,9 +288,11 @@ class _KardexListViewState extends State<KardexListView> {
       final s = _startDate!;
       final e = _endDate!;
       if (s.year == e.year && s.month == e.month && s.day == e.day) {
-        label = 'Hoy: ${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year}';
+        label =
+            'Hoy: ${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year}';
       } else {
-        label = '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year} '
+        label =
+            '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year} '
             '➔ ${e.day.toString().padLeft(2, '0')}/${e.month.toString().padLeft(2, '0')}/${e.year}';
       }
     } else {
@@ -260,7 +301,11 @@ class _KardexListViewState extends State<KardexListView> {
 
     return OutlinedButton.icon(
       onPressed: _selectDateRange,
-      icon: Icon(Icons.calendar_today_outlined, size: 18, color: colors.primary),
+      icon: Icon(
+        Icons.calendar_today_outlined,
+        size: 18,
+        color: colors.primary,
+      ),
       label: Text(
         label,
         style: TextStyle(
@@ -272,7 +317,7 @@ class _KardexListViewState extends State<KardexListView> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         side: BorderSide(color: colors.outlineVariant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
         backgroundColor: colors.surfaceContainerLowest,
       ),
     );
@@ -322,7 +367,8 @@ class _KardexListViewState extends State<KardexListView> {
     return TextField(
       controller: _searchCtrl,
       decoration: InputDecoration(
-        hintText: 'Buscar por entidad (ej: A1-001, OT-0001), usuario o detalle…',
+        hintText:
+            'Buscar por entidad (ej: A1-001, OT-0001), usuario o detalle…',
         hintStyle: const TextStyle(fontSize: 12),
         prefixIcon: const Icon(Icons.search, size: 20),
         suffixIcon: _searchCtrl.text.isNotEmpty
@@ -335,12 +381,16 @@ class _KardexListViewState extends State<KardexListView> {
         filled: true,
         fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          borderRadius: AppRadius.allMd,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          borderRadius: AppRadius.allMd,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
       ),
     );
@@ -389,16 +439,17 @@ class _KardexListViewState extends State<KardexListView> {
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: chips.map((c) => Padding(padding: const EdgeInsets.only(right: 6), child: c)).toList(),
+          children: chips
+              .map(
+                (c) =>
+                    Padding(padding: const EdgeInsets.only(right: 6), child: c),
+              )
+              .toList(),
         ),
       );
     }
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      children: chips,
-    );
+    return Wrap(spacing: 6, runSpacing: 4, children: chips);
   }
 
   Widget _buildBody(KardexListViewModel vm, List<KardexLog> logs) {
@@ -409,7 +460,10 @@ class _KardexListViewState extends State<KardexListView> {
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 16),
-            Text('Consultando bitácora de auditoría…', style: TextStyle(fontSize: 13)),
+            Text(
+              'Consultando bitácora de auditoría…',
+              style: TextStyle(fontSize: 13),
+            ),
           ],
         ),
       );
@@ -422,11 +476,17 @@ class _KardexListViewState extends State<KardexListView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.error),
+              Icon(
+                Icons.error_outline,
+                size: 48,
+                color: Theme.of(context).colorScheme.error,
+              ),
               const SizedBox(height: 12),
               Text(
                 'Error al consultar el Kardex',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
@@ -464,9 +524,9 @@ class _KardexListViewState extends State<KardexListView> {
                     ? 'Sin resultados para "$_searchQuery"'
                     : 'No hay eventos registrados en este periodo.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               Text(
@@ -542,10 +602,7 @@ class _KardexListViewState extends State<KardexListView> {
           ),
           Text(
             'Orden cronológico inverso',
-            style: TextStyle(
-              fontSize: 11,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
           ),
         ],
       ),
@@ -630,8 +687,10 @@ class _KardexLogTile extends StatelessWidget {
 
   String _formatTimestamp(DateTime dt) {
     final now = DateTime.now();
-    final dayStr = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
-    final timeStr = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    final dayStr =
+        '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+    final timeStr =
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
 
     final diff = now.difference(dt);
     String relative;
@@ -641,7 +700,9 @@ class _KardexLogTile extends StatelessWidget {
       relative = 'Hace ${diff.inMinutes} min';
     } else if (diff.inHours < 24 && dt.day == now.day) {
       relative = 'Hoy a las $timeStr';
-    } else if (diff.inDays == 1 || (diff.inHours < 48 && dt.day == now.subtract(const Duration(days: 1)).day)) {
+    } else if (diff.inDays == 1 ||
+        (diff.inHours < 48 &&
+            dt.day == now.subtract(const Duration(days: 1)).day)) {
       relative = 'Ayer a las $timeStr';
     } else {
       relative = '$dayStr $timeStr';
@@ -658,13 +719,14 @@ class _KardexLogTile extends StatelessWidget {
     final moduleLabel = _getModuleLabel(log.module);
     final actionName = _actionLabels[log.action] ?? log.action;
     final timeFormatted = _formatTimestamp(log.timestamp);
-    final fullDate = '${log.timestamp.day.toString().padLeft(2, '0')}/${log.timestamp.month.toString().padLeft(2, '0')}/${log.timestamp.year} ${log.timestamp.hour.toString().padLeft(2, '0')}:${log.timestamp.minute.toString().padLeft(2, '0')}';
+    final fullDate =
+        '${log.timestamp.day.toString().padLeft(2, '0')}/${log.timestamp.month.toString().padLeft(2, '0')}/${log.timestamp.year} ${log.timestamp.hour.toString().padLeft(2, '0')}:${log.timestamp.minute.toString().padLeft(2, '0')}';
 
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         side: BorderSide(color: Colors.grey.shade300, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
@@ -673,10 +735,7 @@ class _KardexLogTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Acento de color lateral por módulo
-            Container(
-              width: 5,
-              color: moduleColor,
-            ),
+            Container(width: 5, color: moduleColor),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -693,7 +752,7 @@ class _KardexLogTile extends StatelessWidget {
                           height: 32,
                           decoration: BoxDecoration(
                             color: moduleColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: AppRadius.allMd,
                           ),
                           child: Icon(moduleIcon, size: 18, color: moduleColor),
                         ),
@@ -723,11 +782,16 @@ class _KardexLogTile extends StatelessWidget {
                         ),
                         // Badge con ID de entidad
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: theme.colorScheme.outlineVariant),
+                            borderRadius: AppRadius.allSm,
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
                           ),
                           child: Text(
                             log.entityId,
@@ -749,7 +813,9 @@ class _KardexLogTile extends StatelessWidget {
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontSize: 12.5,
                         height: 1.35,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.9,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -764,10 +830,16 @@ class _KardexLogTile extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.person_outline, size: 14, color: Colors.grey.shade600),
+                            Icon(
+                              Icons.person_outline,
+                              size: 14,
+                              color: Colors.grey.shade600,
+                            ),
                             const SizedBox(width: 4),
                             Text(
-                              log.userName.isNotEmpty ? log.userName : 'Sistema',
+                              log.userName.isNotEmpty
+                                  ? log.userName
+                                  : 'Sistema',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -782,7 +854,11 @@ class _KardexLogTile extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.access_time, size: 13, color: Colors.grey.shade500),
+                              Icon(
+                                Icons.access_time,
+                                size: 13,
+                                color: Colors.grey.shade500,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 timeFormatted,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
@@ -39,9 +41,7 @@ class _AssetTransferViewState extends State<AssetTransferView> {
       _previewId = null;
     });
     try {
-      final id = await _getNextAssetId(
-        GetNextAssetIdParams(areaId: areaId),
-      );
+      final id = await _getNextAssetId(GetNextAssetIdParams(areaId: areaId));
       if (mounted) {
         setState(() => _previewId = id);
       }
@@ -102,8 +102,9 @@ class _AssetTransferViewState extends State<AssetTransferView> {
       );
       Navigator.of(context).pop(true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${_transferViewModel.errorMessage}')),
+      AppFeedback.showInfo(
+        context,
+        'Error: ${_transferViewModel.errorMessage}',
       );
     }
   }
@@ -132,34 +133,39 @@ class _AssetTransferViewState extends State<AssetTransferView> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Área de destino', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            'Área de destino',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: 8),
           switch (areaState.viewState) {
-            ViewState.loading || ViewState.initial =>
-              const Center(child: Padding(
+            ViewState.loading || ViewState.initial => const Center(
+              child: Padding(
                 padding: EdgeInsets.all(8),
                 child: CircularProgressIndicator(),
-              )),
+              ),
+            ),
             ViewState.error => Card(
-                child: ListTile(
-                  leading: const Icon(Icons.error_outline),
-                  title: const Text('No se pudieron cargar las áreas'),
-                  subtitle: Text(areaState.errorMessage),
-                  trailing: TextButton(
-                    onPressed: () =>
-                        context.read<AreaListViewModel>().fetchAreas(),
-                    child: const Text('Reintentar'),
-                  ),
+              child: ListTile(
+                leading: const Icon(Icons.error_outline),
+                title: const Text('No se pudieron cargar las áreas'),
+                subtitle: Text(areaState.errorMessage),
+                trailing: TextButton(
+                  onPressed: () =>
+                      context.read<AreaListViewModel>().fetchAreas(),
+                  child: const Text('Reintentar'),
                 ),
               ),
-            ViewState.success => eligibleAreas.isEmpty
-                ? const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('No hay otras áreas disponibles.'),
-                    ),
-                  )
-                : _buildAreaSelectorCard(context, eligibleAreas),
+            ),
+            ViewState.success =>
+              eligibleAreas.isEmpty
+                  ? const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No hay otras áreas disponibles.'),
+                      ),
+                    )
+                  : _buildAreaSelectorCard(context, eligibleAreas),
           },
           const SizedBox(height: 16),
           if (_targetArea != null) ...[
@@ -168,9 +174,7 @@ class _AssetTransferViewState extends State<AssetTransferView> {
                 leading: const Icon(Icons.preview_outlined),
                 title: const Text('Nuevo ID de la jerarquía'),
                 subtitle: Text(
-                  _previewing
-                      ? 'Calculando…'
-                      : (_previewId ?? 'No disponible'),
+                  _previewing ? 'Calculando…' : (_previewId ?? 'No disponible'),
                 ),
               ),
             ),
@@ -189,8 +193,8 @@ class _AssetTransferViewState extends State<AssetTransferView> {
             FilledButton.icon(
               onPressed:
                   transferVm.isTransferring || _previewId == null || _previewing
-                      ? null
-                      : _confirmTransfer,
+                  ? null
+                  : _confirmTransfer,
               icon: transferVm.isTransferring
                   ? const SizedBox(
                       width: 18,
@@ -208,16 +212,21 @@ class _AssetTransferViewState extends State<AssetTransferView> {
     );
   }
 
-  Widget _buildAreaSelectorCard(BuildContext context, List<Area> eligibleAreas) {
+  Widget _buildAreaSelectorCard(
+    BuildContext context,
+    List<Area> eligibleAreas,
+  ) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+    final borderColor = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFCBD5E1);
     final hasArea = _targetArea != null;
 
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.allMd,
         border: Border.all(
           color: hasArea
               ? const Color(0xFF0055A5).withValues(alpha: 0.6)
@@ -229,7 +238,7 @@ class _AssetTransferViewState extends State<AssetTransferView> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _openAreaSearchDialog(context, eligibleAreas),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadius.allMd,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
@@ -238,18 +247,18 @@ class _AssetTransferViewState extends State<AssetTransferView> {
                   const Expanded(
                     child: Text(
                       'Buscar o seleccionar área de destino...',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                     ),
                   ),
                 ] else ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: AppRadius.allSm,
                       border: Border.all(
                         color: const Color(0xFF0055A5).withValues(alpha: 0.25),
                         width: 0.8,
@@ -260,7 +269,7 @@ class _AssetTransferViewState extends State<AssetTransferView> {
                       style: const TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: Color(0xFF0055A5),
                       ),
                     ),
@@ -292,7 +301,8 @@ class _AssetTransferViewState extends State<AssetTransferView> {
                 ],
                 const SizedBox(width: 8),
                 OutlinedButton(
-                  onPressed: () => _openAreaSearchDialog(context, eligibleAreas),
+                  onPressed: () =>
+                      _openAreaSearchDialog(context, eligibleAreas),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     foregroundColor: const Color(0xFF0055A5),
@@ -301,13 +311,19 @@ class _AssetTransferViewState extends State<AssetTransferView> {
                       width: 0.9,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: AppRadius.allSm,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                   ),
                   child: Text(
                     hasArea ? 'Cambiar' : 'Buscar Área',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -345,7 +361,8 @@ class _TransferAreaSearchDialog extends StatefulWidget {
   final ValueChanged<Area> onAreaSelected;
 
   @override
-  State<_TransferAreaSearchDialog> createState() => _TransferAreaSearchDialogState();
+  State<_TransferAreaSearchDialog> createState() =>
+      _TransferAreaSearchDialogState();
 }
 
 class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
@@ -386,7 +403,7 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
     }).toList();
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -401,7 +418,7 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: AppRadius.allSm,
                     ),
                     child: const Icon(
                       Icons.business_outlined,
@@ -418,13 +435,16 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                           'Seleccionar Área de Destino',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
                         ),
                         Text(
                           'Filtra por código (ej. A003) o por nombre de área',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                       ],
                     ),
@@ -446,7 +466,10 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                 onChanged: (val) => setState(() => _query = val),
                 decoration: InputDecoration(
                   hintText: 'Escribe el código o nombre del área...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF94A3B8),
+                  ),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -458,17 +481,27 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                         )
                       : null,
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  fillColor: isDark
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFFF8FAFC),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppRadius.allMd,
                     borderSide: BorderSide(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFCBD5E1),
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFF0055A5), width: 1.5),
+                    borderRadius: AppRadius.allMd,
+                    borderSide: const BorderSide(
+                      color: Color(0xFF0055A5),
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -499,7 +532,11 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.search_off_rounded, size: 38, color: Colors.grey.shade400),
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 38,
+                              color: Colors.grey.shade400,
+                            ),
                             const SizedBox(height: 10),
                             Text(
                               'No se encontraron áreas para "$_query"',
@@ -523,13 +560,17 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                           padding: const EdgeInsets.symmetric(vertical: 3),
                           child: Material(
                             color: isSelected
-                                ? const Color(0xFF0055A5).withValues(alpha: 0.08)
+                                ? const Color(
+                                    0xFF0055A5,
+                                  ).withValues(alpha: 0.08)
                                 : Colors.transparent,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppRadius.allMd,
                               side: BorderSide(
                                 color: isSelected
-                                    ? const Color(0xFF0055A5).withValues(alpha: 0.4)
+                                    ? const Color(
+                                        0xFF0055A5,
+                                      ).withValues(alpha: 0.4)
                                     : Colors.transparent,
                               ),
                             ),
@@ -540,39 +581,59 @@ class _TransferAreaSearchDialogState extends State<_TransferAreaSearchDialog> {
                                 widget.onAreaSelected(area);
                                 Navigator.of(context).pop();
                               },
-                            leading: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                area.id,
-                                style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0055A5),
+                              leading: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFF0055A5,
+                                  ).withValues(alpha: 0.1),
+                                  borderRadius: AppRadius.allSm,
+                                ),
+                                child: Text(
+                                  area.id,
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF0055A5),
+                                  ),
                                 ),
                               ),
-                            ),
-                            title: Text(
-                              area.name,
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                color: isSelected ? const Color(0xFF0055A5) : null,
+                              title: Text(
+                                area.name,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w600,
+                                  color: isSelected
+                                      ? const Color(0xFF0055A5)
+                                      : null,
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              area.costCenter.isNotEmpty
-                                  ? 'Centro de Costos: ${area.costCenter}'
-                                  : 'Área Operativa',
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                            ),
-                            trailing: isSelected
-                                ? const Icon(Icons.check_circle, color: Color(0xFF0055A5), size: 20)
-                                : const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+                              subtitle: Text(
+                                area.costCenter.isNotEmpty
+                                    ? 'Centro de Costos: ${area.costCenter}'
+                                    : 'Área Operativa',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              trailing: isSelected
+                                  ? const Icon(
+                                      Icons.check_circle,
+                                      color: Color(0xFF0055A5),
+                                      size: 20,
+                                    )
+                                  : const Icon(
+                                      Icons.chevron_right,
+                                      size: 18,
+                                      color: Color(0xFF94A3B8),
+                                    ),
                             ),
                           ),
                         );

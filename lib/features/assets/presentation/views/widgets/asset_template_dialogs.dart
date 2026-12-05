@@ -1,6 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_badge.dart';
+import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
 
 import 'package:macsapractica/app/widgets/app_dialog.dart';
@@ -15,10 +19,7 @@ import 'area_search_dialog.dart';
 
 /// Diálogo para guardar un árbol de activo como plantilla reutilizable.
 class SaveAssetTemplateDialog extends StatefulWidget {
-  const SaveAssetTemplateDialog({
-    super.key,
-    required this.sourceAsset,
-  });
+  const SaveAssetTemplateDialog({super.key, required this.sourceAsset});
 
   final Asset sourceAsset;
 
@@ -33,7 +34,8 @@ class SaveAssetTemplateDialog extends StatefulWidget {
   }
 
   @override
-  State<SaveAssetTemplateDialog> createState() => _SaveAssetTemplateDialogState();
+  State<SaveAssetTemplateDialog> createState() =>
+      _SaveAssetTemplateDialogState();
 }
 
 class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
@@ -71,13 +73,11 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
       if (ok) {
         Navigator.of(context).pop(true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(vm.errorMessage.isNotEmpty
-                ? vm.errorMessage
-                : 'Error al guardar la plantilla.'),
-            backgroundColor: Colors.red.shade800,
-          ),
+        AppFeedback.showError(
+          context,
+          vm.errorMessage.isNotEmpty
+              ? vm.errorMessage
+              : 'Error al guardar la plantilla.',
         );
       }
     }
@@ -86,6 +86,9 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AssetTemplateViewModel>();
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
 
     return AppDialog(
       maxWidth: 480,
@@ -93,10 +96,10 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.teal.shade50,
-          borderRadius: BorderRadius.circular(8),
+          color: appColors.infoContainer,
+          borderRadius: AppRadius.allMd,
         ),
-        child: Icon(Icons.bookmark_add, color: Colors.teal.shade700, size: 24),
+        child: Icon(Icons.bookmark_add, color: primary, size: 24),
       ),
       title: const Text(
         'Guardar como Plantilla',
@@ -111,25 +114,25 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.teal.shade50,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.teal.shade200),
+                color: appColors.neutralSurface,
+                borderRadius: AppRadius.allMd,
+                border: Border.all(color: appColors.neutralBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Activo origen: ${widget.sourceAsset.id} (${widget.sourceAsset.name})',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
                       fontSize: 13,
-                      color: Colors.teal.shade900,
+                      color: Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  const Text(
                     'Se registrará la estructura jerárquica de este equipo y sus componentes para usarla como molde al crear nuevos equipos idénticos.',
-                    style: TextStyle(fontSize: 12, color: Colors.teal.shade900),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
                   ),
                 ],
               ),
@@ -140,7 +143,6 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
               decoration: const InputDecoration(
                 labelText: 'Nombre de la plantilla *',
                 hintText: 'Ej: Plantilla Máquina Clasificadora',
-                border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.bookmark_outline),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
@@ -153,8 +155,8 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Descripción / Aplicación (opcional)',
-                hintText: 'Detalles sobre para qué equipos o líneas se aplica esta plantilla...',
-                border: OutlineInputBorder(),
+                hintText:
+                    'Detalles sobre para qué equipos o líneas se aplica esta plantilla...',
                 prefixIcon: Icon(Icons.description_outlined),
               ),
             ),
@@ -163,17 +165,21 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: vm.isLoading ? null : () => Navigator.of(context).pop(false),
+          onPressed: vm.isLoading
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: Colors.teal.shade700),
           onPressed: vm.isLoading ? null : _submit,
           icon: vm.isLoading
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.save, size: 18),
           label: Text(vm.isLoading ? 'Guardando...' : 'Guardar Plantilla'),
@@ -185,10 +191,7 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
 
 /// Diálogo modal con la Biblioteca / Catálogo de Plantillas de Activos.
 class AssetTemplateCatalogDialog extends StatefulWidget {
-  const AssetTemplateCatalogDialog({
-    super.key,
-    this.targetAreaId,
-  });
+  const AssetTemplateCatalogDialog({super.key, this.targetAreaId});
 
   final String? targetAreaId;
 
@@ -203,10 +206,12 @@ class AssetTemplateCatalogDialog extends StatefulWidget {
   }
 
   @override
-  State<AssetTemplateCatalogDialog> createState() => _AssetTemplateCatalogDialogState();
+  State<AssetTemplateCatalogDialog> createState() =>
+      _AssetTemplateCatalogDialogState();
 }
 
-class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog> {
+class _AssetTemplateCatalogDialogState
+    extends State<AssetTemplateCatalogDialog> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _filter = '';
 
@@ -253,12 +258,17 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Eliminar Plantilla'),
         content: SingleChildScrollView(
-          child: Text('¿Seguro que deseas eliminar la plantilla "${template.name}"? Esta acción no se puede deshacer.'),
+          child: Text(
+            '¿Seguro que deseas eliminar la plantilla "${template.name}"? Esta acción no se puede deshacer.',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade800),
+            style: FilledButton.styleFrom(backgroundColor: ctx.appColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
@@ -267,7 +277,9 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
     );
 
     if (confirmed == true && mounted) {
-      final ok = await context.read<AssetTemplateViewModel>().deleteTemplate(template.id);
+      final ok = await context.read<AssetTemplateViewModel>().deleteTemplate(
+        template.id,
+      );
       if (mounted && ok) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Plantilla eliminada correctamente.')),
@@ -299,7 +311,7 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -318,15 +330,22 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: AppRadius.allMd,
                     ),
-                    child: const Icon(Icons.auto_awesome_motion, color: Color(0xFF0055A5), size: 24),
+                    child: const Icon(
+                      Icons.auto_awesome_motion,
+                      color: Color(0xFF0055A5),
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Text(
                       'Catálogo de Plantillas de Activos',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -347,7 +366,6 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
                           onPressed: () => _searchCtrl.clear(),
                         )
                       : null,
-                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
               ),
@@ -356,140 +374,163 @@ class _AssetTemplateCatalogDialogState extends State<AssetTemplateCatalogDialog>
                 child: vm.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : templates.isEmpty
-                        ? Center(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                    ? Center(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                size: 48,
+                                color: Colors.grey.shade400,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _filter.isNotEmpty
+                                    ? 'No se encontraron plantillas con ese filtro.'
+                                    : 'Aún no hay plantillas registradas.\nGuarda una estructura desde el detalle de cualquier activo.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: templates.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (ctx, idx) {
+                          final item = templates[idx];
+                          final infoColumn = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              if (item.description != null &&
+                                  item.description!.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.description!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ],
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade400),
-                                  const SizedBox(height: 12),
+                                  AppBadge(
+                                    label: '${item.totalNodes} componentes',
+                                    tone: AppBadgeTone.neutral,
+                                    compact: true,
+                                  ),
                                   Text(
-                                    _filter.isNotEmpty
-                                        ? 'No se encontraron plantillas con ese filtro.'
-                                        : 'Aún no hay plantillas registradas.\nGuarda una estructura desde el detalle de cualquier activo.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                                    'Molde: ${item.sourceAssetCode}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                    ),
                                   ),
                                 ],
                               ),
+                            ],
+                          );
+
+                          final actions = Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (canManageTemplates)
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    color: context.appColors.danger,
+                                    size: 20,
+                                  ),
+                                  tooltip: 'Eliminar plantilla',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _confirmDelete(item),
+                                ),
+                              if (canInstantiate)
+                                FilledButton.tonalIcon(
+                                  icon: const Icon(Icons.add, size: 16),
+                                  label: const Text('Crear Activo'),
+                                  onPressed: () => _instantiate(item),
+                                ),
+                            ],
+                          );
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 10,
                             ),
-                          )
-                        : ListView.separated(
-                            itemCount: templates.length,
-                            separatorBuilder: (_, _) => const Divider(height: 1),
-                            itemBuilder: (ctx, idx) {
-                              final item = templates[idx];
-                              final infoColumn = Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.name,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                  ),
-                                  if (item.description != null && item.description!.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.description!,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    crossAxisAlignment: WrapCrossAlignment.center,
+                            child: isCompact
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: Colors.blue.shade50,
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                        child: Text(
-                                          '${item.totalNodes} componentes',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.blue.shade900,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        'Molde: ${item.sourceAssetCode}',
-                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              );
-
-                              final actions = Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  if (canManageTemplates)
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
-                                      tooltip: 'Eliminar plantilla',
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () => _confirmDelete(item),
-                                    ),
-                                  if (canInstantiate)
-                                    FilledButton.tonalIcon(
-                                      icon: const Icon(Icons.add, size: 16),
-                                      label: const Text('Crear Activo'),
-                                      onPressed: () => _instantiate(item),
-                                    ),
-                                ],
-                              );
-
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                                child: isCompact
-                                    ? Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        children: [
-                                          Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              CircleAvatar(
-                                                backgroundColor: Colors.teal.shade50,
-                                                child: Icon(Icons.account_tree_outlined, color: Colors.teal.shade800),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(child: infoColumn),
-                                            ],
-                                          ),
-                                          if (canManageTemplates || canInstantiate) ...[
-                                            const SizedBox(height: 8),
-                                            Align(
-                                              alignment: Alignment.centerRight,
-                                              child: actions,
-                                            ),
-                                          ],
-                                        ],
-                                      )
-                                    : Row(
-                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           CircleAvatar(
-                                            backgroundColor: Colors.teal.shade50,
-                                            child: Icon(Icons.account_tree_outlined, color: Colors.teal.shade800),
+                                            backgroundColor:
+                                                context.appColors.infoContainer,
+                                            child: Icon(
+                                              Icons.account_tree_outlined,
+                                              color: Theme.of(context).colorScheme.primary,
+                                            ),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(child: infoColumn),
-                                          if (canManageTemplates || canInstantiate) ...[
-                                            const SizedBox(width: 8),
-                                            actions,
-                                          ],
                                         ],
                                       ),
-                              );
-                            },
-                          ),
+                                      if (canManageTemplates ||
+                                          canInstantiate) ...[
+                                        const SizedBox(height: 8),
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: actions,
+                                        ),
+                                      ],
+                                    ],
+                                  )
+                                : Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      CircleAvatar(
+                                        backgroundColor: context.appColors.infoContainer,
+                                        child: Icon(
+                                          Icons.account_tree_outlined,
+                                          color: Theme.of(context).colorScheme.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: infoColumn),
+                                      if (canManageTemplates ||
+                                          canInstantiate) ...[
+                                        const SizedBox(width: 8),
+                                        actions,
+                                      ],
+                                    ],
+                                  ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -509,10 +550,12 @@ class _InstantiateTemplateFormDialog extends StatefulWidget {
   final String? initialAreaId;
 
   @override
-  State<_InstantiateTemplateFormDialog> createState() => _InstantiateTemplateFormDialogState();
+  State<_InstantiateTemplateFormDialog> createState() =>
+      _InstantiateTemplateFormDialogState();
 }
 
-class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateFormDialog> {
+class _InstantiateTemplateFormDialogState
+    extends State<_InstantiateTemplateFormDialog> {
   final _formKey = GlobalKey<FormState>();
 
   late final TextEditingController _nameCtrl;
@@ -528,7 +571,9 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
   @override
   void initState() {
     super.initState();
-    _nameCtrl = TextEditingController(text: widget.template.name.replaceFirst('Plantilla - ', ''));
+    _nameCtrl = TextEditingController(
+      text: widget.template.name.replaceFirst('Plantilla - ', ''),
+    );
     _serialCtrl = TextEditingController();
     _observationsCtrl = TextEditingController();
     _selectedAreaId = widget.initialAreaId;
@@ -632,10 +677,14 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.blue.shade50,
-          borderRadius: BorderRadius.circular(8),
+          color: context.appColors.infoContainer,
+          borderRadius: AppRadius.allMd,
         ),
-        child: Icon(Icons.add_business, color: Colors.blue.shade700, size: 24),
+        child: Icon(
+          Icons.add_business,
+          color: theme.colorScheme.primary,
+          size: 24,
+        ),
       ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -660,13 +709,13 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.blue.shade200),
+                color: context.appColors.neutralSurface,
+                borderRadius: AppRadius.allSm,
+                border: Border.all(color: context.appColors.neutralBorder),
               ),
               child: Text(
                 'Se generarán ${widget.template.totalNodes} componentes jerárquicos automáticamente en el área seleccionada.',
-                style: TextStyle(fontSize: 12, color: Colors.blue.shade900),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
               ),
             ),
             const SizedBox(height: 16),
@@ -674,21 +723,30 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
             // Selector de Área
             Text(
               'Área Destino *',
-              style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 6),
             InkWell(
               onTap: _isProcessing ? null : () => _pickArea(areas),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadius.allMd,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: Colors.grey.shade400),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.allMd,
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 20, color: Color(0xFF0055A5)),
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 20,
+                      color: Color(0xFF0055A5),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -697,8 +755,12 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
                             : 'Seleccione área destino...',
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: _selectedAreaId != null ? FontWeight.w600 : FontWeight.normal,
-                          color: _selectedAreaId != null ? Colors.black87 : Colors.grey.shade600,
+                          fontWeight: _selectedAreaId != null
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: _selectedAreaId != null
+                              ? Colors.black87
+                              : Colors.grey.shade600,
                         ),
                       ),
                     ),
@@ -716,7 +778,6 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
               decoration: const InputDecoration(
                 labelText: 'Nombre del equipo raíz *',
                 hintText: 'Ej: Clasificadora 3',
-                border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.label_outline),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
@@ -732,7 +793,6 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
               decoration: const InputDecoration(
                 labelText: 'N° de Serie nuevo equipo (opcional)',
                 hintText: 'Dejar vacío si aún no se tiene la serie',
-                border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.qr_code),
               ),
             ),
@@ -746,7 +806,6 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
               decoration: const InputDecoration(
                 labelText: 'Observaciones (opcional)',
                 hintText: 'Notas de instalación o condiciones...',
-                border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.notes_outlined),
               ),
             ),
@@ -756,7 +815,9 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _copyAttributes,
-              onChanged: _isProcessing ? null : (val) => setState(() => _copyAttributes = val),
+              onChanged: _isProcessing
+                  ? null
+                  : (val) => setState(() => _copyAttributes = val),
               title: const Text(
                 '¿Copiar atributos técnicos predefinidos?',
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
@@ -772,18 +833,27 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.red.shade200),
+                  color: context.appColors.dangerContainer,
+                  borderRadius: AppRadius.allSm,
+                  border: Border.all(
+                    color: context.appColors.danger.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.error_outline, size: 18, color: Colors.red.shade800),
+                    Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: context.appColors.danger,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appColors.danger,
+                        ),
                       ),
                     ),
                   ],
@@ -799,13 +869,18 @@ class _InstantiateTemplateFormDialogState extends State<_InstantiateTemplateForm
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF0055A5),
+          ),
           onPressed: _isProcessing ? null : _submit,
           icon: _isProcessing
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.check, size: 18),
           label: Text(_isProcessing ? 'Creando...' : 'Crear Estructura'),

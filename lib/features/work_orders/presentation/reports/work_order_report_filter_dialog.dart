@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/utils/universal_file_saver.dart';
 import '../../../assets/domain/entities/area.dart';
@@ -318,9 +319,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Colors.red, content: Text('Error al exportar Excel: $e')),
-        );
+        AppFeedback.showError(context, 'Error al exportar Excel: $e');
       }
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -361,11 +360,9 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
   }
 
   void _showEmptyWarning() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: Colors.orange,
-        content: Text('No hay órdenes de trabajo que coincidan con los filtros seleccionados.'),
-      ),
+    AppFeedback.showWarning(
+      context,
+      'No hay órdenes de trabajo que coincidan con los filtros seleccionados.',
     );
   }
 
@@ -462,7 +459,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
                   'Personalizar Reporte de Órdenes de Trabajo',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
@@ -493,7 +490,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
             title,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: isDark ? Colors.white70 : const Color(0xFF1E293B),
               letterSpacing: 0.2,
             ),
@@ -525,7 +522,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           selectedColor: const Color(0xFF0055A5),
           labelStyle: TextStyle(
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
           ),
         );
@@ -559,7 +556,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
             ),
             const Text(
               'Personalizar',
-              style: TextStyle(fontSize: 12, color: Color(0xFF0055A5), fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 12, color: Color(0xFF0055A5), fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF0055A5)),
@@ -591,7 +588,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
                   const Text('Área Destino', style: TextStyle(fontSize: 11, color: Colors.grey)),
                   Text(
                     _selectedAreaName ?? 'Todas las Áreas de Planta',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -640,7 +637,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
               selectedColor: const Color(0xFF0055A5),
               labelStyle: TextStyle(
                 fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                 color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
               ),
             );
@@ -672,7 +669,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           selectedColor: const Color(0xFF0055A5),
           labelStyle: TextStyle(
             fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
           ),
         );
@@ -700,7 +697,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           selectedColor: const Color(0xFF0055A5),
           labelStyle: TextStyle(
             fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
           ),
         );
@@ -749,7 +746,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFF0055A5),
                   ),
                 ),

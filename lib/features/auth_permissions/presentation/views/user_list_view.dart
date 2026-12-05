@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_dialog.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../../../core/utils/upper_case_formatter.dart';
 import '../../../employees/domain/entities/employee.dart';
 import '../../domain/entities/app_user.dart';
@@ -55,14 +59,11 @@ class _UserListViewState extends State<UserListView> {
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
-        ),
-      );
+    if (isError) {
+      AppFeedback.showError(context, message);
+    } else {
+      AppFeedback.showSuccess(context, message);
+    }
   }
 
   Future<void> _showCreateUserDialog() async {
@@ -137,7 +138,9 @@ class _UserListViewState extends State<UserListView> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: user.disabled ? Colors.green : Colors.red,
+              backgroundColor: user.disabled
+                  ? Theme.of(ctx).colorScheme.primary
+                  : ctx.appColors.danger,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(user.disabled ? 'Habilitar Cuenta' : 'Deshabilitar Cuenta'),
@@ -196,6 +199,8 @@ class _UserListViewState extends State<UserListView> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
     final vm = context.watch<UserListViewModel>();
     final canManage = context.watch<AuthViewModel>().hasPermission('user.manage');
 
@@ -204,19 +209,25 @@ class _UserListViewState extends State<UserListView> {
     }
     if (vm.errorMessage.isNotEmpty && vm.users.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 12),
-            Text('Error al cargar usuarios: ${vm.errorMessage}'),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () => vm.loadAll(),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 48, color: appColors.danger),
+              const SizedBox(height: 12),
+              Text(
+                'Error al cargar usuarios: ${vm.errorMessage}',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => vm.loadAll(),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -233,15 +244,30 @@ class _UserListViewState extends State<UserListView> {
           if (pendingResetCount > 0 && _statusFilter != _UserStatusFilter.pendingReset)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: Colors.amber.shade50,
+              decoration: BoxDecoration(
+                color: appColors.warningContainer,
+                border: Border(
+                  bottom: BorderSide(
+                    color: appColors.warning.withValues(alpha: 0.25),
+                  ),
+                ),
+              ),
               child: Row(
                 children: [
-                  const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 20),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: appColors.warning,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Hay $pendingResetCount solicitud(es) de restablecimiento de contraseña pendientes.',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: appColors.onWarningContainer,
+                      ),
                     ),
                   ),
                   TextButton(
@@ -280,8 +306,12 @@ class _UserListViewState extends State<UserListView> {
                             ? 'Solicitudes ($pendingResetCount)'
                             : 'Solicitudes',
                         style: TextStyle(
-                          color: pendingResetCount > 0 ? Colors.red : null,
-                          fontWeight: pendingResetCount > 0 ? FontWeight.bold : null,
+                          color: pendingResetCount > 0 &&
+                                  _statusFilter != _UserStatusFilter.pendingReset
+                              ? appColors.warning
+                              : null,
+                          fontWeight:
+                              pendingResetCount > 0 ? FontWeight.bold : null,
                         ),
                       ),
                     ),
@@ -306,26 +336,21 @@ class _UserListViewState extends State<UserListView> {
                       horizontal: 12,
                       vertical: 9,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
                   ),
                 );
 
                 Widget buildRoleDropdown({double? width}) {
                   final dropdown = DropdownButtonFormField<UserRole?>(
-                    value: _roleFilter,
+                    key: ValueKey(_roleFilter),
+                    initialValue: _roleFilter,
                     isDense: true,
                     isExpanded: true,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Rol',
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
+                      contentPadding: EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 9,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     items: [
@@ -460,10 +485,14 @@ class _UserListViewState extends State<UserListView> {
           // Lista de Usuarios
           Expanded(
             child: filteredUsers.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No se encontraron usuarios con los filtros seleccionados.',
-                      style: TextStyle(color: Colors.grey),
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'No se encontraron usuarios con los filtros seleccionados.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: theme.textTheme.bodySmall?.color),
+                      ),
                     ),
                   )
                 : RefreshIndicator(
@@ -507,15 +536,21 @@ class _SimpleUserTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
     final isPendingReset = user.passwordResetRequested && !user.disabled;
     final isTempPass = user.mustChangePassword && !user.disabled && !isPendingReset;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     final avatar = CircleAvatar(
       radius: 18,
+      backgroundColor: appColors.infoContainer,
       child: Text(
         user.username.isNotEmpty ? user.username[0].toUpperCase() : '?',
-        style: const TextStyle(fontWeight: FontWeight.bold),
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: theme.colorScheme.primary,
+        ),
       ),
     );
 
@@ -530,34 +565,69 @@ class _SimpleUserTile extends StatelessWidget {
             fontWeight: FontWeight.bold,
             fontSize: 14,
             decoration: user.disabled ? TextDecoration.lineThrough : null,
+            color: user.disabled ? theme.textTheme.bodySmall?.color : null,
           ),
         ),
         Text(
           '@${user.username}',
-          style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: Colors.grey.shade600),
+          style: TextStyle(
+            fontFamily: 'monospace',
+            fontSize: 12,
+            color: theme.textTheme.bodySmall?.color,
+          ),
         ),
       ],
     );
 
-    final subtitleWidget = Wrap(
-      spacing: 6,
-      runSpacing: 2,
-      children: [
-        Text('Rol: ${user.role.label}', style: const TextStyle(fontSize: 12)),
-        if (user.employeePosition != null && user.employeePosition!.isNotEmpty)
-          Text(
-            '· ${user.employeePosition!}${user.employeeAreaName != null && user.employeeAreaName!.isNotEmpty ? ' (${user.employeeAreaName})' : ''}',
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFF0055A5)),
+    final subtitleWidget = Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          AppBadge(
+            label: 'Rol: ${user.role.label}',
+            tone: AppBadgeTone.neutral,
+            compact: true,
           ),
-        if (user.disabled)
-          const Text('· Deshabilitado', style: TextStyle(fontSize: 12, color: Colors.red))
-        else if (isPendingReset)
-          const Text('· Solicitó Clave', style: TextStyle(fontSize: 12, color: Colors.red, fontWeight: FontWeight.bold))
-        else if (isTempPass)
-          const Text('· Clave Temporal', style: TextStyle(fontSize: 12, color: Colors.orange))
-        else
-          const Text('· Activo', style: TextStyle(fontSize: 12, color: Colors.green)),
-      ],
+          if (user.employeePosition != null && user.employeePosition!.isNotEmpty)
+            AppBadge(
+              label:
+                  '${user.employeePosition!}${user.employeeAreaName != null && user.employeeAreaName!.isNotEmpty ? ' (${user.employeeAreaName})' : ''}',
+              tone: AppBadgeTone.neutral,
+              compact: true,
+            ),
+          if (user.disabled)
+            const AppBadge(
+              label: 'Deshabilitado',
+              tone: AppBadgeTone.danger,
+              compact: true,
+            )
+          else if (isPendingReset)
+            const AppBadge(
+              label: 'Solicitó Clave',
+              icon: Icons.key_outlined,
+              tone: AppBadgeTone.warning,
+              compact: true,
+            )
+          else if (isTempPass)
+            const AppBadge(
+              label: 'Clave Temporal',
+              tone: AppBadgeTone.neutral,
+              compact: true,
+            )
+          else
+            Text(
+              'Activo',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: appColors.success,
+              ),
+            ),
+        ],
+      ),
     );
 
     final editBtn = IconButton(
@@ -591,10 +661,8 @@ class _SimpleUserTile extends StatelessWidget {
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: isPendingReset ? Colors.orange.shade300 : Colors.grey.shade300,
-        ),
+        borderRadius: AppRadius.allMd,
+        side: BorderSide(color: appColors.neutralBorder),
       ),
       child: isMobile
           ? Padding(
@@ -612,7 +680,6 @@ class _SimpleUserTile extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             titleWidget,
-                            const SizedBox(height: 4),
                             subtitleWidget,
                           ],
                         ),
@@ -633,7 +700,8 @@ class _SimpleUserTile extends StatelessWidget {
                       alignment: Alignment.centerRight,
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: theme.colorScheme.onPrimary,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         ),
@@ -655,14 +723,16 @@ class _SimpleUserTile extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (isPendingReset) ...[
-                          FilledButton(
+                          FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: Colors.red,
+                              backgroundColor: theme.colorScheme.primary,
+                              foregroundColor: theme.colorScheme.onPrimary,
                               visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             ),
                             onPressed: onResetPassword,
-                            child: const Text('Atender', style: TextStyle(fontSize: 11)),
+                            icon: const Icon(Icons.key, size: 14),
+                            label: const Text('Atender', style: TextStyle(fontSize: 11.5)),
                           ),
                           const SizedBox(width: 4),
                         ],
@@ -714,22 +784,19 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
 
   void _copyToClipboard() {
     Clipboard.setData(ClipboardData(text: _passwordController.text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Contraseña temporal copiada al portapapeles.'),
-        duration: Duration(seconds: 2),
-      ),
+    AppFeedback.showInfo(
+      context,
+      'Contraseña temporal copiada al portapapeles.',
+      duration: const Duration(seconds: 2),
     );
   }
 
   Future<void> _submit() async {
     final pass = _passwordController.text.trim();
     if (pass.length < 8) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La contraseña debe tener al menos 8 caracteres.'),
-          backgroundColor: Colors.red,
-        ),
+      AppFeedback.showError(
+        context,
+        'La contraseña debe tener al menos 8 caracteres.',
       );
       return;
     }
@@ -746,15 +813,11 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
       Navigator.pop(context, true);
       _showSuccessInfoDialog(pass);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            vm.errorMessage.isNotEmpty
-                ? vm.errorMessage
-                : 'Error al asignar la contraseña temporal.',
-          ),
-          backgroundColor: Colors.red.shade700,
-        ),
+      AppFeedback.showError(
+        context,
+        vm.errorMessage.isNotEmpty
+            ? vm.errorMessage
+            : 'Error al asignar la contraseña temporal.',
       );
     }
   }
@@ -762,51 +825,66 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
   void _showSuccessInfoDialog(String pass) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Contraseña Asignada con Éxito'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Contraseña temporal para @${widget.user.username}:'),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: Colors.grey.shade100,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SelectableText(
-                      pass,
-                      style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold, fontSize: 16),
+      builder: (ctx) {
+        final appColors = ctx.appColors;
+        return AlertDialog(
+          title: const Text('Contraseña Asignada con Éxito'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Contraseña temporal para @${widget.user.username}:'),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: appColors.neutralSurface,
+                  borderRadius: AppRadius.allMd,
+                  border: Border.all(color: appColors.neutralBorder),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        pass,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.copy, size: 18),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: pass));
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        const SnackBar(content: Text('Copiada al portapapeles.')),
-                      );
-                    },
-                  ),
-                ],
+                    IconButton(
+                      icon: const Icon(Icons.copy, size: 18),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: pass));
+                        AppFeedback.showInfo(
+                          ctx,
+                          'Copiada al portapapeles.',
+                          duration: const Duration(seconds: 2),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Aceptar'),
             ),
           ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Aceptar'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
     final vm = context.watch<UserListViewModel>();
 
     return AppDialog(
@@ -830,7 +908,6 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
             autocorrect: false,
             decoration: InputDecoration(
               labelText: 'Contraseña Temporal *',
-              border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() => _obscure = !_obscure),
@@ -858,7 +935,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
             const SizedBox(height: 12),
             Text(
               vm.errorMessage,
-              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+              style: TextStyle(color: appColors.danger, fontSize: 12),
             ),
           ],
         ],
@@ -871,10 +948,13 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
         FilledButton(
           onPressed: vm.isSaving ? null : _submit,
           child: vm.isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.onPrimary,
+                  ),
                 )
               : const Text('Asignar Clave'),
         ),
@@ -1192,15 +1272,11 @@ class _UserFormDialogState extends State<_UserFormDialog> {
     if (success) {
       Navigator.pop(context, true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            vm.errorMessage.isNotEmpty
-                ? vm.errorMessage
-                : 'Error al procesar el usuario.',
-          ),
-          backgroundColor: Colors.red.shade700,
-        ),
+      AppFeedback.showError(
+        context,
+        vm.errorMessage.isNotEmpty
+            ? vm.errorMessage
+            : 'Error al procesar el usuario.',
       );
     }
   }
@@ -1209,7 +1285,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
   Widget build(BuildContext context) {
     final vm = context.watch<UserListViewModel>();
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final isAdmin = _selectedRole == UserRole.admin;
     final roleDefaults = _selectedRole.defaultPermissions;
 
@@ -1235,16 +1311,12 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF0F172A)
-                          : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
+                      color: appColors.neutralSurface,
+                      borderRadius: AppRadius.allMd,
                       border: Border.all(
                         color: _selectedEmployee != null
-                            ? const Color(0xFF0055A5).withValues(alpha: 0.6)
-                            : (isDark
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFCBD5E1)),
+                            ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                            : appColors.neutralBorder,
                       ),
                     ),
                     child: Column(
@@ -1252,24 +1324,28 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.badge_outlined,
                               size: 16,
-                              color: Color(0xFF0055A5),
+                              color: theme.colorScheme.primary,
                             ),
                             const SizedBox(width: 6),
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Importar desde Catálogo de Empleados (Opcional)',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0055A5),
+                                  color: theme.colorScheme.primary,
                                 ),
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.refresh, size: 16, color: Color(0xFF0055A5)),
+                              icon: Icon(
+                                Icons.refresh,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                              ),
                               tooltip: 'Recargar catálogo de empleados',
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
@@ -1281,13 +1357,13 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                               InkWell(
                                 onTap: () =>
                                     setState(() => _selectedEmployee = null),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
                                   child: Text(
                                     'Desvincular',
                                     style: TextStyle(
                                       fontSize: 11.5,
-                                      color: Color(0xFFDC2626),
+                                      color: appColors.danger,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -1298,22 +1374,16 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                         const SizedBox(height: 8),
                         InkWell(
                           onTap: () => _openEmployeePicker(vm),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: AppRadius.allSm,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF1E293B)
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: isDark
-                                    ? const Color(0xFF334155)
-                                    : const Color(0xFFE2E8F0),
-                              ),
+                              color: theme.colorScheme.surface,
+                              borderRadius: AppRadius.allSm,
+                              border: Border.all(color: appColors.neutralBorder),
                             ),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
@@ -1323,9 +1393,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                         vm.employees.isEmpty
                                             ? 'Toca para cargar empleados del catálogo...'
                                             : 'Seleccionar empleado para auto-asignar nombre y rol...',
-                                        style: TextStyle(
+                                        style: theme.textTheme.bodySmall?.copyWith(
                                           fontSize: 12.5,
-                                          color: Colors.grey.shade600,
                                         ),
                                       )
                                     : Column(
@@ -1340,9 +1409,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                           ),
                                           Text(
                                             '${_selectedEmployee!.position} · ${_selectedEmployee!.areaName?.isNotEmpty == true ? _selectedEmployee!.areaName! : 'Taller Central'}',
-                                            style: const TextStyle(
+                                            style: theme.textTheme.bodySmall?.copyWith(
                                               fontSize: 11.5,
-                                              color: Color(0xFF64748B),
                                             ),
                                           ),
                                         ],
@@ -1351,11 +1419,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                   onPressed: () => _openEmployeePicker(vm),
                                   style: OutlinedButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
-                                    foregroundColor: const Color(0xFF0055A5),
-                                    side: BorderSide(
-                                      color: const Color(0xFF0055A5)
-                                          .withValues(alpha: 0.35),
-                                    ),
+                                    foregroundColor: theme.colorScheme.onSurface,
+                                    side: BorderSide(color: appColors.neutralBorder),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 6,
@@ -1408,24 +1473,25 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
+                      color: appColors.neutralSurface,
+                      borderRadius: AppRadius.allMd,
+                      border: Border.all(color: appColors.neutralBorder),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.badge,
+                        Icon(
+                          Icons.badge_outlined,
                           size: 18,
-                          color: Color(0xFF0055A5),
+                          color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Empleado vinculado: ${linkedEmp.fullName} (${linkedEmp.position})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF0055A5),
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                         ),
@@ -1440,7 +1506,6 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                   decoration: InputDecoration(
                     labelText: 'Nombre de Usuario *',
                     hintText: 'Ej: CHERNANDEZ',
-                    border: const OutlineInputBorder(),
                     helperText: isEditing
                         ? 'Puedes modificar el nombre de usuario (debe ser único).'
                         : null,
@@ -1462,7 +1527,6 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                   controller: _displayNameController,
                   decoration: const InputDecoration(
                     labelText: 'Nombre Completo',
-                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -1477,7 +1541,6 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                     labelText: isEditing
                         ? 'Nueva Contraseña (opcional)'
                         : 'Contraseña Temporal Inicial *',
-                    border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(_obscurePassword
                           ? Icons.visibility_off
@@ -1500,11 +1563,11 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<UserRole>(
-                  value: _selectedRole,
+                  key: ValueKey(_selectedRole),
+                  initialValue: _selectedRole,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Rol del Usuario *',
-                    border: OutlineInputBorder(),
                   ),
                   items: UserRole.values.map((role) {
                     return DropdownMenuItem(
@@ -1524,28 +1587,24 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0F172A)
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(6),
+                    color: appColors.neutralSurface,
+                    borderRadius: AppRadius.allMd,
+                    border: Border.all(color: appColors.neutralBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.info_outline,
                         size: 16,
-                        color: Color(0xFF0055A5),
+                        color: theme.colorScheme.primary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _selectedRole.description,
-                          style: TextStyle(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 11.5,
-                            color: isDark
-                                ? Colors.grey.shade300
-                                : const Color(0xFF475569),
                           ),
                         ),
                       ),
@@ -1557,9 +1616,10 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                 // --- Sección de Permisos con Checkboxes ---
                 Card(
                   elevation: 0,
+                  margin: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: Colors.grey.shade300),
+                    borderRadius: AppRadius.allMd,
+                    side: BorderSide(color: appColors.neutralBorder),
                   ),
                   child: Column(
                     children: [
@@ -1567,7 +1627,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                         onTap: () => setState(
                             () => _permissionsExpanded = !_permissionsExpanded),
                         borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(8)),
+                            top: Radius.circular(AppRadius.md)),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 10),
@@ -1592,8 +1652,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                 isAdmin
                                     ? 'Acceso Total'
                                     : '${_selectedPermissions.length} activo(s)',
-                                style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade600),
+                                style: theme.textTheme.bodySmall,
                               ),
                             ],
                           ),
@@ -1607,7 +1666,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                             'El Administrador tiene acceso total y exclusivo a todos los módulos del sistema.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.green.shade700,
+                              color: appColors.success,
                               fontStyle: FontStyle.italic,
                             ),
                           ),
@@ -1628,9 +1687,8 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                   children: [
                                     Text(
                                       'Puedes activar o desactivar cualquier permiso, incluidos los del rol base.',
-                                      style: TextStyle(
+                                      style: theme.textTheme.bodySmall?.copyWith(
                                         fontSize: 11,
-                                        color: Colors.grey.shade600,
                                       ),
                                     ),
                                     if (!(_selectedPermissions.length == roleDefaults.length &&
@@ -1667,9 +1725,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
+                                        color: theme.colorScheme.primary,
                                       ),
                                     ),
                                   ),
@@ -1688,28 +1744,22 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                         !isFromRole && isChecked;
 
                                     String? badgeText;
-                                    Color? badgeBg;
-                                    Color? badgeFg;
+                                    AppBadgeTone badgeTone = AppBadgeTone.neutral;
                                     if (!isAllowedForRole) {
                                       badgeText = perm.code ==
                                               AppPermissions.workOrderApproveQuality
                                           ? 'Solo Calidad / Gerente / Admin'
                                           : 'Solo Jefe / Gerente / Admin';
-                                      badgeBg = Colors.grey.shade200;
-                                      badgeFg = Colors.grey.shade700;
+                                      badgeTone = AppBadgeTone.neutral;
                                     } else if (isRemovedFromRole) {
                                       badgeText = 'Quitado del rol';
-                                      badgeBg = const Color(0xFFFFEDD5);
-                                      badgeFg = const Color(0xFFC2410C);
+                                      badgeTone = AppBadgeTone.neutral;
                                     } else if (isFromRole) {
                                       badgeText = 'Del Rol';
-                                      badgeBg = const Color(0xFF0055A5)
-                                          .withValues(alpha: 0.1);
-                                      badgeFg = const Color(0xFF0055A5);
+                                      badgeTone = AppBadgeTone.primary;
                                     } else if (isExtra) {
                                       badgeText = 'Extra';
-                                      badgeBg = const Color(0xFFDCFCE7);
-                                      badgeFg = const Color(0xFF15803D);
+                                      badgeTone = AppBadgeTone.neutral;
                                     }
 
                                     return CheckboxListTile(
@@ -1718,7 +1768,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           color: !isAllowedForRole
-                                              ? Colors.grey.shade500
+                                              ? theme.disabledColor
                                               : null,
                                           decoration: isRemovedFromRole
                                               ? TextDecoration.lineThrough
@@ -1731,9 +1781,9 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                         children: [
                                           Text(
                                             perm.code,
-                                            style: TextStyle(
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
                                               fontSize: 10,
-                                              color: Colors.grey.shade500,
                                               fontFamily: 'monospace',
                                             ),
                                           ),
@@ -1741,26 +1791,10 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                                             const SizedBox(height: 4),
                                             Wrap(
                                               children: [
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: badgeBg,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            4),
-                                                  ),
-                                                  child: Text(
-                                                    badgeText,
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: badgeFg,
-                                                    ),
-                                                  ),
+                                                AppBadge(
+                                                  label: badgeText,
+                                                  tone: badgeTone,
+                                                  compact: true,
                                                 ),
                                               ],
                                             ),
@@ -1805,8 +1839,9 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                   Text(
                     vm.errorMessage,
                     style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontSize: 12),
+                      color: appColors.danger,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ],
@@ -1820,11 +1855,13 @@ class _UserFormDialogState extends State<_UserFormDialog> {
         FilledButton(
           onPressed: vm.isSaving ? null : _submit,
           child: vm.isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white),
+                    strokeWidth: 2,
+                    color: theme.colorScheme.onPrimary,
+                  ),
                 )
               : Text(isEditing ? 'Guardar' : 'Crear'),
         ),
@@ -1872,7 +1909,7 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final cleanQ = _clean(_query);
     final vm = context.watch<UserListViewModel>();
     final employeeList = vm.employees.isNotEmpty ? vm.employees : widget.employees;
@@ -1893,8 +1930,13 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
+      backgroundColor: theme.colorScheme.surface,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 580),
@@ -1907,21 +1949,21 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
+                      color: appColors.infoContainer,
+                      borderRadius: AppRadius.allMd,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.badge_outlined,
-                      color: Color(0xFF0055A5),
+                      color: theme.colorScheme.primary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Seleccionar Empleado',
                           style: TextStyle(
                             fontSize: 16,
@@ -1930,8 +1972,9 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                         ),
                         Text(
                           'Auto-completa nombre, usuario y sugiere el rol según su cargo',
-                          style: TextStyle(
-                              fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11.5,
+                          ),
                         ),
                       ],
                     ),
@@ -1957,8 +2000,6 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'Buscar por nombre, puesto o área...',
-                  hintStyle:
-                      const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -1969,14 +2010,11 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                           },
                         )
                       : null,
-                  filled: true,
-                  fillColor: isDark
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
+                  isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 11),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    horizontal: 14,
+                    vertical: 11,
                   ),
                 ),
               ),
@@ -1984,9 +2022,13 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
             Expanded(
               child: filtered.isEmpty
                   ? Center(
-                      child: Text(
-                        'No se encontraron empleados para "$_query"',
-                        style: const TextStyle(color: Color(0xFF64748B)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'No se encontraron empleados para "$_query"',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
                       ),
                     )
                   : ListView.separated(
@@ -2010,17 +2052,16 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                           leading: CircleAvatar(
                             radius: 18,
                             backgroundColor: hasUser
-                                ? Colors.grey.shade300
-                                : const Color(0xFF0055A5)
-                                    .withValues(alpha: 0.12),
+                                ? appColors.neutralSurface
+                                : appColors.infoContainer,
                             child: Icon(
                               emp.isMaintenance
                                   ? Icons.engineering_outlined
                                   : Icons.person_outline,
                               size: 18,
                               color: hasUser
-                                  ? Colors.grey.shade600
-                                  : const Color(0xFF0055A5),
+                                  ? theme.disabledColor
+                                  : theme.colorScheme.primary,
                             ),
                           ),
                           title: Text(
@@ -2028,7 +2069,7 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: hasUser ? Colors.grey : null,
+                              color: hasUser ? theme.disabledColor : null,
                             ),
                           ),
                           subtitle: Column(
@@ -2041,29 +2082,34 @@ class _UserEmployeeSearchDialogState extends State<_UserEmployeeSearchDialog> {
                               if (hasUser)
                                 Text(
                                   'Ya cuenta con usuario: @${existingUser.username}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFFD97706),
+                                    color: appColors.warning,
                                   ),
                                 )
                               else
                                 Text(
                                   'Rol sugerido: ${suggestedRole.label}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0055A5),
+                                    color: theme.colorScheme.primary,
                                   ),
                                 ),
                             ],
                           ),
                           trailing: hasUser
-                              ? const Icon(Icons.lock_outline,
-                                  size: 18, color: Colors.grey)
+                              ? Icon(
+                                  Icons.lock_outline,
+                                  size: 18,
+                                  color: theme.disabledColor,
+                                )
                               : (widget.selectedEmployeeId == emp.id
-                                  ? const Icon(Icons.check_circle,
-                                      color: Color(0xFF0055A5))
+                                  ? Icon(
+                                      Icons.check_circle,
+                                      color: theme.colorScheme.primary,
+                                    )
                                   : const Icon(Icons.chevron_right, size: 18)),
                         );
                       },

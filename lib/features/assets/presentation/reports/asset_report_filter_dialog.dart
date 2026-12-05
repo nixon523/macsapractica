@@ -833,8 +833,8 @@ class _AssetReportFilterDialogState extends State<AssetReportFilterDialog> {
                         constraints: const BoxConstraints(minHeight: 44),
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.green.shade800,
-                            side: BorderSide(color: Colors.green.shade600),
+                            foregroundColor: const Color(0xFF334155),
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
                             padding: const EdgeInsets.symmetric(
                               vertical: 12,
                               horizontal: 12,
@@ -846,7 +846,7 @@ class _AssetReportFilterDialogState extends State<AssetReportFilterDialog> {
                             'Exportar Excel (.xlsx)',
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

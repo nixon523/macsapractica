@@ -7,11 +7,7 @@ import '../viewmodels/asset_create_edit_viewmodel.dart';
 import 'asset_form_view.dart';
 
 class AssetCreateView extends StatelessWidget {
-  const AssetCreateView({
-    super.key,
-    required this.areaId,
-    this.parentAsset,
-  });
+  const AssetCreateView({super.key, required this.areaId, this.parentAsset});
 
   final String areaId;
   final Asset? parentAsset;
@@ -20,10 +16,7 @@ class AssetCreateView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<AssetCreateEditViewModel>(
       create: (_) => getIt<AssetCreateEditViewModel>(),
-      child: AssetFormView(
-        areaId: areaId,
-        parentAsset: parentAsset,
-      ),
+      child: AssetFormView(areaId: areaId, parentAsset: parentAsset),
     );
   }
 }

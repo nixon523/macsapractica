@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/app_feedback.dart';
 import '../../core/utils/upper_case_formatter.dart';
 import '../../features/auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 
@@ -122,9 +125,9 @@ class _SidebarWidgetState extends State<SidebarWidget> {
         child: Column(
           children: [
             _buildHeader(),
-            const Divider(color: Color(0xFF37474F), height: 1),
+            const Divider(color: AppTheme.sidebarSelected, height: 1),
             Expanded(child: _buildMenuItems()),
-            const Divider(color: Color(0xFF37474F), height: 1),
+            const Divider(color: AppTheme.sidebarSelected, height: 1),
             _buildFooter(context),
           ],
         ),
@@ -146,7 +149,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: AppRadius.allMd,
                     ),
                     child: Image.asset(
                       'assets/images/macsa_logo.png',
@@ -185,14 +188,14 @@ class _SidebarWidgetState extends State<SidebarWidget> {
           : Center(
               child: InkWell(
                 onTap: widget.onToggle,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: AppRadius.allMd,
                 child: Container(
                   width: 40,
                   height: 40,
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppRadius.allMd,
                   ),
                   child: Image.asset(
                     'assets/images/macsa_logo.png',
@@ -223,7 +226,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                 if (!widget.isExpanded)
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: Divider(color: Color(0xFF37474F), height: 1),
+                    child: Divider(color: AppTheme.sidebarSelected, height: 1),
                   ),
               ],
               if (widget.isExpanded) ...[
@@ -231,7 +234,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   child: InkWell(
                     onTap: () => _toggleGroup(group.id),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: AppRadius.allMd,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -239,13 +242,13 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                       ),
                       decoration: BoxDecoration(
                         color: isCollapsed
-                            ? const Color(0xFF1E293B).withValues(alpha: 0.5)
-                            : const Color(0xFF263238),
-                        borderRadius: BorderRadius.circular(6),
+                            ? Colors.transparent
+                            : AppTheme.sidebarHover,
+                        borderRadius: AppRadius.allMd,
                         border: Border.all(
                           color: isCollapsed
-                              ? const Color(0xFF37474F).withValues(alpha: 0.5)
-                              : const Color(0xFF455A64),
+                              ? Colors.transparent
+                              : AppTheme.sidebarSelected,
                           width: 1,
                         ),
                       ),
@@ -256,9 +259,9 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                             height: 12,
                             decoration: BoxDecoration(
                               color: isCollapsed
-                                  ? const Color(0xFF78909C)
-                                  : const Color(0xFF0288D1),
-                              borderRadius: BorderRadius.circular(2),
+                                  ? AppTheme.sidebarIcon
+                                  : Theme.of(context).colorScheme.primary,
+                              borderRadius: AppRadius.allSm,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -267,10 +270,10 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                               group.title,
                               style: TextStyle(
                                 color: isCollapsed
-                                    ? const Color(0xFFB0BEC5)
-                                    : Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                    ? AppTheme.sidebarText
+                                    : AppTheme.sidebarTextSelected,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
                                 letterSpacing: 0.5,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -287,8 +290,8 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                               Icons.keyboard_arrow_down_rounded,
                               size: 17,
                               color: isCollapsed
-                                  ? const Color(0xFF90A4AE)
-                                  : Colors.white,
+                                  ? AppTheme.sidebarIcon
+                                  : AppTheme.sidebarTextSelected,
                             ),
                           ),
                         ],
@@ -354,7 +357,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
             ),
             decoration: BoxDecoration(
               color: isSelected ? AppTheme.sidebarSelected : Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppRadius.allMd,
             ),
             child: widget.isExpanded
                 ? Row(
@@ -393,7 +396,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                           margin: const EdgeInsets.only(left: 6),
                           decoration: BoxDecoration(
                             color: AppTheme.sidebarIconSelected,
-                            borderRadius: BorderRadius.circular(2),
+                            borderRadius: AppRadius.allSm,
                           ),
                         ),
                     ],
@@ -428,7 +431,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                               height: 18,
                               decoration: BoxDecoration(
                                 color: AppTheme.sidebarIconSelected,
-                                borderRadius: BorderRadius.circular(2),
+                                borderRadius: AppRadius.allSm,
                               ),
                             ),
                           ),
@@ -570,7 +573,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
       context: context,
       builder: (dialogCtx) => AppDialog(
         maxWidth: 440,
-        icon: const Icon(Icons.security, color: Color(0xFF2563EB)),
+        icon: Icon(Icons.security, color: Theme.of(context).colorScheme.primary),
         title: const Text('Información de Seguridad'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -585,12 +588,12 @@ class _SidebarWidgetState extends State<SidebarWidget> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.verified_user, size: 16, color: Colors.green),
+                Icon(Icons.verified_user, size: 16, color: context.appColors.success),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Esta sesión se encuentra cifrada y protegida.',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
               ],
@@ -632,7 +635,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
         builder: (dialogCtx, setDialogState) => Consumer<AuthViewModel>(
           builder: (ctx, authVm, child) => AppDialog(
             maxWidth: 400,
-            icon: const Icon(Icons.password, color: Color(0xFF2563EB)),
+            icon: Icon(Icons.password, color: Theme.of(context).colorScheme.primary),
             title: const Text('Cambiar Contraseña'),
             content: Form(
               key: formKey,
@@ -649,7 +652,6 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                     decoration: InputDecoration(
                       labelText: 'Nueva Contraseña *',
                       prefixIcon: const Icon(Icons.lock_outline),
-                      border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         icon: Icon(
                           obscureNew ? Icons.visibility_off : Icons.visibility,
@@ -679,7 +681,6 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                     decoration: InputDecoration(
                       labelText: 'Confirmar Contraseña *',
                       prefixIcon: const Icon(Icons.lock_outline),
-                      border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         icon: Icon(
                           obscureConfirm
@@ -731,12 +732,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                         );
                         if (ok && dialogCtx.mounted) {
                           Navigator.pop(dialogCtx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Contraseña cambiada exitosamente.'),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
+                          AppFeedback.showSuccess(context, 'Contraseña cambiada exitosamente.');
                         }
                       },
                 icon: authVm.isProcessing
@@ -766,12 +762,12 @@ class _SidebarWidgetState extends State<SidebarWidget> {
         children: [
           Text(
             label,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.grey),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -815,8 +811,8 @@ class _Badge extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 18),
       padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
-        color: const Color(0xFFE53935),
-        borderRadius: BorderRadius.circular(9),
+        color: context.appColors.danger,
+        borderRadius: AppRadius.allLg,
       ),
       child: Center(
         child: Text(
@@ -824,7 +820,7 @@ class _Badge extends StatelessWidget {
           style: const TextStyle(
             color: Colors.white,
             fontSize: 10,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             height: 1.0,
           ),
         ),
@@ -841,8 +837,8 @@ class _BadgeDot extends StatelessWidget {
     return Container(
       width: 8,
       height: 8,
-      decoration: const BoxDecoration(
-        color: Color(0xFFE53935),
+      decoration: BoxDecoration(
+        color: context.appColors.danger,
         shape: BoxShape.circle,
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/utils/universal_file_saver.dart';
 import '../../../assets/domain/entities/area.dart';
@@ -300,18 +301,14 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: const Color(0xFF0055A5),
-            content: Text('Reporte Excel generado con éxito ($fileName)'),
-          ),
+        AppFeedback.showSuccess(
+          context,
+          'Reporte Excel generado con éxito ($fileName)',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Colors.red, content: Text('Error al exportar Excel: $e')),
-        );
+        AppFeedback.showError(context, 'Error al exportar Excel: $e');
       }
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -354,11 +351,9 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
   }
 
   void _showEmptyWarning() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: Colors.orange,
-        content: Text('No hay registros de averías que coincidan con los filtros.'),
-      ),
+    AppFeedback.showWarning(
+      context,
+      'No hay registros de averías que coincidan con los filtros.',
     );
   }
 
@@ -369,7 +364,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
     final matchingCount = _filteredReports.length;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -453,7 +448,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
                   'Personalizar Reporte de Averías e Incidencias',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
@@ -484,7 +479,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
             title,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: isDark ? Colors.white70 : const Color(0xFF1E293B),
               letterSpacing: 0.2,
             ),
@@ -516,7 +511,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
           selectedColor: const Color(0xFF0055A5),
           labelStyle: TextStyle(
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
           ),
         );
@@ -550,7 +545,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
             ),
             const Text(
               'Personalizar',
-              style: TextStyle(fontSize: 12, color: Color(0xFF0055A5), fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 12, color: Color(0xFF0055A5), fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF0055A5)),
@@ -582,7 +577,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
                   const Text('Área', style: TextStyle(fontSize: 11, color: Colors.grey)),
                   Text(
                     _selectedAreaName ?? 'Todas las Áreas de Planta',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -624,7 +619,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
           selectedColor: const Color(0xFF0055A5),
           labelStyle: TextStyle(
             fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
           ),
         );
@@ -653,7 +648,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
           selectedColor: const Color(0xFF0055A5),
           labelStyle: TextStyle(
             fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
           ),
         );
@@ -700,7 +695,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
                   '$matchingCount avería(s) a exportar',
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFF0055A5),
                   ),
                 ),

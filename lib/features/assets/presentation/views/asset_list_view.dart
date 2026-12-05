@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
@@ -20,10 +21,7 @@ import 'widgets/asset_template_dialogs.dart';
 const _pageSizeOptions = [10, 20, 50, -1];
 
 class AssetListView extends StatefulWidget {
-  const AssetListView({
-    super.key,
-    required this.areaId,
-  });
+  const AssetListView({super.key, required this.areaId});
 
   final String areaId;
 
@@ -79,7 +77,10 @@ class _AssetListViewState extends State<AssetListView> {
   }
 
   bool get _isSearchActive =>
-      _searchCtrl.text.trim().isNotEmpty || _statusFilter != null || _showFullTree || _startDate != null;
+      _searchCtrl.text.trim().isNotEmpty ||
+      _statusFilter != null ||
+      _showFullTree ||
+      _startDate != null;
 
   Future<void> _refresh({bool forceRefresh = false}) async {
     if (_showFullTree) {
@@ -135,7 +136,14 @@ class _AssetListViewState extends State<AssetListView> {
           break;
         case 'semana':
           final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-          _startDate = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day, 0, 0, 0);
+          _startDate = DateTime(
+            startOfWeek.year,
+            startOfWeek.month,
+            startOfWeek.day,
+            0,
+            0,
+            0,
+          );
           _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
           break;
         case 'mes':
@@ -170,8 +178,22 @@ class _AssetListViewState extends State<AssetListView> {
       setState(() {
         _selectedPreset = 'personalizado';
         _currentPage = 0;
-        _startDate = DateTime(picked.start.year, picked.start.month, picked.start.day, 0, 0, 0);
-        _endDate = DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59);
+        _startDate = DateTime(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+          0,
+          0,
+          0,
+        );
+        _endDate = DateTime(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+          23,
+          59,
+          59,
+        );
       });
     }
   }
@@ -193,10 +215,7 @@ class _AssetListViewState extends State<AssetListView> {
   void _onAssetTap(Asset asset) async {
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AssetDetailView(
-          areaId: widget.areaId,
-          asset: asset,
-        ),
+        builder: (_) => AssetDetailView(areaId: widget.areaId, asset: asset),
       ),
     );
     if (result == true && mounted) {
@@ -207,10 +226,8 @@ class _AssetListViewState extends State<AssetListView> {
   Future<void> _createChild() async {
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AssetCreateView(
-          areaId: widget.areaId,
-          parentAsset: null,
-        ),
+        builder: (_) =>
+            AssetCreateView(areaId: widget.areaId, parentAsset: null),
       ),
     );
     if (result != null && mounted) {
@@ -248,11 +265,9 @@ class _AssetListViewState extends State<AssetListView> {
   }
 
   Future<void> _editAsset(Asset asset) async {
-    final result = await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AssetEditView(asset: asset),
-      ),
-    );
+    final result = await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => AssetEditView(asset: asset)));
     if (result != null && mounted) {
       await _refresh(forceRefresh: true);
     }
@@ -262,7 +277,8 @@ class _AssetListViewState extends State<AssetListView> {
     if (_startDate == null || _endDate == null) return assets;
     return assets.where((a) {
       if (a.createdAt == null) return false;
-      return !a.createdAt!.isBefore(_startDate!) && !a.createdAt!.isAfter(_endDate!);
+      return !a.createdAt!.isBefore(_startDate!) &&
+          !a.createdAt!.isAfter(_endDate!);
     }).toList();
   }
 
@@ -338,27 +354,33 @@ class _AssetListViewState extends State<AssetListView> {
                   _buildSummaryBar(visibleAssets),
                 Expanded(
                   child: switch (state.viewState) {
-                    ViewState.loading => const Center(child: CircularProgressIndicator()),
+                    ViewState.loading => const Center(
+                      child: CircularProgressIndicator(),
+                    ),
                     ViewState.error => _ErrorView(message: state.errorMessage),
-                    ViewState.success => visibleAssets.isEmpty
-                        ? _EmptyView(
-                            isSearching: _isSearchActive,
-                            selectedPreset: _selectedPreset,
-                            onShowAll: () => _applyPreset('todo'),
-                            onCreate: !_isSearchActive && canCreate ? _createChild : null,
-                          )
-                        : _PaginatedAssetList(
-                            assets: visibleAssets,
-                            currentPage: _currentPage,
-                            pageSize: _pageSize,
-                            isHierarchicalView: _isSearchActive || _showFullTree,
-                            canEdit: canEdit,
-                            onAssetTap: _onAssetTap,
-                            onEditAsset: _editAsset,
-                            onPageChanged: (page) {
-                              setState(() => _currentPage = page);
-                            },
-                          ),
+                    ViewState.success =>
+                      visibleAssets.isEmpty
+                          ? _EmptyView(
+                              isSearching: _isSearchActive,
+                              selectedPreset: _selectedPreset,
+                              onShowAll: () => _applyPreset('todo'),
+                              onCreate: !_isSearchActive && canCreate
+                                  ? _createChild
+                                  : null,
+                            )
+                          : _PaginatedAssetList(
+                              assets: visibleAssets,
+                              currentPage: _currentPage,
+                              pageSize: _pageSize,
+                              isHierarchicalView:
+                                  _isSearchActive || _showFullTree,
+                              canEdit: canEdit,
+                              onAssetTap: _onAssetTap,
+                              onEditAsset: _editAsset,
+                              onPageChanged: (page) {
+                                setState(() => _currentPage = page);
+                              },
+                            ),
                     ViewState.initial => const SizedBox.shrink(),
                   },
                 ),
@@ -376,8 +398,8 @@ class _AssetListViewState extends State<AssetListView> {
       icon: const Icon(Icons.auto_awesome_motion_outlined, size: 18),
       label: const Text('Desde Plantilla'),
       style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.teal.shade700,
-        side: BorderSide(color: Colors.teal.shade300),
+        foregroundColor: const Color(0xFF334155),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -385,25 +407,15 @@ class _AssetListViewState extends State<AssetListView> {
       onPressed: _createChild,
       icon: const Icon(Icons.add, size: 18),
       label: const Text('Nuevo Equipo'),
-      style: FilledButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-      ),
+      style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
     );
 
     if (isNarrow) {
-      return Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [templateBtn, newBtn],
-      );
+      return Wrap(spacing: 8, runSpacing: 6, children: [templateBtn, newBtn]);
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        templateBtn,
-        const SizedBox(width: 8),
-        newBtn,
-      ],
+      children: [templateBtn, const SizedBox(width: 8), newBtn],
     );
   }
 
@@ -453,7 +465,10 @@ class _AssetListViewState extends State<AssetListView> {
               children: [
                 Expanded(flex: 3, child: _buildSearchBar()),
                 const SizedBox(width: 12),
-                Expanded(flex: 5, child: _buildStatusAndTreeChips(scrollable: false)),
+                Expanded(
+                  flex: 5,
+                  child: _buildStatusAndTreeChips(scrollable: false),
+                ),
               ],
             )
           else ...[
@@ -477,9 +492,11 @@ class _AssetListViewState extends State<AssetListView> {
       final s = _startDate!;
       final e = _endDate!;
       if (s.year == e.year && s.month == e.month && s.day == e.day) {
-        label = 'Hoy: ${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year}';
+        label =
+            'Hoy: ${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year}';
       } else {
-        label = '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year} '
+        label =
+            '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year} '
             '➔ ${e.day.toString().padLeft(2, '0')}/${e.month.toString().padLeft(2, '0')}/${e.year}';
       }
     } else {
@@ -488,7 +505,11 @@ class _AssetListViewState extends State<AssetListView> {
 
     return OutlinedButton.icon(
       onPressed: _selectDateRange,
-      icon: Icon(Icons.calendar_today_outlined, size: 18, color: colors.primary),
+      icon: Icon(
+        Icons.calendar_today_outlined,
+        size: 18,
+        color: colors.primary,
+      ),
       label: Text(
         label,
         maxLines: 1,
@@ -502,7 +523,7 @@ class _AssetListViewState extends State<AssetListView> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         side: BorderSide(color: colors.outlineVariant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
         backgroundColor: colors.surfaceContainerLowest,
       ),
     );
@@ -563,12 +584,16 @@ class _AssetListViewState extends State<AssetListView> {
         filled: true,
         fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          borderRadius: AppRadius.allMd,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          borderRadius: AppRadius.allMd,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
       ),
     );
@@ -577,9 +602,24 @@ class _AssetListViewState extends State<AssetListView> {
   Widget _buildStatusAndTreeChips({required bool scrollable}) {
     final statuses = <(AssetStatus?, String, IconData, Color)>[
       (null, 'Todos', Icons.all_inbox_outlined, const Color(0xFF1E293B)),
-      (AssetStatus.active, 'Activos', Icons.check_circle_outline, const Color(0xFF15803D)),
-      (AssetStatus.inactive, 'Inactivos', Icons.pause_circle_outline, const Color(0xFFB45309)),
-      (AssetStatus.transferredDeactivated, 'Transferidos', Icons.swap_horiz_outlined, const Color(0xFF64748B)),
+      (
+        AssetStatus.active,
+        'Activos',
+        Icons.check_circle_outline,
+        const Color(0xFF15803D),
+      ),
+      (
+        AssetStatus.inactive,
+        'Inactivos',
+        Icons.pause_circle_outline,
+        const Color(0xFFB45309),
+      ),
+      (
+        AssetStatus.transferredDeactivated,
+        'Transferidos',
+        Icons.swap_horiz_outlined,
+        const Color(0xFF64748B),
+      ),
     ];
 
     final theme = Theme.of(context);
@@ -648,16 +688,17 @@ class _AssetListViewState extends State<AssetListView> {
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: chips.map((c) => Padding(padding: const EdgeInsets.only(right: 6), child: c)).toList(),
+          children: chips
+              .map(
+                (c) =>
+                    Padding(padding: const EdgeInsets.only(right: 6), child: c),
+              )
+              .toList(),
         ),
       );
     }
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      children: chips,
-    );
+    return Wrap(spacing: 6, runSpacing: 4, children: chips);
   }
 
   Widget _buildSummaryBar(List<Asset> assets) {
@@ -678,7 +719,11 @@ class _AssetListViewState extends State<AssetListView> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.precision_manufacturing_outlined, size: 16, color: colors.primary),
+              Icon(
+                Icons.precision_manufacturing_outlined,
+                size: 16,
+                color: colors.primary,
+              ),
               const SizedBox(width: 8),
               Text(
                 '$total activo(s)',
@@ -693,11 +738,15 @@ class _AssetListViewState extends State<AssetListView> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: AppRadius.allSm,
                 ),
                 child: Text(
                   '$active operativo(s)',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF15803D),
+                  ),
                 ),
               ),
             ],
@@ -719,7 +768,7 @@ class _AssetListViewState extends State<AssetListView> {
               children: [
                 if (!_isSearchActive)
                   InkWell(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: AppRadius.allSm,
                     onTap: () {
                       setState(() {
                         _sortNewestFirst = !_sortNewestFirst;
@@ -727,18 +776,25 @@ class _AssetListViewState extends State<AssetListView> {
                       });
                     },
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _sortNewestFirst ? Icons.schedule : Icons.sort_by_alpha,
+                            _sortNewestFirst
+                                ? Icons.schedule
+                                : Icons.sort_by_alpha,
                             size: 14,
                             color: colors.primary,
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            _sortNewestFirst ? 'Más recientes' : 'Orden: Código',
+                            _sortNewestFirst
+                                ? 'Más recientes'
+                                : 'Orden: Código',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -754,7 +810,10 @@ class _AssetListViewState extends State<AssetListView> {
                   children: [
                     Text(
                       'Mostrar: ',
-                      style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                     DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
@@ -814,9 +873,14 @@ class _PaginatedAssetList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveSize = pageSize <= 0 ? (assets.isEmpty ? 1 : assets.length) : pageSize;
+    final effectiveSize = pageSize <= 0
+        ? (assets.isEmpty ? 1 : assets.length)
+        : pageSize;
     final totalPages = (assets.length / effectiveSize).ceil();
-    final safePage = currentPage.clamp(0, totalPages - 1 > 0 ? totalPages - 1 : 0);
+    final safePage = currentPage.clamp(
+      0,
+      totalPages - 1 > 0 ? totalPages - 1 : 0,
+    );
     final startIndex = safePage * effectiveSize;
     final endIndex = (startIndex + effectiveSize) < assets.length
         ? startIndex + effectiveSize
@@ -835,7 +899,9 @@ class _PaginatedAssetList extends StatelessWidget {
                 asset: asset,
                 isHierarchicalView: isHierarchicalView,
                 onTap: () => onAssetTap(asset),
-                onEdit: asset.isActive && canEdit ? () => onEditAsset(asset) : null,
+                onEdit: asset.isActive && canEdit
+                    ? () => onEditAsset(asset)
+                    : null,
               );
             },
           ),
@@ -886,9 +952,7 @@ class _PaginationBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
-        border: Border(
-          top: BorderSide(color: colors.outlineVariant),
-        ),
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -905,7 +969,9 @@ class _PaginationBar extends StatelessWidget {
               if (isCompact)
                 IconButton(
                   tooltip: 'Página anterior',
-                  onPressed: hasPrev ? () => onPageChanged(currentPage - 1) : null,
+                  onPressed: hasPrev
+                      ? () => onPageChanged(currentPage - 1)
+                      : null,
                   icon: const Icon(Icons.chevron_left, size: 20),
                   color: colors.primary,
                   disabledColor: colors.onSurface.withValues(alpha: 0.3),
@@ -913,12 +979,16 @@ class _PaginationBar extends StatelessWidget {
                 )
               else
                 TextButton.icon(
-                  onPressed: hasPrev ? () => onPageChanged(currentPage - 1) : null,
+                  onPressed: hasPrev
+                      ? () => onPageChanged(currentPage - 1)
+                      : null,
                   icon: const Icon(Icons.chevron_left, size: 20),
                   label: const Text('Anterior'),
                   style: TextButton.styleFrom(
                     foregroundColor: colors.primary,
-                    disabledForegroundColor: colors.onSurface.withValues(alpha: 0.3),
+                    disabledForegroundColor: colors.onSurface.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                 ),
             ],
@@ -958,7 +1028,9 @@ class _PaginationBar extends StatelessWidget {
               if (isCompact)
                 IconButton(
                   tooltip: 'Página siguiente',
-                  onPressed: hasNext ? () => onPageChanged(currentPage + 1) : null,
+                  onPressed: hasNext
+                      ? () => onPageChanged(currentPage + 1)
+                      : null,
                   icon: const Icon(Icons.chevron_right, size: 20),
                   color: colors.primary,
                   disabledColor: colors.onSurface.withValues(alpha: 0.3),
@@ -966,13 +1038,17 @@ class _PaginationBar extends StatelessWidget {
                 )
               else
                 TextButton.icon(
-                  onPressed: hasNext ? () => onPageChanged(currentPage + 1) : null,
+                  onPressed: hasNext
+                      ? () => onPageChanged(currentPage + 1)
+                      : null,
                   icon: const Icon(Icons.chevron_right, size: 20),
                   label: const Text('Siguiente'),
                   iconAlignment: IconAlignment.end,
                   style: TextButton.styleFrom(
                     foregroundColor: colors.primary,
-                    disabledForegroundColor: colors.onSurface.withValues(alpha: 0.3),
+                    disabledForegroundColor: colors.onSurface.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                 ),
               IconButton(
@@ -1020,20 +1096,25 @@ class _EmptyView extends StatelessWidget {
               isSearching
                   ? 'Sin resultados para la búsqueda o filtro aplicado.'
                   : (selectedPreset == 'todo'
-                      ? 'No hay activos registrados en esta área.'
-                      : 'No hay activos registrados en este periodo.'),
+                        ? 'No hay activos registrados en esta área.'
+                        : 'No hay activos registrados en este periodo.'),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Text(
               isSearching
                   ? 'Prueba con otros términos de búsqueda o limpia los filtros.'
                   : (selectedPreset == 'todo'
-                      ? 'Puedes agregar un nuevo equipo con el botón "Nuevo Equipo".'
-                      : 'Prueba cambiando el rango de fechas o seleccionando "Todo".'),
+                        ? 'Puedes agregar un nuevo equipo con el botón "Nuevo Equipo".'
+                        : 'Prueba cambiando el rango de fechas o seleccionando "Todo".'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 16),
             Wrap(

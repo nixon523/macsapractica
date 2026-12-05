@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../domain/entities/operation_report.dart';
 import '../viewmodels/operation_report_viewmodel.dart';
 
@@ -90,16 +93,12 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
 
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reporte guardado correctamente.')),
-      );
+      AppFeedback.showSuccess(context, 'Reporte guardado correctamente.');
       Navigator.of(context).pop();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(vm.saveError ?? 'Error al guardar el reporte.'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
+      AppFeedback.showError(
+        context,
+        vm.saveError ?? 'Error al guardar el reporte.',
       );
     }
   }
@@ -118,9 +117,10 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
 
   @override
   Widget build(BuildContext context) {
-    final vm     = context.watch<OperationReportViewModel>();
-    final theme  = Theme.of(context);
-    final colors = theme.colorScheme;
+    final vm        = context.watch<OperationReportViewModel>();
+    final theme     = Theme.of(context);
+    final colors    = theme.colorScheme;
+    final appColors = context.appColors;
 
     final isEdit  = widget.existing?.tieneReporte == true;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
@@ -129,11 +129,8 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
         : 0.0;
 
     return Scaffold(
-      backgroundColor: colors.surfaceContainerLowest,
       appBar: AppBar(
         title: Text(isEdit ? 'Editar Reporte' : 'Nuevo Reporte'),
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -144,8 +141,12 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
               vertical: isMobile ? 14 : 20,
             ),
             child: Card(
-              elevation: 1,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              color: colors.surface,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadius.allMd,
+                side: BorderSide(color: appColors.neutralBorder),
+              ),
               child: Padding(
                 padding: EdgeInsets.all(isMobile ? 16 : 24),
                 child: Form(
@@ -174,8 +175,9 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: appColors.neutralBorder),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: AppRadius.allMd,
                           ),
                         ),
                         onPressed: _llenarJornadaCompleta,
@@ -279,10 +281,10 @@ class _OperationReportFormViewState extends State<OperationReportFormView> {
                       TextFormField(
                         controller: _obs,
                         maxLines: 2,
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           labelText: 'Observaciones (opcional)',
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: AppRadius.allMd),
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -358,16 +360,15 @@ class _DispIndicator extends StatelessWidget {
   final ColorScheme colors;
   final ThemeData theme;
 
-  /// Color semántico usando solo el ColorScheme del tema:
-  /// ≥ 85 % → primary (bueno)  |  ≥ 60 % → tertiary (alerta)  |  < 60 % → error (crítico)
-  Color get _color {
+  Color _resolveColor(AppColors appColors) {
     if (pct >= 85) return colors.primary;
-    if (pct >= 60) return colors.tertiary;
-    return colors.error;
+    if (pct >= 60) return appColors.warning;
+    return appColors.danger;
   }
 
   @override
   Widget build(BuildContext context) {
+    final indicatorColor = _resolveColor(context.appColors);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -386,7 +387,7 @@ class _DispIndicator extends StatelessWidget {
               '${pct.toStringAsFixed(1)}%',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: _color,
+                color: indicatorColor,
               ),
             ),
           ],
@@ -394,10 +395,10 @@ class _DispIndicator extends StatelessWidget {
         const SizedBox(height: 6),
         LinearProgressIndicator(
           value: pct / 100,
-          backgroundColor: _color.withValues(alpha: 0.12),
-          valueColor: AlwaysStoppedAnimation<Color>(_color),
+          backgroundColor: indicatorColor.withValues(alpha: 0.12),
+          valueColor: AlwaysStoppedAnimation<Color>(indicatorColor),
           minHeight: 8,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: AppRadius.allSm,
         ),
       ],
     );
@@ -427,7 +428,7 @@ class _HoraField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         suffixText: 'h',
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        border: const OutlineInputBorder(borderRadius: AppRadius.allMd),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
     );
@@ -450,6 +451,7 @@ class _HoursSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
     final usado     = operacion + totalParos;
     final restante  = (jornada - usado).clamp(0.0, 24.0);
     final excede    = usado > jornada;
@@ -457,9 +459,9 @@ class _HoursSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
+        color: appColors.neutralSurface,
+        borderRadius: AppRadius.allMd,
+        border: Border.all(color: appColors.neutralBorder),
       ),
       child: Column(
         children: [
@@ -474,14 +476,14 @@ class _HoursSummary extends StatelessWidget {
             value: '${usado.toStringAsFixed(1)} h',
             theme: theme,
             colors: colors,
-            valueColor: excede ? colors.error : null,
+            valueColor: excede ? appColors.danger : null,
           ),
           _SummaryRow(
             label: 'Sin contabilizar',
             value: '${restante.toStringAsFixed(1)} h',
             theme: theme,
             colors: colors,
-            valueColor: restante > 0 ? colors.tertiary : colors.primary,
+            valueColor: restante > 0 ? appColors.warning : colors.primary,
           ),
         ],
       ),

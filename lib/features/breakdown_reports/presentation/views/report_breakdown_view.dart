@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../assets/domain/entities/area.dart';
 import '../../../assets/domain/entities/asset.dart';
 import '../../../assets/presentation/views/widgets/asset_image_widget.dart';
@@ -266,7 +268,7 @@ class _ReportForm extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   color: cardBg,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: borderColor, width: 1),
                   boxShadow: [
                     BoxShadow(
@@ -304,30 +306,15 @@ class _ReportForm extends StatelessWidget {
                                   'Reporte de Avería o Incidencia Técnica',
                                   style: TextStyle(
                                     fontSize: isMobile ? 16.5 : 18,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     letterSpacing: -0.3,
                                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF0284C7).withValues(alpha: 0.09),
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: const Color(0xFF0284C7).withValues(alpha: 0.3),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Mantenimiento Correctivo',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF0369A1),
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
+                                const AppBadge(
+                                  label: 'Mantenimiento Correctivo',
+                                  tone: AppBadgeTone.primary,
+                                  compact: true,
                                 ),
                               ],
                             ),
@@ -354,7 +341,7 @@ class _ReportForm extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   color: cardBg,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: borderColor, width: 1),
                   boxShadow: [
                     BoxShadow(
@@ -385,7 +372,7 @@ class _ReportForm extends StatelessWidget {
                       'ÁREA OPERATIVA DE UBICACIÓN *',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
                         color: Color(0xFF475569),
                       ),
@@ -409,7 +396,7 @@ class _ReportForm extends StatelessWidget {
                       'ACTIVO O EQUIPO AFECTADO *',
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
                         color: Color(0xFF475569),
                       ),
@@ -508,7 +495,7 @@ class _ReportForm extends StatelessWidget {
                               Text(
                                 'Avería activa en este activo (Folio #${pendingReport?.id ?? ""})',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                   color: Color(0xFF92400E),
                                 ),
@@ -550,7 +537,6 @@ class _ReportForm extends StatelessWidget {
                             badgeText: 'Nivel 1',
                             label: 'Baja Prioridad',
                             desc: 'Falla leve o ajuste menor. No detiene la operación ni compromete inocuidad.',
-                            accentColor: const Color(0xFF059669),
                             isSelected: vm.severity == BreakdownSeverity.low,
                             onTap: () => vm.setSeverity(BreakdownSeverity.low),
                             isDark: isDark,
@@ -560,7 +546,6 @@ class _ReportForm extends StatelessWidget {
                             badgeText: 'Nivel 2',
                             label: 'Media / Atención',
                             desc: 'Rendimiento degradado o riesgo potencial. Requiere atención técnica pronta.',
-                            accentColor: const Color(0xFFD97706),
                             isSelected: vm.severity == BreakdownSeverity.medium,
                             onTap: () => vm.setSeverity(BreakdownSeverity.medium),
                             isDark: isDark,
@@ -570,7 +555,6 @@ class _ReportForm extends StatelessWidget {
                             badgeText: 'Nivel 3',
                             label: 'Alta / Urgente',
                             desc: 'Paro total de equipo o línea de producción. Riesgo operativo inminente.',
-                            accentColor: const Color(0xFFDC2626),
                             isSelected: vm.severity == BreakdownSeverity.high,
                             onTap: () => vm.setSeverity(BreakdownSeverity.high),
                             isDark: isDark,
@@ -627,7 +611,7 @@ class _ReportForm extends StatelessWidget {
                         hintStyle: TextStyle(fontSize: 12.5, color: secondaryText.withValues(alpha: 0.8)),
                         alignLabelWithHint: true,
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA),
+                        fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: borderColor),
@@ -706,7 +690,7 @@ class _ReportForm extends StatelessWidget {
                                 'Registrar Reporte de Avería',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   letterSpacing: 0.3,
                                 ),
                               ),
@@ -749,7 +733,7 @@ class _ReportForm extends StatelessWidget {
             stepNumber,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: Color(0xFF0055A5),
               letterSpacing: -0.5,
             ),
@@ -764,7 +748,7 @@ class _ReportForm extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: isDark ? Colors.white : const Color(0xFF1E293B),
                 ),
@@ -865,7 +849,7 @@ class _ReportForm extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: 'monospace',
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: Color(0xFF0055A5),
                           ),
                         ),
@@ -1005,7 +989,7 @@ class _ReportForm extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: 'monospace',
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: Color(0xFF0055A5),
                           ),
                         ),
@@ -1122,7 +1106,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 24),
       child: ConstrainedBox(
@@ -1154,7 +1138,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                           'Seleccionar Área Operativa',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -1277,7 +1261,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                                 style: TextStyle(
                                   fontFamily: 'monospace',
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: isSelected ? Colors.white : const Color(0xFF0055A5),
                                 ),
                               ),
@@ -1286,7 +1270,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                               area.name,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                               ),
                             ),
                             subtitle: area.costCenter.isNotEmpty
@@ -1374,7 +1358,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 24),
       child: ConstrainedBox(
@@ -1406,7 +1390,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                           'Seleccionar Equipo Afectado',
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -1527,7 +1511,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                       'Avería #${openReport.id}',
                                       style: const TextStyle(
                                         fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w600,
                                         color: Color(0xFF92400E),
                                       ),
                                     ),
@@ -1557,7 +1541,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                 style: TextStyle(
                                   fontFamily: 'monospace',
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: isSelected ? Colors.white : const Color(0xFF0055A5),
                                 ),
                               ),
@@ -1566,7 +1550,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                               asset.name,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                               ),
                             ),
                             subtitle: (hasSerial || (isMobile && warningBadge != null))
@@ -1622,7 +1606,6 @@ class _SeverityExecutiveCard extends StatelessWidget {
     required this.badgeText,
     required this.label,
     required this.desc,
-    required this.accentColor,
     required this.isSelected,
     required this.onTap,
     required this.isDark,
@@ -1632,13 +1615,30 @@ class _SeverityExecutiveCard extends StatelessWidget {
   final String badgeText;
   final String label;
   final String desc;
-  final Color accentColor;
   final bool isSelected;
   final VoidCallback onTap;
   final bool isDark;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
+    final (badgeBg, badgeFg) = switch (severity) {
+      BreakdownSeverity.low => (
+          const Color(0xFFF1F5F9),
+          const Color(0xFF475569),
+        ),
+      BreakdownSeverity.medium => (
+          appColors.warningContainer,
+          appColors.warning,
+        ),
+      BreakdownSeverity.high => (
+          appColors.dangerContainer,
+          appColors.danger,
+        ),
+    };
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1649,13 +1649,13 @@ class _SeverityExecutiveCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: isSelected
-                ? accentColor.withValues(alpha: isDark ? 0.12 : 0.05)
-                : (isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA)),
+                ? primary.withValues(alpha: isDark ? 0.12 : 0.04)
+                : (isDark ? const Color(0xFF0F172A) : Colors.white),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
-                  ? accentColor
-                  : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+                  ? primary
+                  : (isDark ? const Color(0xFF334155) : appColors.neutralBorder),
               width: isSelected ? 1.5 : 1,
             ),
           ),
@@ -1667,16 +1667,15 @@ class _SeverityExecutiveCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.12),
+                      color: badgeBg,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       badgeText,
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: accentColor,
-                        letterSpacing: 0.3,
+                        fontWeight: FontWeight.w600,
+                        color: badgeFg,
                       ),
                     ),
                   ),
@@ -1684,7 +1683,7 @@ class _SeverityExecutiveCard extends StatelessWidget {
                   Icon(
                     isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                     size: 16,
-                    color: isSelected ? accentColor : const Color(0xFF94A3B8),
+                    color: isSelected ? primary : const Color(0xFF94A3B8),
                   ),
                 ],
               ),
@@ -1693,8 +1692,8 @@ class _SeverityExecutiveCard extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : const Color(0xFF1F2937),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1850,7 +1849,7 @@ class _BreakdownImageSelector extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFFAFAFA),
+        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor),
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
+import '../../../../app/widgets/app_feedback.dart';
 import '../../../../core/utils/universal_file_saver.dart';
 
 /// Modelo de tamaño de papel soportado
@@ -140,34 +141,14 @@ class _AssetReportPreviewViewState extends State<AssetReportPreviewView> {
         mimeType: 'application/pdf',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_outline,
-                  color: Colors.white,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('PDF guardado exitosamente: ${widget.fileName}'),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.green.shade700,
-            duration: const Duration(seconds: 4),
-          ),
+        AppFeedback.showSuccess(
+          context,
+          'PDF guardado exitosamente: ${widget.fileName}',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al descargar PDF: $e'),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
+        AppFeedback.showError(context, 'Error al descargar PDF: $e');
       }
     } finally {
       if (mounted) {

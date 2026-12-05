@@ -56,24 +56,24 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Borde neutro para tarjetas outlined y separadores.
   final Color neutralBorder;
 
-  /// Paleta clara.
+  /// Paleta clara corporativa sobria.
   static const AppColors light = AppColors(
-    success: Color(0xFF16A34A),
+    success: Color(0xFF15803D),
     onSuccess: Colors.white,
-    successContainer: Color(0xFFDCFCE7),
+    successContainer: Color(0xFFF0FDF4),
     onSuccessContainer: Color(0xFF14532D),
-    warning: Color(0xFFD97706),
+    warning: Color(0xFFB45309),
     onWarning: Colors.white,
-    warningContainer: Color(0xFFFEF3C7),
+    warningContainer: Color(0xFFFFFBEB),
     onWarningContainer: Color(0xFF78350F),
     danger: Color(0xFFDC2626),
     onDanger: Colors.white,
-    dangerContainer: Color(0xFFFEE2E2),
+    dangerContainer: Color(0xFFFEF2F2),
     onDangerContainer: Color(0xFF7F1D1D),
-    info: Color(0xFF2563EB),
+    info: Color(0xFF0055A5),
     onInfo: Colors.white,
-    infoContainer: Color(0xFFDBEAFE),
-    onInfoContainer: Color(0xFF1E3A8A),
+    infoContainer: Color(0xFFEFF6FF),
+    onInfoContainer: Color(0xFF0055A5),
     neutralSurface: Color(0xFFF8FAFC),
     neutralBorder: Color(0xFFE2E8F0),
   );

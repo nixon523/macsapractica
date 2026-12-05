@@ -36,6 +36,8 @@ import '../../core/notifications/notification_queue.dart';
 import '../di/get_it.dart';
 import '../router/app_router.dart';
 import '../theme/app_breakpoints.dart';
+import '../theme/app_colors.dart';
+import '../widgets/app_feedback.dart';
 import '../theme/app_theme.dart';
 import 'sidebar_widget.dart';
 
@@ -143,7 +145,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       barrierDismissible: false,
       builder: (dialogCtx) {
         return AlertDialog(
-          icon: const Icon(Icons.timer_outlined, color: Colors.orange, size: 38),
+          icon: Icon(Icons.timer_outlined, color: context.appColors.warning, size: 38),
           title: const Text('Aviso de Inactividad'),
           content: const Text(
             'Tu sesión expirará en 5 minutos por inactividad.\n\n'
@@ -181,7 +183,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppFeedback.dangerRed,
           duration: const Duration(seconds: 5),
         ),
       );
@@ -525,7 +527,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         context,
         NotificationItem(
           icon: Icons.warning_amber_rounded,
-          iconColor: Colors.amberAccent,
+          iconColor: context.appColors.warning,
           message: 'Nueva avería reportada por ${report.reportedByUserName}: '
               '${report.assetId} — ${report.assetName} '
               '(Área ${report.areaId}).',
@@ -576,7 +578,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         context,
         NotificationItem(
           icon: isAccepted ? Icons.check_circle_outline : Icons.cancel_outlined,
-          iconColor: isAccepted ? Colors.greenAccent : Colors.redAccent,
+          iconColor: isAccepted ? context.appColors.success : context.appColors.danger,
           message: message,
           actionLabel: 'Ver',
           onAction: () => _navigateToSection(_ShellSection.myReports, user),
@@ -609,7 +611,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         context,
         NotificationItem(
           icon: Icons.key,
-          iconColor: Colors.amberAccent,
+          iconColor: context.appColors.warning,
           message: 'Solicitud de clave: '
               '${requestUser.displayName ?? requestUser.username} '
               '(@${requestUser.username}) solicitó una clave temporal.',
@@ -647,7 +649,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         context,
         NotificationItem(
           icon: Icons.priority_high,
-          iconColor: const Color(0xFFE11D48),
+          iconColor: context.appColors.danger,
           message: 'OT de alta prioridad: '
               '${order.displayCorrelative} — ${order.assetName} '
               '(${order.description}).',

@@ -3,7 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_dialog.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../../assets/domain/entities/area.dart';
 import '../../../assets/domain/entities/asset.dart';
 import '../../../assets/domain/repositories/area_repository.dart';
@@ -170,9 +174,7 @@ class _PreventiveScheduleListViewState
     if (created == true && mounted) {
       final vm = context.read<PreventiveScheduleViewModel>();
       if (vm.successMessage.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.successMessage)),
-        );
+        AppFeedback.showSuccess(context, vm.successMessage);
       }
     }
   }
@@ -189,9 +191,7 @@ class _PreventiveScheduleListViewState
     if (amended == true && mounted) {
       final vm = context.read<PreventiveScheduleViewModel>();
       if (vm.successMessage.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.successMessage)),
-        );
+        AppFeedback.showSuccess(context, vm.successMessage);
       }
     }
   }
@@ -247,9 +247,7 @@ class _PreventiveScheduleListViewState
     if (authorized == true && mounted) {
       final vm = context.read<PreventiveScheduleViewModel>();
       if (vm.successMessage.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.successMessage)),
-        );
+        AppFeedback.showSuccess(context, vm.successMessage);
       }
     }
   }
@@ -330,8 +328,10 @@ class _PreventiveScheduleListViewState
 
     final filteredList = _filterSchedules(allSchedules);
 
-    final bgMain = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final primary = theme.colorScheme.primary;
+    final appColors = context.appColors;
+    final bgMain = theme.scaffoldBackgroundColor;
+    final borderColor = appColors.neutralBorder;
 
     return Scaffold(
       backgroundColor: bgMain,
@@ -358,10 +358,10 @@ class _PreventiveScheduleListViewState
 
               Expanded(
                 child: switch (vm.state.viewState) {
-                  ViewState.loading => const Center(
+                  ViewState.loading => Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Color(0xFF0055A5),
+                        color: primary,
                       ),
                     ),
                   ViewState.error => Center(
@@ -369,7 +369,7 @@ class _PreventiveScheduleListViewState
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           'Error: ${vm.state.errorMessage}',
-                          style: const TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w600),
+                          style: TextStyle(color: appColors.danger, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -384,13 +384,13 @@ class _PreventiveScheduleListViewState
                                   width: 56,
                                   height: 56,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0055A5).withValues(alpha: 0.06),
+                                    color: primary.withValues(alpha: 0.06),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.calendar_month_outlined,
                                     size: 28,
-                                    color: Color(0xFF0055A5),
+                                    color: primary,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -402,7 +402,7 @@ class _PreventiveScheduleListViewState
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                    color: isDark ? Colors.white : const Color(0xFF1F2937),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -420,7 +420,7 @@ class _PreventiveScheduleListViewState
                                   const SizedBox(height: 14),
                                   TextButton.icon(
                                     style: TextButton.styleFrom(
-                                      foregroundColor: const Color(0xFF0055A5),
+                                      foregroundColor: primary,
                                     ),
                                     onPressed: () => _applyPreset('todo'),
                                     icon: const Icon(Icons.history_rounded, size: 16),
@@ -479,7 +479,9 @@ class _PreventiveScheduleListViewState
     required int overdueCount,
     required int pausedCount,
   }) {
-    final headerBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final headerBg = theme.colorScheme.surface;
 
     return Container(
       decoration: BoxDecoration(
@@ -521,7 +523,7 @@ class _PreventiveScheduleListViewState
                               child: OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(vertical: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                                 ),
                                 onPressed: _openBatchGenerateDialog,
                                 icon: const Icon(Icons.playlist_add_check, size: 16),
@@ -532,9 +534,9 @@ class _PreventiveScheduleListViewState
                             Expanded(
                               child: FilledButton.icon(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0055A5),
+                                  backgroundColor: primary,
                                   padding: const EdgeInsets.symmetric(vertical: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                                 ),
                                 onPressed: _openCreateDialog,
                                 icon: const Icon(Icons.add_rounded, size: 16),
@@ -562,7 +564,7 @@ class _PreventiveScheduleListViewState
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                           ),
                           onPressed: _openBatchGenerateDialog,
                           icon: const Icon(Icons.playlist_add_check, size: 17),
@@ -574,9 +576,9 @@ class _PreventiveScheduleListViewState
                         const SizedBox(width: 8),
                         FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF0055A5),
+                            backgroundColor: primary,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                           ),
                           onPressed: _openCreateDialog,
                           icon: const Icon(Icons.add_rounded, size: 17),
@@ -601,42 +603,36 @@ class _PreventiveScheduleListViewState
                   label: 'Todos',
                   count: allCount,
                   isDark: isDark,
-                  accentColor: const Color(0xFF0055A5),
                 ),
                 _buildCleanTab(
                   tab: _PreventiveFilterTab.urgent,
                   label: 'Urgentes (<48h)',
                   count: urgentCount,
                   isDark: isDark,
-                  accentColor: const Color(0xFFC2410C),
                 ),
                 _buildCleanTab(
                   tab: _PreventiveFilterTab.upcoming,
                   label: 'Próximos (3-7d)',
                   count: upcomingCount,
                   isDark: isDark,
-                  accentColor: const Color(0xFFD97706),
                 ),
                 _buildCleanTab(
                   tab: _PreventiveFilterTab.onSchedule,
                   label: 'Al día',
                   count: onScheduleCount,
                   isDark: isDark,
-                  accentColor: const Color(0xFF059669),
                 ),
                 _buildCleanTab(
                   tab: _PreventiveFilterTab.overdue,
                   label: 'Vencidos',
                   count: overdueCount,
                   isDark: isDark,
-                  accentColor: const Color(0xFFDC2626),
                 ),
                 _buildCleanTab(
                   tab: _PreventiveFilterTab.paused,
                   label: 'Pausados',
                   count: pausedCount,
                   isDark: isDark,
-                  accentColor: const Color(0xFF64748B),
                 ),
               ],
             ),
@@ -648,6 +644,10 @@ class _PreventiveScheduleListViewState
 
   /// Menú desplegable para seleccionar el periodo de tiempo
   Widget _buildDateMenuButton(bool isDark, Color borderColor) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final surface = Theme.of(context).colorScheme.surface;
+    final neutralBg = context.appColors.neutralSurface;
+
     return PopupMenuButton<String>(
       onSelected: (val) {
         if (val == 'personalizado') {
@@ -656,8 +656,8 @@ class _PreventiveScheduleListViewState
           _applyPreset(val);
         }
       },
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
+      color: surface,
       itemBuilder: (ctx) => [
         _buildPopupItem('hoy', 'Hoy', Icons.today_outlined),
         _buildPopupItem('proximos7dias', 'Próximos 7 días', Icons.calendar_view_week_outlined),
@@ -670,14 +670,14 @@ class _PreventiveScheduleListViewState
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(8),
+          color: neutralBg,
+          borderRadius: AppRadius.allMd,
           border: Border.all(color: borderColor, width: 0.9),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF0055A5)),
+            Icon(Icons.calendar_today_outlined, size: 15, color: primary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -687,7 +687,7 @@ class _PreventiveScheduleListViewState
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: isDark ? Colors.white : const Color(0xFF1F2937),
                 ),
               ),
             ),
@@ -701,12 +701,13 @@ class _PreventiveScheduleListViewState
 
   PopupMenuItem<String> _buildPopupItem(String value, String text, IconData icon) {
     final isSelected = _selectedPreset == value;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return PopupMenuItem<String>(
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: isSelected ? const Color(0xFF0055A5) : const Color(0xFF64748B)),
+          Icon(icon, size: 16, color: isSelected ? primary : const Color(0xFF64748B)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -714,12 +715,12 @@ class _PreventiveScheduleListViewState
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: isSelected ? const Color(0xFF0055A5) : null,
+                color: isSelected ? primary : null,
               ),
             ),
           ),
           if (isSelected)
-            const Icon(Icons.check_rounded, size: 16, color: Color(0xFF0055A5)),
+            Icon(Icons.check_rounded, size: 16, color: primary),
         ],
       ),
     );
@@ -730,8 +731,8 @@ class _PreventiveScheduleListViewState
     return Container(
       height: 40,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(8),
+        color: context.appColors.neutralSurface,
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: borderColor, width: 0.9),
       ),
       child: TextField(
@@ -751,6 +752,9 @@ class _PreventiveScheduleListViewState
                 )
               : null,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
       ),
@@ -763,19 +767,19 @@ class _PreventiveScheduleListViewState
     required String label,
     required int count,
     required bool isDark,
-    required Color accentColor,
   }) {
     final isSelected = _tab == tab;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return InkWell(
       onTap: () => setState(() => _tab = tab),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.allMd,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? const Color(0xFF0055A5) : Colors.transparent,
+              color: isSelected ? primary : Colors.transparent,
               width: 2.2,
             ),
           ),
@@ -789,7 +793,7 @@ class _PreventiveScheduleListViewState
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected
-                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                    ? (isDark ? Colors.white : const Color(0xFF1F2937))
                     : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
               ),
             ),
@@ -798,9 +802,9 @@ class _PreventiveScheduleListViewState
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? const Color(0xFF0055A5).withValues(alpha: 0.1)
+                    ? primary.withValues(alpha: 0.1)
                     : (isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9)),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppRadius.allSm,
               ),
               child: Text(
                 '$count',
@@ -808,7 +812,7 @@ class _PreventiveScheduleListViewState
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: isSelected
-                      ? const Color(0xFF0055A5)
+                      ? primary
                       : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                 ),
               ),
@@ -826,12 +830,14 @@ class _PreventiveScheduleListViewState
     bool isDark,
     Color borderColor,
   ) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final appColors = context.appColors;
     final onTimeRatio = count > 0 ? (((count - overdue) / count) * 100).clamp(0, 100).toInt() : 100;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 7),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9).withValues(alpha: 0.6),
+        color: appColors.neutralSurface,
         border: Border(bottom: BorderSide(color: borderColor, width: 0.8)),
       ),
       child: Wrap(
@@ -843,14 +849,14 @@ class _PreventiveScheduleListViewState
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.calendar_month_outlined, size: 15, color: Color(0xFF0055A5)),
+              Icon(Icons.calendar_month_outlined, size: 15, color: primary),
               const SizedBox(width: 8),
               Text(
                 '$count plan(es) preventivo(s)',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: isDark ? Colors.white : const Color(0xFF1F2937),
                 ),
               ),
             ],
@@ -861,61 +867,24 @@ class _PreventiveScheduleListViewState
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (urgent > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFEDD5),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '$urgent urgente(s)',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFC2410C)),
-                  ),
+                AppBadge(
+                  label: '$urgent urgente(s)',
+                  tone: AppBadgeTone.warning,
+                  compact: true,
                 ),
               if (overdue > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '$overdue vencido(s)',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
-                  ),
+                AppBadge(
+                  label: '$overdue vencido(s)',
+                  tone: AppBadgeTone.danger,
+                  compact: true,
                 ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: onTimeRatio >= 85
-                      ? const Color(0xFFDCFCE7)
-                      : (onTimeRatio >= 70 ? const Color(0xFFFEF3C7) : const Color(0xFFFEE2E2)),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: onTimeRatio >= 85
-                        ? const Color(0xFF15803D).withValues(alpha: 0.3)
-                        : const Color(0xFFDC2626).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      onTimeRatio >= 85 ? Icons.trending_up : Icons.trending_down,
-                      size: 13,
-                      color: onTimeRatio >= 85 ? const Color(0xFF15803D) : const Color(0xFFDC2626),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Salud: $onTimeRatio% al día',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: onTimeRatio >= 85 ? const Color(0xFF15803D) : const Color(0xFFDC2626),
-                      ),
-                    ),
-                  ],
-                ),
+              AppBadge(
+                label: 'Salud: $onTimeRatio% al día',
+                icon: onTimeRatio >= 85 ? Icons.trending_up : Icons.trending_down,
+                tone: onTimeRatio >= 85
+                    ? AppBadgeTone.success
+                    : (onTimeRatio >= 70 ? AppBadgeTone.warning : AppBadgeTone.danger),
+                compact: true,
               ),
             ],
           ),
@@ -982,25 +951,25 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
   @override
   Widget build(BuildContext context) {
     final schedule = widget.schedule;
-    final (alertBg, alertTextColor, alertLabel) = switch (schedule.alertLevel) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final appColors = context.appColors;
+
+    final (alertTone, alertLabel) = switch (schedule.alertLevel) {
       PreventiveAlertLevel.overdue => (
-          const Color(0xFFFEE2E2),
-          const Color(0xFFDC2626),
+          AppBadgeTone.danger,
           'Vencido hace ${schedule.daysRemaining.abs()} día(s)',
         ),
       PreventiveAlertLevel.urgent => (
-          const Color(0xFFFFEDD5),
-          const Color(0xFFC2410C),
+          AppBadgeTone.warning,
           'Urgente: Vence en ${schedule.daysRemaining} día(s)',
         ),
       PreventiveAlertLevel.upcoming => (
-          const Color(0xFFFEF3C7),
-          const Color(0xFFB45309),
+          AppBadgeTone.warning,
           'Próximo: Vence en ${schedule.daysRemaining} día(s)',
         ),
       PreventiveAlertLevel.onSchedule => (
-          const Color(0xFFDCFCE7),
-          const Color(0xFF15803D),
+          AppBadgeTone.success,
           'Al día: Vence en ${schedule.daysRemaining} día(s)',
         ),
     };
@@ -1009,10 +978,10 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
     final nextDateStr = '${schedule.nextDate.day}/${schedule.nextDate.month}/${schedule.nextDate.year}';
     final hasActivities = schedule.activities.isNotEmpty;
 
-    final cardBg = widget.isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textPrimary = widget.isDark ? Colors.white : const Color(0xFF0F172A);
+    final cardBg = theme.colorScheme.surface;
+    final textPrimary = widget.isDark ? Colors.white : const Color(0xFF1F2937);
     final textSecondary = widget.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final innerBg = widget.isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+    final innerBg = appColors.neutralSurface;
 
     return Material(
       color: Colors.transparent,
@@ -1027,13 +996,13 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
           onAmend: widget.onAmend,
           onToggleStatus: widget.onToggleStatus,
         ),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: widget.borderColor, width: 1),
+            borderRadius: AppRadius.allMd,
+            border: Border.all(color: appColors.neutralBorder, width: 1),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1050,12 +1019,13 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                               runSpacing: 6,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                // Chip ID Plan
+                                // Chip ID Plan (neutro sobrio con monospace)
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(5),
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: AppRadius.allSm,
+                                    border: Border.all(color: appColors.neutralBorder),
                                   ),
                                   child: Text(
                                     schedule.id,
@@ -1063,88 +1033,32 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                       fontFamily: 'monospace',
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0055A5),
+                                      color: Color(0xFF1F2937),
                                     ),
                                   ),
                                 ),
-                                // Frecuencia
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEFF6FF),
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Text(
-                                    schedule.frequency.label,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF2563EB),
-                                    ),
-                                  ),
+                                // Frecuencia (metadato neutro)
+                                AppBadge(
+                                  label: schedule.frequency.label,
+                                  tone: AppBadgeTone.neutral,
+                                  compact: true,
                                 ),
                                 if (hasActivities)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: widget.isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: widget.isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.account_tree_outlined, size: 12, color: textSecondary),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          '${schedule.activities.length} componentes',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: textPrimary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  AppBadge(
+                                    label: '${schedule.activities.length} componentes',
+                                    icon: Icons.account_tree_outlined,
+                                    tone: AppBadgeTone.neutral,
+                                    compact: true,
                                   ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 8),
-                          if (isPaused)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: widget.isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                'Pausado',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: textSecondary,
-                                ),
-                              ),
-                            )
-                          else
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: alertBg,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                alertLabel,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: alertTextColor,
-                                ),
-                              ),
-                            ),
+                          AppBadge(
+                            label: isPaused ? 'Pausado' : alertLabel,
+                            tone: isPaused ? AppBadgeTone.neutral : alertTone,
+                            compact: true,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -1236,17 +1150,10 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                           spacing: 6,
                           runSpacing: 4,
                           children: schedule.materials.map((m) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: innerBg,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: widget.borderColor),
-                              ),
-                              child: Text(
-                                '${m.quantity} ${m.unit} - ${m.name}',
-                                style: TextStyle(fontSize: 11, color: textSecondary),
-                              ),
+                            return AppBadge(
+                              label: '${m.quantity} ${m.unit} - ${m.name}',
+                              tone: AppBadgeTone.neutral,
+                              compact: true,
                             );
                           }).toList(),
                         ),
@@ -1255,20 +1162,20 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                         const SizedBox(height: 8),
                         InkWell(
                           onTap: () => setState(() => _expanded = !_expanded),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: AppRadius.allMd,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: innerBg,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: widget.borderColor),
+                              borderRadius: AppRadius.allMd,
+                              border: Border.all(color: appColors.neutralBorder),
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   _expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                                   size: 18,
-                                  color: const Color(0xFF0055A5),
+                                  color: primary,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
@@ -1276,10 +1183,10 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                     _expanded
                                         ? 'Ocultar actividades por componente (${schedule.activities.length})'
                                         : 'Ver desglose por componente (${schedule.activities.length}) y frecuencias',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF0055A5),
+                                      color: primary,
                                     ),
                                   ),
                                 ),
@@ -1292,35 +1199,41 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                           Column(
                             children: schedule.activities.map((act) {
                               final actNextStr = '${act.nextDate.day}/${act.nextDate.month}/${act.nextDate.year}';
-                              final (actBg, actFg, actStatus) = switch (act.alertLevel) {
+                              final (actTone, actStatus) = switch (act.alertLevel) {
                                 PreventiveAlertLevel.overdue => (
-                                    const Color(0xFFFEE2E2),
-                                    const Color(0xFFDC2626),
+                                    AppBadgeTone.danger,
                                     'Vencido (${act.daysRemaining.abs()}d)',
                                   ),
                                 PreventiveAlertLevel.urgent => (
-                                    const Color(0xFFFFEDD5),
-                                    const Color(0xFFC2410C),
+                                    AppBadgeTone.warning,
                                     'Urgente (${act.daysRemaining}d)',
                                   ),
                                 PreventiveAlertLevel.upcoming => (
-                                    const Color(0xFFFEF3C7),
-                                    const Color(0xFFB45309),
+                                    AppBadgeTone.warning,
                                     'Próximo (${act.daysRemaining}d)',
                                   ),
                                 PreventiveAlertLevel.onSchedule => (
-                                    const Color(0xFFDCFCE7),
-                                    const Color(0xFF15803D),
+                                    AppBadgeTone.success,
                                     'Al día (${act.daysRemaining}d)',
                                   ),
                               };
+                              final freqBadge = AppBadge(
+                                label: act.frequencyLabel,
+                                tone: AppBadgeTone.neutral,
+                                compact: true,
+                              );
+                              final statusBadge = AppBadge(
+                                label: actStatus,
+                                tone: actTone,
+                                compact: true,
+                              );
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 6),
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: innerBg,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: widget.borderColor),
+                                  borderRadius: AppRadius.allMd,
+                                  border: Border.all(color: appColors.neutralBorder),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1336,29 +1249,9 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                           ),
                                         ),
                                         if (!widget.isMobile) ...[
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              act.frequencyLabel,
-                                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
-                                            ),
-                                          ),
+                                          freqBadge,
                                           const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: actBg,
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              actStatus,
-                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: actFg),
-                                            ),
-                                          ),
+                                          statusBadge,
                                         ],
                                       ],
                                     ),
@@ -1367,30 +1260,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                       Wrap(
                                         spacing: 6,
                                         runSpacing: 4,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              act.frequencyLabel,
-                                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: actBg,
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              actStatus,
-                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: actFg),
-                                            ),
-                                          ),
-                                        ],
+                                        children: [freqBadge, statusBadge],
                                       ),
                                     ],
                                     const SizedBox(height: 4),
@@ -1408,17 +1278,10 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                         spacing: 4,
                                         runSpacing: 2,
                                         children: act.materials.map((m) {
-                                          return Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                            decoration: BoxDecoration(
-                                              color: cardBg,
-                                              borderRadius: BorderRadius.circular(3),
-                                              border: Border.all(color: widget.borderColor),
-                                            ),
-                                            child: Text(
-                                              '${m.quantity} ${m.unit} - ${m.name}',
-                                              style: TextStyle(fontSize: 10, color: textSecondary),
-                                            ),
+                                          return AppBadge(
+                                            label: '${m.quantity} ${m.unit} - ${m.name}',
+                                            tone: AppBadgeTone.neutral,
+                                            compact: true,
                                           );
                                         }).toList(),
                                       ),
@@ -1433,21 +1296,21 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                       if (schedule.amendmentDocNumber != null && schedule.amendmentDocNumber!.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(color: Colors.amber.shade300),
+                            color: innerBg,
+                            borderRadius: AppRadius.allMd,
+                            border: Border.all(color: appColors.neutralBorder),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.verified_user_outlined, size: 14, color: Colors.orange),
+                              const Icon(Icons.verified_user_outlined, size: 14, color: Color(0xFF64748B)),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'Modificado con Autorización Gerencial: Doc. ${schedule.amendmentDocNumber} '
                                   '(${schedule.amendedBy ?? ""})',
-                                  style: TextStyle(fontSize: 11, color: Colors.amber.shade900, fontWeight: FontWeight.w600),
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ],
@@ -1455,7 +1318,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                         ),
                       ],
                       const SizedBox(height: 10),
-                      Divider(height: 1, thickness: 0.8, color: widget.borderColor),
+                      Divider(height: 1, thickness: 0.8, color: appColors.neutralBorder),
                       const SizedBox(height: 8),
                       Builder(
                         builder: (context) {
@@ -1478,45 +1341,20 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                           Widget? otActionWidget;
                           if (widget.canGenerateOt && !isPaused) {
                             if (widget.activeOt != null) {
-                              otActionWidget = Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: const Color(0xFF0055A5).withValues(alpha: 0.3),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.pending_actions_rounded, size: 14, color: Color(0xFF0055A5)),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        'OT activa: ${widget.activeOt!.id}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0055A5),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              otActionWidget = AppBadge(
+                                label: 'OT activa: ${widget.activeOt!.id}',
+                                icon: Icons.pending_actions_rounded,
+                                tone: AppBadgeTone.primary,
                               );
                             } else if (schedule.canGenerateWorkOrder) {
                               otActionWidget = FilledButton.icon(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0055A5),
+                                  backgroundColor: primary,
                                   foregroundColor: Colors.white,
                                   visualDensity: VisualDensity.compact,
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: AppRadius.allMd,
                                   ),
                                 ),
                                 onPressed: widget.onGenerateOt,
@@ -1527,24 +1365,10 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                 ),
                               );
                             } else {
-                              otActionWidget = Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: innerBg,
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(color: widget.borderColor),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.lock_clock_outlined, size: 13, color: textSecondary),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Habilita en ${schedule.daysRemaining - 7}d',
-                                      style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w500),
-                                    ),
-                                  ],
-                                ),
+                              otActionWidget = AppBadge(
+                                label: 'Habilita en ${schedule.daysRemaining - 7}d',
+                                icon: Icons.lock_clock_outlined,
+                                tone: AppBadgeTone.neutral,
                               );
                             }
                           }
@@ -1576,7 +1400,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                   value: 'detail',
                                   child: Row(
                                     children: [
-                                      Icon(Icons.visibility_outlined, size: 16, color: Color(0xFF0055A5)),
+                                      Icon(Icons.visibility_outlined, size: 16, color: Color(0xFF475569)),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -1592,7 +1416,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                   value: 'duplicate',
                                   child: Row(
                                     children: [
-                                      Icon(Icons.copy_all, size: 16, color: Color(0xFF0055A5)),
+                                      Icon(Icons.copy_all, size: 16, color: Color(0xFF475569)),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -1609,7 +1433,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                     value: 'amend',
                                     child: Row(
                                       children: [
-                                        Icon(Icons.security_update_good, size: 16, color: Colors.blue),
+                                        Icon(Icons.security_update_good, size: 16, color: Color(0xFF475569)),
                                         SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
@@ -1626,7 +1450,7 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                     value: 'toggle',
                                     child: Row(
                                       children: [
-                                        Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 16),
+                                        Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 16, color: const Color(0xFF475569)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
@@ -2048,15 +1872,10 @@ class _CreatePreventivePlanDialogState
     if (duplicateTargets.isNotEmpty) {
       final first = duplicateTargets.first;
       final existingPlan = _existingPlanByAsset[first.id]!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'El equipo ${first.id} (${first.name}) ya cuenta con el Plan Preventivo ${existingPlan.id}. '
-            'No se permite crear múltiples planes para el mismo equipo; use la opción "Editar Plan" con autorización gerencial.',
-          ),
-          backgroundColor: Colors.red.shade700,
-          duration: const Duration(seconds: 5),
-        ),
+      AppFeedback.showError(
+        context,
+        'El equipo ${first.id} (${first.name}) ya cuenta con el Plan Preventivo ${existingPlan.id}. '
+        'No se permite crear múltiples planes para el mismo equipo; use la opción "Editar Plan" con autorización gerencial.',
       );
       return;
     }
@@ -2127,23 +1946,20 @@ class _CreatePreventivePlanDialogState
         if (ok) {
           createdCount++;
         } else if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                vm.errorMessage.isNotEmpty
-                    ? vm.errorMessage
-                    : 'Error al crear el plan preventivo.',
-              ),
-              backgroundColor: Colors.red.shade700,
-            ),
+          AppFeedback.showError(
+            context,
+            vm.errorMessage.isNotEmpty
+                ? vm.errorMessage
+                : 'Error al crear el plan preventivo.',
           );
         }
       }
 
       if (mounted && createdCount > 0) {
         if (createdCount > 1) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('¡Se crearon $createdCount planes preventivos transversales exitosamente!')),
+          AppFeedback.showSuccess(
+            context,
+            '¡Se crearon $createdCount planes preventivos transversales exitosamente!',
           );
         }
         Navigator.pop(context, true);
@@ -2165,6 +1981,9 @@ class _CreatePreventivePlanDialogState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final appColors = context.appColors;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final maxOptWidth = screenWidth < 600 ? screenWidth * 0.85 : 680.0;
 
@@ -2188,9 +2007,9 @@ class _CreatePreventivePlanDialogState
                     areaSection = Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0F9FF),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                        color: appColors.neutralSurface,
+                        borderRadius: AppRadius.allMd,
+                        border: Border.all(color: appColors.neutralBorder),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2207,13 +2026,13 @@ class _CreatePreventivePlanDialogState
                                   constraints: BoxConstraints(maxWidth: (constraints.maxWidth - 28).clamp(120.0, double.infinity)),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(Icons.public, size: 18, color: Color(0xFF0284C7)),
-                                      SizedBox(width: 8),
-                                      Flexible(
+                                    children: [
+                                      Icon(Icons.public, size: 18, color: primary),
+                                      const SizedBox(width: 8),
+                                      const Flexible(
                                         child: Text(
                                           'Plan Transversal (Multiactivo entre Áreas)',
-                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
                                         ),
                                       ),
                                     ],
@@ -2234,7 +2053,7 @@ class _CreatePreventivePlanDialogState
                             decoration: InputDecoration(
                               labelText: 'Buscar tipo o nombre de equipo (ej. Aire, Bomba, Compresor...)',
                               hintText: 'Filtra equipos en todas las áreas...',
-                              border: const OutlineInputBorder(),
+                              border: const OutlineInputBorder(borderRadius: AppRadius.allMd),
                               isDense: true,
                               prefixIcon: const Icon(Icons.search, size: 18),
                               suffixIcon: _transversalSearchCtrl.text.isNotEmpty
@@ -2289,7 +2108,7 @@ class _CreatePreventivePlanDialogState
                                             _selectedTransversalAssets.clear();
                                           });
                                         },
-                                        child: const Text('Desmarcar', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                        child: const Text('Desmarcar', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                                       ),
                                     ],
                                   ),
@@ -2299,9 +2118,9 @@ class _CreatePreventivePlanDialogState
                               Container(
                                 constraints: const BoxConstraints(maxHeight: 140),
                                 decoration: BoxDecoration(
-                                  border: Border.all(color: Colors.grey.shade300),
-                                  borderRadius: BorderRadius.circular(6),
-                                  color: Colors.white,
+                                  border: Border.all(color: appColors.neutralBorder),
+                                  borderRadius: AppRadius.allMd,
+                                  color: theme.colorScheme.surface,
                                 ),
                                 child: ListView.builder(
                                   shrinkWrap: true,
@@ -2319,16 +2138,16 @@ class _CreatePreventivePlanDialogState
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: existingPlan != null ? Colors.amber.shade900 : null,
+                                          color: existingPlan != null ? appColors.warning : null,
                                         ),
                                       ),
                                       subtitle: Text(
                                         existingPlan != null
-                                            ? 'Área: ${eq.areaId} · ${eq.brand ?? ""} · ⚠️ Ya tiene Plan: ${existingPlan.id}'
+                                            ? 'Área: ${eq.areaId} · ${eq.brand ?? ""} · Ya tiene Plan: ${existingPlan.id}'
                                             : 'Área: ${eq.areaId} · ${eq.brand ?? ""}',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: existingPlan != null ? Colors.amber.shade900 : null,
+                                          color: existingPlan != null ? appColors.warning : null,
                                           fontWeight: existingPlan != null ? FontWeight.w500 : null,
                                         ),
                                       ),
@@ -2354,8 +2173,8 @@ class _CreatePreventivePlanDialogState
                                 Padding(
                                   padding: const EdgeInsets.only(top: 6),
                                   child: Text(
-                                    'ℹ️ Se creará este plan para ${_selectedTransversalAssets.length} equipo(s) seleccionado(s).',
-                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                                    'Se creará este plan para ${_selectedTransversalAssets.length} equipo(s) seleccionado(s).',
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: primary),
                                   ),
                                 ),
                             ],
@@ -2392,7 +2211,7 @@ class _CreatePreventivePlanDialogState
                             alignment: Alignment.topLeft,
                             child: Material(
                               elevation: 4,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppRadius.allMd,
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(maxHeight: 220, maxWidth: maxOptWidth),
                                 child: ListView.builder(
@@ -2463,18 +2282,18 @@ class _CreatePreventivePlanDialogState
                       assetField = Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.grey.shade300),
+                          color: appColors.neutralSurface,
+                          borderRadius: AppRadius.allMd,
+                          border: Border.all(color: appColors.neutralBorder),
                         ),
-                        child: Row(
+                        child: const Row(
                           children: [
-                            Icon(Icons.search, size: 18, color: Colors.grey.shade600),
-                            const SizedBox(width: 8),
+                            Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                            SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Busca y selecciona un área arriba para listar sus equipos disponibles',
-                                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                                style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
                               ),
                             ),
                           ],
@@ -2484,18 +2303,18 @@ class _CreatePreventivePlanDialogState
                       assetField = Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.grey.shade300),
+                          color: appColors.neutralSurface,
+                          borderRadius: AppRadius.allMd,
+                          border: Border.all(color: appColors.neutralBorder),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.info_outline, size: 18, color: Colors.orange.shade700),
+                            Icon(Icons.info_outline, size: 18, color: appColors.warning),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'No se encontraron equipos principales activos en ${_selectedArea!.name}',
-                                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                                style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
                               ),
                             ),
                           ],
@@ -2529,7 +2348,7 @@ class _CreatePreventivePlanDialogState
                             alignment: Alignment.topLeft,
                             child: Material(
                               elevation: 4,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppRadius.allMd,
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(maxHeight: 250, maxWidth: maxOptWidth),
                                 child: ListView.builder(
@@ -2545,13 +2364,13 @@ class _CreatePreventivePlanDialogState
                                         '${a.id} - ${a.name} (${_assetLevelLabel(a.level)})',
                                         style: TextStyle(
                                           fontWeight: FontWeight.w600,
-                                          color: existingPlan != null ? Colors.amber.shade900 : null,
+                                          color: existingPlan != null ? appColors.warning : null,
                                         ),
                                       ),
                                       subtitle: existingPlan != null
-                                          ? Text('⚠️ Ya cuenta con el Plan ${existingPlan.id}', style: TextStyle(fontSize: 11, color: Colors.amber.shade900))
+                                          ? Text('Ya cuenta con el Plan ${existingPlan.id}', style: TextStyle(fontSize: 11, color: appColors.warning))
                                           : (a.brand != null && a.brand!.isNotEmpty ? Text('Marca: ${a.brand}', style: const TextStyle(fontSize: 11)) : null),
-                                      trailing: existingPlan != null ? const Icon(Icons.warning_amber, size: 16, color: Colors.amber) : null,
+                                      trailing: existingPlan != null ? Icon(Icons.warning_amber_rounded, size: 16, color: appColors.warning) : null,
                                       onTap: () => onSelected(a),
                                     );
                                   },
@@ -2685,14 +2504,14 @@ class _CreatePreventivePlanDialogState
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Colors.amber.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.amber.shade400),
+                                  color: appColors.warningContainer,
+                                  borderRadius: AppRadius.allMd,
+                                  border: Border.all(color: appColors.warning.withValues(alpha: 0.35)),
                                 ),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(Icons.warning_amber_rounded, color: Colors.amber.shade800, size: 22),
+                                    Icon(Icons.warning_amber_rounded, color: appColors.warning, size: 22),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
@@ -2700,12 +2519,12 @@ class _CreatePreventivePlanDialogState
                                         children: [
                                           Text(
                                             'El equipo ${_selectedAsset!.id} ya cuenta con el Plan ${_existingPlanByAsset[_selectedAsset!.id]!.id}',
-                                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber.shade900, fontSize: 13),
+                                            style: TextStyle(fontWeight: FontWeight.bold, color: appColors.onWarningContainer, fontSize: 13),
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
                                             'No se permite crear múltiples planes para un mismo equipo. Para modificar tareas, frecuencias o materiales, utilice la opción "Editar Plan" en la lista de planes (requiere autorización gerencial).',
-                                            style: TextStyle(color: Colors.amber.shade900, fontSize: 12),
+                                            style: TextStyle(color: appColors.onWarningContainer, fontSize: 12),
                                           ),
                                         ],
                                       ),
@@ -2751,7 +2570,7 @@ class _CreatePreventivePlanDialogState
 
                           Row(
                             children: [
-                              const Icon(Icons.account_tree, color: Color(0xFF0284C7), size: 20),
+                              Icon(Icons.account_tree, color: primary, size: 20),
                               const SizedBox(width: 8),
                               const Expanded(
                                 child: Text(
@@ -2776,7 +2595,7 @@ class _CreatePreventivePlanDialogState
                                     : 'El equipo ${_selectedAsset!.id} - ${_selectedAsset!.name} no tiene componentes hijos registrados en el catálogo. Puedes definir materiales globales abajo:'),
                             style: TextStyle(
                               fontSize: 12,
-                              color: _selectedAsset == null ? Colors.blueGrey.shade700 : Colors.grey.shade600,
+                              color: const Color(0xFF64748B),
                               fontStyle: _selectedAsset == null ? FontStyle.italic : FontStyle.normal,
                             ),
                           ),
@@ -2788,10 +2607,10 @@ class _CreatePreventivePlanDialogState
                                 margin: const EdgeInsets.only(bottom: 12),
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: draft.isSelected ? const Color(0xFFF8FAFC) : Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: draft.isSelected ? appColors.neutralSurface : theme.colorScheme.surface,
+                                  borderRadius: AppRadius.allMd,
                                   border: Border.all(
-                                    color: draft.isSelected ? const Color(0xFF0284C7).withValues(alpha: 0.5) : Colors.grey.shade300,
+                                    color: draft.isSelected ? primary.withValues(alpha: 0.35) : appColors.neutralBorder,
                                   ),
                                 ),
                                 child: Column(
@@ -2826,7 +2645,7 @@ class _CreatePreventivePlanDialogState
                                                     style: TextStyle(
                                                       fontSize: 13,
                                                       fontWeight: FontWeight.bold,
-                                                      color: draft.isSelected ? const Color(0xFF0F172A) : Colors.grey.shade500,
+                                                      color: draft.isSelected ? const Color(0xFF1F2937) : const Color(0xFF94A3B8),
                                                     ),
                                                   ),
                                                 ),
@@ -2850,9 +2669,9 @@ class _CreatePreventivePlanDialogState
                                           margin: const EdgeInsets.only(top: 6),
                                           padding: const EdgeInsets.all(8),
                                           decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: Colors.grey.shade200),
+                                            color: theme.colorScheme.surface,
+                                            borderRadius: AppRadius.allMd,
+                                            border: Border.all(color: appColors.neutralBorder),
                                           ),
                                           child: Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2867,7 +2686,7 @@ class _CreatePreventivePlanDialogState
                                                   ),
                                                   if (draft.activities.length > 1)
                                                     IconButton(
-                                                      icon: const Icon(Icons.remove_circle_outline, size: 16, color: Colors.red),
+                                                      icon: Icon(Icons.remove_circle_outline, size: 16, color: appColors.danger),
                                                       tooltip: 'Eliminar esta actividad',
                                                       onPressed: () => setState(() => draft.removeActivity(actIdx)),
                                                       constraints: const BoxConstraints(),
@@ -2975,7 +2794,7 @@ class _CreatePreventivePlanDialogState
                                                         ),
                                                         IconButton(
                                                           onPressed: () => setState(() => act.addMaterial()),
-                                                          icon: const Icon(Icons.add_circle, color: Color(0xFF0284C7)),
+                                                          icon: Icon(Icons.add_circle, color: primary),
                                                           tooltip: 'Agregar material',
                                                         ),
                                                       ],
@@ -3024,7 +2843,7 @@ class _CreatePreventivePlanDialogState
                                                     ),
                                                     IconButton(
                                                       onPressed: () => setState(() => act.addMaterial()),
-                                                      icon: const Icon(Icons.add_circle, color: Color(0xFF0284C7)),
+                                                      icon: Icon(Icons.add_circle, color: primary),
                                                       tooltip: 'Agregar material',
                                                     ),
                                                   ],
@@ -3036,9 +2855,12 @@ class _CreatePreventivePlanDialogState
                                                   runSpacing: 4,
                                                   children: act.materials.map((m) {
                                                     return Chip(
+                                                      backgroundColor: const Color(0xFFF1F5F9),
+                                                      side: BorderSide(color: appColors.neutralBorder),
+                                                      shape: const RoundedRectangleBorder(borderRadius: AppRadius.allSm),
                                                       label: Text(
                                                         '${m.quantity} ${m.unit} - ${m.name}',
-                                                        style: const TextStyle(fontSize: 11),
+                                                        style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
                                                       ),
                                                       onDeleted: () => setState(() => act.materials.remove(m)),
                                                     );
@@ -3095,7 +2917,7 @@ class _CreatePreventivePlanDialogState
                                       ),
                                       IconButton(
                                         onPressed: _addMaterial,
-                                        icon: const Icon(Icons.add_circle, color: Colors.blue),
+                                        icon: Icon(Icons.add_circle, color: primary),
                                         tooltip: 'Agregar insumo',
                                       ),
                                     ],
@@ -3144,7 +2966,7 @@ class _CreatePreventivePlanDialogState
                                   ),
                                   IconButton(
                                     onPressed: _addMaterial,
-                                    icon: const Icon(Icons.add_circle, color: Colors.blue),
+                                    icon: Icon(Icons.add_circle, color: primary),
                                     tooltip: 'Agregar insumo',
                                   ),
                                 ],
@@ -3156,7 +2978,10 @@ class _CreatePreventivePlanDialogState
                                 runSpacing: 4,
                                 children: _materials.map((m) {
                                   return Chip(
-                                    label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 11)),
+                                    backgroundColor: const Color(0xFFF1F5F9),
+                                    side: BorderSide(color: appColors.neutralBorder),
+                                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.allSm),
+                                    label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                                     onDeleted: () => setState(() => _materials.remove(m)),
                                   );
                                 }).toList(),
@@ -3306,9 +3131,12 @@ class _AmendPreventivePlanDialogState
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final appColors = context.appColors;
+
     return AppDialog(
       maxWidth: 500,
-      icon: const Icon(Icons.admin_panel_settings, color: Colors.blue),
+      icon: Icon(Icons.admin_panel_settings, color: primary),
       title: Text('Modificar Plan: ${widget.schedule.id}'),
       content: Form(
         key: _formKey,
@@ -3394,18 +3222,18 @@ class _AmendPreventivePlanDialogState
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.blue.shade200),
+                    color: appColors.neutralSurface,
+                    borderRadius: AppRadius.allMd,
+                    border: Border.all(color: appColors.neutralBorder),
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.lock, size: 18, color: Colors.blue),
+                      Icon(Icons.lock_outline, size: 18, color: Color(0xFF475569)),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Política de Integridad: Este plan preventivo solo puede ser alterado con autorización de Gerencia.',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
                         ),
                       ),
                     ],
@@ -3522,7 +3350,7 @@ class _AmendPreventivePlanDialogState
                           ),
                           IconButton(
                             onPressed: _addMaterial,
-                            icon: const Icon(Icons.add_circle, color: Colors.blue),
+                            icon: Icon(Icons.add_circle, color: primary),
                           ),
                         ],
                       ),
@@ -3569,7 +3397,7 @@ class _AmendPreventivePlanDialogState
                       ),
                       IconButton(
                         onPressed: _addMaterial,
-                        icon: const Icon(Icons.add_circle, color: Colors.blue),
+                        icon: Icon(Icons.add_circle, color: primary),
                       ),
                     ],
                   ),
@@ -3580,7 +3408,10 @@ class _AmendPreventivePlanDialogState
                     runSpacing: 2,
                     children: _materials.map((m) {
                       return Chip(
-                        label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 10)),
+                        backgroundColor: const Color(0xFFF1F5F9),
+                        side: BorderSide(color: appColors.neutralBorder),
+                        shape: const RoundedRectangleBorder(borderRadius: AppRadius.allSm),
+                        label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 10, color: Color(0xFF475569))),
                         onDeleted: () => setState(() => _materials.remove(m)),
                       );
                     }).toList(),
@@ -3672,12 +3503,13 @@ class _AuthorizeStatusChangeDialogState
   @override
   Widget build(BuildContext context) {
     final isPausing = widget.newStatus == ScheduleStatus.paused;
+    final appColors = context.appColors;
 
     return AppDialog(
       maxWidth: 480,
       icon: Icon(
         isPausing ? Icons.pause_circle_outline : Icons.play_circle_outline,
-        color: isPausing ? Colors.orange : Colors.green,
+        color: isPausing ? appColors.warning : appColors.success,
       ),
       title: Text(
         '${isPausing ? "Pausar / Suspender" : "Reactivar"} Plan: ${widget.schedule.id}',
@@ -3691,15 +3523,19 @@ class _AuthorizeStatusChangeDialogState
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isPausing ? Colors.orange.shade50 : Colors.green.shade50,
-                borderRadius: BorderRadius.circular(6),
+                color: isPausing ? appColors.warningContainer : appColors.neutralSurface,
+                borderRadius: AppRadius.allMd,
                 border: Border.all(
-                  color: isPausing ? Colors.orange.shade200 : Colors.green.shade200,
+                  color: isPausing ? appColors.warning.withValues(alpha: 0.35) : appColors.neutralBorder,
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.security, size: 18, color: isPausing ? Colors.orange.shade800 : Colors.green.shade800),
+                  Icon(
+                    Icons.security,
+                    size: 18,
+                    color: isPausing ? appColors.warning : appColors.success,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -3709,7 +3545,7 @@ class _AuthorizeStatusChangeDialogState
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isPausing ? Colors.orange.shade900 : Colors.green.shade900,
+                        color: isPausing ? appColors.onWarningContainer : const Color(0xFF334155),
                       ),
                     ),
                   ),

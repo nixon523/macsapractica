@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../app/widgets/app_dialog.dart';
@@ -123,7 +124,7 @@ class _DashboardExecutiveInsightsState
 
     return _cardShell(
       icon: Icons.groups_2_outlined,
-      iconColor: const Color(0xFF0F766E),
+      iconColor: const Color(0xFF0055A5),
       title: 'Productividad de Personal Técnico y Contratistas',
       subtitle:
           'Desempeño normalizado en periodo: ${vm.activePeriodDescription}',
@@ -139,7 +140,7 @@ class _DashboardExecutiveInsightsState
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: vm.onlyMaintenancePersonnel
-                    ? const Color(0xFF0F766E)
+                    ? const Color(0xFF0055A5)
                     : const Color(0xFF475569),
               ),
             ),
@@ -149,8 +150,8 @@ class _DashboardExecutiveInsightsState
           ),
           _countPill(
             '${staff.length} colaboradores',
-            const Color(0xFF0F766E),
-            const Color(0xFFCCFBF1),
+            const Color(0xFF0055A5),
+            const Color(0xFFEFF6FF),
           ),
         ],
       ),
@@ -167,7 +168,7 @@ class _DashboardExecutiveInsightsState
                 leader != null
                     ? '${leader.completedOrders} cerradas · ${leader.totalOrders} OTs · ${leader.totalRealHours.toStringAsFixed(1)} h'
                     : 'Asigna técnicos a OTs para rankear',
-                const Color(0xFF0F766E),
+                const Color(0xFF0055A5),
               ),
               _summaryChip(
                 'Trabajo Personal Interno',
@@ -179,7 +180,7 @@ class _DashboardExecutiveInsightsState
                 'Personal Externo (Contratistas)',
                 '$extOrders OTs',
                 '$extCompleted cerradas · ${extHours.toStringAsFixed(1)} hrs registradas',
-                const Color(0xFF7C3AED),
+                const Color(0xFF0055A5),
               ),
               _summaryChip(
                 'Trabajando en Vivo',
@@ -188,7 +189,7 @@ class _DashboardExecutiveInsightsState
                     ? 'Tiempo activo en curso: ${fmtMins(totalRunningMin)}'
                     : 'Sin cronómetros activos ahora',
                 activeNowCount > 0
-                    ? const Color(0xFFD97706)
+                    ? const Color(0xFFB45309)
                     : const Color(0xFF64748B),
               ),
             ],
@@ -262,7 +263,7 @@ class _DashboardExecutiveInsightsState
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 5, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFE0F2FE),
+                                        color: const Color(0xFFEFF6FF),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: const Text(
@@ -270,7 +271,7 @@ class _DashboardExecutiveInsightsState
                                         style: TextStyle(
                                           fontSize: 9,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0369A1),
+                                          color: Color(0xFF0055A5),
                                         ),
                                       ),
                                     ),
@@ -310,9 +311,9 @@ class _DashboardExecutiveInsightsState
                                     horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: p.completedOrders > 0
-                                      ? const Color(0xFFDCFCE7)
+                                      ? const Color(0xFFF0FDF4)
                                       : const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: AppRadius.allMd,
                                 ),
                                 child: Text(
                                   '${p.completedOrders}',
@@ -353,10 +354,10 @@ class _DashboardExecutiveInsightsState
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFFEF3C7),
-                                        borderRadius: BorderRadius.circular(6),
+                                        color: const Color(0xFFFFFBEB),
+                                        borderRadius: AppRadius.allSm,
                                         border: Border.all(
-                                          color: const Color(0xFFF59E0B),
+                                          color: const Color(0xFFB45309),
                                         ),
                                       ),
                                       child: Text(
@@ -378,7 +379,6 @@ class _DashboardExecutiveInsightsState
                                 _fmtDateTime(p.lastActivityAt),
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  fontFamily: 'monospace',
                                 ),
                               ),
                             ),
@@ -430,7 +430,7 @@ class _DashboardExecutiveInsightsState
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: asset.isProcessEquipment
-                            ? const Color(0xFF7C3AED).withValues(alpha: 0.3)
+                            ? const Color(0xFF0055A5).withValues(alpha: 0.3)
                             : const Color(0xFFE2E8F0),
                       ),
                     ),
@@ -536,12 +536,12 @@ class _DashboardExecutiveInsightsState
 
     return _cardShell(
       icon: Icons.repeat_on_outlined,
-      iconColor: const Color(0xFFD97706),
+      iconColor: const Color(0xFFB45309),
       title: 'Averías Más Frecuentes',
       subtitle: 'Agrupación por síntoma / descripción de falla reportada',
       trailing: _countPill(
         '${faults.length} tipos',
-        const Color(0xFFD97706),
+        const Color(0xFFB45309),
         const Color(0xFFFFFBEB),
       ),
       child: faults.isEmpty
@@ -601,8 +601,8 @@ class _DashboardExecutiveInsightsState
                             backgroundColor: const Color(0xFFE2E8F0),
                             valueColor: AlwaysStoppedAnimation<Color>(
                               f.processOccurrences > 0
-                                  ? const Color(0xFF7C3AED)
-                                  : const Color(0xFFD97706),
+                                  ? const Color(0xFF0055A5)
+                                  : const Color(0xFFB45309),
                             ),
                           ),
                         ),
@@ -624,7 +624,7 @@ class _DashboardExecutiveInsightsState
                                 style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF6D28D9),
+                                  color: Color(0xFF0055A5),
                                 ),
                               ),
                             Text(
@@ -686,8 +686,8 @@ class _DashboardExecutiveInsightsState
         : (variance > 10
             ? const Color(0xFFDC2626)
             : (variance <= 0
-                ? const Color(0xFF16A34A)
-                : const Color(0xFFD97706)));
+                ? const Color(0xFF15803D)
+                : const Color(0xFFB45309)));
 
     return _cardShell(
       icon: Icons.timer_outlined,
@@ -707,7 +707,7 @@ class _DashboardExecutiveInsightsState
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: _onlyProcessInTimes
-                    ? const Color(0xFF6D28D9)
+                    ? const Color(0xFF0055A5)
                     : const Color(0xFF475569),
               ),
             ),
@@ -722,7 +722,7 @@ class _DashboardExecutiveInsightsState
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: _onlyExternalInTimes
-                    ? const Color(0xFF6D28D9)
+                    ? const Color(0xFF0055A5)
                     : const Color(0xFF475569),
               ),
             ),
@@ -761,7 +761,7 @@ class _DashboardExecutiveInsightsState
                 'Promedio Real / OT',
                 '${overview.avgRealHoursPerMeasuredOrder.toStringAsFixed(2)} h',
                 'Tiempo medio de intervención',
-                const Color(0xFF0D9488),
+                const Color(0xFF0055A5),
               ),
               _summaryChip(
                 'Desviación vs Est.',
@@ -773,7 +773,7 @@ class _DashboardExecutiveInsightsState
                 'Tiempo en Pausas',
                 '${overview.totalPausedMinutes} min',
                 'Prom: ${overview.avgPausedMinutes.toStringAsFixed(0)} min/OT',
-                const Color(0xFFD97706),
+                const Color(0xFFB45309),
               ),
             ],
           ),
@@ -846,7 +846,7 @@ class _DashboardExecutiveInsightsState
                             : (diff > 0.2
                                 ? const Color(0xFFDC2626)
                                 : (diff < -0.2
-                                    ? const Color(0xFF16A34A)
+                                    ? const Color(0xFF15803D)
                                     : const Color(0xFF475569)));
 
                         return DataRow(
@@ -856,7 +856,6 @@ class _DashboardExecutiveInsightsState
                                 wo.displayCorrelative,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontFamily: 'monospace',
                                 ),
                               ),
                             ),
@@ -890,7 +889,6 @@ class _DashboardExecutiveInsightsState
                                 _fmtDateTime(item.createdAt),
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  fontFamily: 'monospace',
                                 ),
                               ),
                             ),
@@ -899,7 +897,6 @@ class _DashboardExecutiveInsightsState
                                 _fmtDateTime(item.startedAt),
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  fontFamily: 'monospace',
                                 ),
                               ),
                             ),
@@ -908,7 +905,6 @@ class _DashboardExecutiveInsightsState
                                 _fmtDateTime(item.closedAt),
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontFamily: 'monospace',
                                   color: item.closedAt != null
                                       ? const Color(0xFF15803D)
                                       : const Color(0xFF94A3B8),
@@ -1016,7 +1012,7 @@ class _DashboardExecutiveInsightsState
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
@@ -1093,14 +1089,14 @@ class _DashboardExecutiveInsightsState
 
   Widget _rankBadge(int rank) {
     final bg = switch (rank) {
-      1 => const Color(0xFFFEE2E2),
-      2 => const Color(0xFFFFEDD5),
-      3 => const Color(0xFFFEF3C7),
+      1 => const Color(0xFFFEF2F2),
+      2 => const Color(0xFFFFFBEB),
+      3 => const Color(0xFFFFFBEB),
       _ => const Color(0xFFF1F5F9),
     };
     final fg = switch (rank) {
-      1 => const Color(0xFFB91C1C),
-      2 => const Color(0xFFC2410C),
+      1 => const Color(0xFFDC2626),
+      2 => const Color(0xFFB45309),
       3 => const Color(0xFFB45309),
       _ => const Color(0xFF475569),
     };
@@ -1110,7 +1106,7 @@ class _DashboardExecutiveInsightsState
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.allSm,
       ),
       child: Text(
         '#$rank',
@@ -1127,7 +1123,7 @@ class _DashboardExecutiveInsightsState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
-        color: isProcess ? const Color(0xFFF3E8FF) : const Color(0xFFF1F5F9),
+        color: isProcess ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(4),
         border: Border.all(
           color:
@@ -1139,7 +1135,7 @@ class _DashboardExecutiveInsightsState
         style: TextStyle(
           fontSize: 9,
           fontWeight: FontWeight.bold,
-          color: isProcess ? const Color(0xFF6D28D9) : const Color(0xFF64748B),
+          color: isProcess ? const Color(0xFF0055A5) : const Color(0xFF64748B),
         ),
       ),
     );
@@ -1230,12 +1226,12 @@ class _DashboardExecutiveInsightsState
     final active = _timeFilterMode == mode;
     return InkWell(
       onTap: () => setState(() => _timeFilterMode = mode),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: AppRadius.allMd,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: active ? const Color(0xFF0055A5) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.allMd,
           border: Border.all(
             color: active ? const Color(0xFF0055A5) : const Color(0xFFE2E8F0),
           ),
@@ -1255,27 +1251,27 @@ class _DashboardExecutiveInsightsState
   Widget _woStatusBadge(WorkOrder wo) {
     final (bg, fg) = switch (wo.status) {
       WorkOrderStatus.completed =>
-        (const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+        (const Color(0xFFF0FDF4), const Color(0xFF15803D)),
       WorkOrderStatus.inProgress =>
-        (const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
+        (const Color(0xFFEFF6FF), const Color(0xFF0055A5)),
       WorkOrderStatus.paused =>
-        (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
+        (const Color(0xFFFFFBEB), const Color(0xFFB45309)),
       WorkOrderStatus.reviewPending =>
-        (const Color(0xFFF3E8FF), const Color(0xFF6D28D9)),
+        (const Color(0xFFEFF6FF), const Color(0xFF0055A5)),
       WorkOrderStatus.rescheduled =>
-        (const Color(0xFFFFEDD5), const Color(0xFFC2410C)),
+        (const Color(0xFFFFFBEB), const Color(0xFFB45309)),
       WorkOrderStatus.pending =>
         (const Color(0xFFF1F5F9), const Color(0xFF475569)),
       WorkOrderStatus.cancelled =>
-        (const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+        (const Color(0xFFFEF2F2), const Color(0xFFDC2626)),
       WorkOrderStatus.unfulfilled =>
-        (const Color(0xFFFEF2F2), const Color(0xFF991B1B)),
+        (const Color(0xFFFEF2F2), const Color(0xFFDC2626)),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.allSm,
       ),
       child: Text(
         wo.detailedStatusLabel,
@@ -1342,7 +1338,7 @@ class _DashboardExecutiveInsightsState
               ),
               _countPill(
                 'Abiertas: ${asset.openBreakdownsCount}',
-                const Color(0xFFD97706),
+                const Color(0xFFB45309),
                 const Color(0xFFFFFBEB),
               ),
               _countPill(
@@ -1352,8 +1348,8 @@ class _DashboardExecutiveInsightsState
               ),
               _countPill(
                 'Hrs Reales: ${asset.totalRealHours.toStringAsFixed(1)} h',
-                const Color(0xFF0D9488),
-                const Color(0xFFCCFBF1),
+                const Color(0xFF0055A5),
+                const Color(0xFFEFF6FF),
               ),
             ],
           ),

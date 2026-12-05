@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 
 import '../../../../app/di/get_it.dart';
 import '../../domain/entities/maintenance_analytics.dart';
@@ -93,7 +95,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                   'Hoja de Vida: ${widget.codigoActivo}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade600,
                   ),
                 ),
               ],
@@ -129,7 +131,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                         padding: const EdgeInsets.all(24.0),
                         child: Text(
                           _viewModel.errorMessage!,
-                          style: const TextStyle(color: Colors.red),
+                          style: TextStyle(color: context.appColors.danger),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -199,7 +201,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                   value: '${kpi.totalAverias}',
                   subtitle: '${kpi.totalAveriasCriticas} críticas',
                   icon: Icons.warning_amber_rounded,
-                  color: Colors.orange.shade800,
+                  color: context.appColors.warning,
                   isDark: isDark,
                 ),
                 _buildMetricCard(
@@ -217,7 +219,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                   value: '${kpi.horasTotalesTaller.toStringAsFixed(1)} h',
                   subtitle: 'Tiempo total invertido',
                   icon: Icons.timer_outlined,
-                  color: Colors.blueGrey,
+                  color: const Color(0xFF475569),
                   isDark: isDark,
                 ),
                 _buildMetricCard(
@@ -228,7 +230,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       : '—',
                   subtitle: 'Tiempo medio por reparación',
                   icon: Icons.handyman_outlined,
-                  color: Colors.teal,
+                  color: const Color(0xFF0055A5),
                   isDark: isDark,
                 ),
                 _buildMetricCard(
@@ -239,7 +241,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       : '—',
                   subtitle: 'Frecuencia promedio de avería',
                   icon: Icons.update_rounded,
-                  color: Colors.indigo,
+                  color: const Color(0xFF475569),
                   isDark: isDark,
                 ),
                 if (kpi.disponibilidadPromedioPct != null)
@@ -249,7 +251,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     value: '${kpi.disponibilidadPromedioPct!.toStringAsFixed(1)}%',
                     subtitle: 'Basado en reporte diario',
                     icon: Icons.check_circle_outline,
-                    color: Colors.green.shade700,
+                    color: context.appColors.success,
                     isDark: isDark,
                   ),
                 if (kpi.oeePromedioPct != null)
@@ -259,7 +261,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     value: '${kpi.oeePromedioPct!.toStringAsFixed(1)}%',
                     subtitle: 'Efectividad Operacional',
                     icon: Icons.speed_rounded,
-                    color: const Color(0xFF7C3AED),
+                    color: const Color(0xFF0055A5),
                     isDark: isDark,
                   ),
               ],
@@ -271,7 +273,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
         Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadius.allMd,
             side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
           ),
           child: Padding(
@@ -309,7 +311,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
             width: isMobile ? 108 : 140,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.grey),
+              style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
             ),
           ),
           const SizedBox(width: 8),
@@ -338,7 +340,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
       ),
       child: Column(
@@ -377,7 +379,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
             subtitle,
             style: TextStyle(
               fontSize: 11,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+              color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade500,
             ),
           ),
         ],
@@ -403,8 +405,8 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
             : (isOtPreventiva ? Icons.event_available_outlined : Icons.handyman_outlined);
 
         final badgeColor = isAveria
-            ? Colors.orange.shade800
-            : (isOtPreventiva ? Colors.blue.shade700 : Colors.teal.shade700);
+            ? context.appColors.warning
+            : (isOtPreventiva ? const Color(0xFF0055A5) : const Color(0xFF475569));
 
         final fechaStr =
             '${item.fecha.day.toString().padLeft(2, "0")}/${item.fecha.month.toString().padLeft(2, "0")}/${item.fecha.year}';
@@ -413,7 +415,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
           margin: const EdgeInsets.only(bottom: 10),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadius.allMd,
             side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
           ),
           child: ListTile(
@@ -520,8 +522,13 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
       children: [
         Card(
           elevation: 0,
-          color: Colors.blue.withValues(alpha: 0.08),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          color: context.appColors.infoContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(
+              color: const Color(0xFF0055A5).withValues(alpha: 0.2),
+            ),
+          ),
           child: const Padding(
             padding: EdgeInsets.all(12.0),
             child: Row(
@@ -571,14 +578,15 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.teal.withValues(alpha: 0.1),
+                        color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
                       child: Text(
                         frecuenciaStr,
                         style: const TextStyle(
-                          color: Colors.teal,
-                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF475569),
+                          fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
                       ),

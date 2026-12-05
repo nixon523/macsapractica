@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 
 import '../../../../app/di/get_it.dart';
 import '../../../../core/usecases/usecase.dart';
@@ -118,11 +120,11 @@ class _MaintenanceAnalyticsDashboardViewState
                       fontSize: 14,
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? const Color(0xFF0284C7) : null,
+                      color: isSelected ? const Color(0xFF0055A5) : null,
                     ),
                   ),
                   if (isSelected)
-                    const Icon(Icons.check, size: 18, color: Color(0xFF0284C7)),
+                    const Icon(Icons.check, size: 18, color: Color(0xFF0055A5)),
                 ],
               ),
             ),
@@ -275,7 +277,7 @@ class _MaintenanceAnalyticsDashboardViewState
                   const Icon(
                     Icons.apartment_outlined,
                     size: 16,
-                    color: Color(0xFF0284C7),
+                    color: Color(0xFF0055A5),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -297,7 +299,7 @@ class _MaintenanceAnalyticsDashboardViewState
                     Icons.arrow_drop_down,
                     size: 18,
                     color: isDark
-                        ? Colors.grey.shade400
+                        ? const Color(0xFF94A3B8)
                         : const Color(0xFF64748B),
                   ),
                 ],
@@ -347,7 +349,7 @@ class _MaintenanceAnalyticsDashboardViewState
                         const Icon(
                           Icons.calendar_today_outlined,
                           size: 13,
-                          color: Color(0xFF0284C7),
+                          color: Color(0xFF0055A5),
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -496,7 +498,7 @@ class _MaintenanceAnalyticsDashboardViewState
             title: 'TOTAL AVERÍAS ($_selectedYear)',
             value: '$totalAverias',
             subtitle: 'Incidentes registrados',
-            valueColor: const Color(0xFF1D4ED8),
+            valueColor: const Color(0xFF0055A5),
             icon: Icons.warning_amber_rounded,
             isDark: isDark,
           ),
@@ -504,7 +506,7 @@ class _MaintenanceAnalyticsDashboardViewState
             title: 'MTTR PROMEDIO',
             value: '${mttrPromedio.toStringAsFixed(1)} hrs',
             subtitle: 'Tiempo medio de reparación',
-            valueColor: const Color(0xFF0D9488),
+            valueColor: const Color(0xFF0055A5),
             icon: Icons.build_circle_outlined,
             isDark: isDark,
           ),
@@ -512,7 +514,7 @@ class _MaintenanceAnalyticsDashboardViewState
             title: 'HORAS EN TALLER',
             value: '${totalHorasTaller.toStringAsFixed(1)} h',
             subtitle: 'Mantenimiento correctivo',
-            valueColor: const Color(0xFFD97706),
+            valueColor: const Color(0xFFB45309),
             icon: Icons.hourglass_bottom_outlined,
             isDark: isDark,
           ),
@@ -524,7 +526,7 @@ class _MaintenanceAnalyticsDashboardViewState
                 : 'Operación estable',
             valueColor: mesPico.totalAverias > 0
                 ? const Color(0xFFDC2626)
-                : const Color(0xFF16A34A),
+                : const Color(0xFF15803D),
             icon: Icons.insights_outlined,
             isDark: isDark,
           ),
@@ -552,7 +554,7 @@ class _MaintenanceAnalyticsDashboardViewState
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
         ),
@@ -592,7 +594,7 @@ class _MaintenanceAnalyticsDashboardViewState
             value,
             style: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: valueColor,
               height: 1.1,
             ),
@@ -622,7 +624,7 @@ class _MaintenanceAnalyticsDashboardViewState
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
         ),
@@ -671,20 +673,20 @@ class _MaintenanceAnalyticsDashboardViewState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0284C7).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(6),
+                    color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                    borderRadius: AppRadius.allSm,
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.touch_app, size: 14, color: Color(0xFF0284C7)),
+                      Icon(Icons.touch_app, size: 14, color: Color(0xFF0055A5)),
                       SizedBox(width: 4),
                       Text(
                         'Interactivo',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0284C7),
+                          color: Color(0xFF0055A5),
                         ),
                       ),
                     ],
@@ -747,7 +749,7 @@ class _MaintenanceAnalyticsDashboardViewState
                                       : (isPico
                                           ? const Color(0xFFEA580C)
                                           : (s.totalAverias > 0
-                                              ? const Color(0xFF2563EB)
+                                              ? const Color(0xFF0055A5)
                                               : const Color(0xFFE2E8F0)));
 
                                   return SizedBox(
@@ -758,20 +760,20 @@ class _MaintenanceAnalyticsDashboardViewState
                                           _selectedSeasonalityMonthIndex = index;
                                         });
                                       },
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: AppRadius.allSm,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 2),
                                         decoration: BoxDecoration(
                                           color: isSelected
-                                              ? const Color(0xFF0284C7)
+                                              ? const Color(0xFF0055A5)
                                                   .withValues(alpha: 0.1)
                                               : Colors.transparent,
                                           borderRadius:
-                                              BorderRadius.circular(6),
+                                              AppRadius.allSm,
                                           border: isSelected
                                               ? Border.all(
-                                                  color: const Color(0xFF0284C7)
+                                                  color: const Color(0xFF0055A5)
                                                       .withValues(alpha: 0.4),
                                                 )
                                               : null,
@@ -844,7 +846,7 @@ class _MaintenanceAnalyticsDashboardViewState
                                         ? FontWeight.bold
                                         : FontWeight.w500,
                                     color: isSelected
-                                        ? const Color(0xFF0284C7)
+                                        ? const Color(0xFF0055A5)
                                         : const Color(0xFF64748B),
                                   ),
                                 ),
@@ -857,7 +859,7 @@ class _MaintenanceAnalyticsDashboardViewState
                                   style: TextStyle(
                                     fontSize: 9,
                                     color: s.totalAverias > 0
-                                        ? const Color(0xFF0D9488)
+                                        ? const Color(0xFF0055A5)
                                         : const Color(0xFFCBD5E1),
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -931,7 +933,7 @@ class _MaintenanceAnalyticsDashboardViewState
                 width: 8,
                 height: 8,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF0284C7),
+                  color: Color(0xFF0055A5),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -954,9 +956,9 @@ class _MaintenanceAnalyticsDashboardViewState
             runSpacing: 4,
             children: [
               _buildDetailTag('Averías Totales', '${s.totalAverias}', const Color(0xFFDC2626)),
-              _buildDetailTag('MTTR Promedio', '${s.mttrHoras.toStringAsFixed(1)} h/falla', const Color(0xFF0D9488)),
-              _buildDetailTag('OTs Correctivas', '${s.otsCorrectivas}', const Color(0xFFD97706)),
-              _buildDetailTag('OTs Preventivas', '${s.otsPreventivas}', const Color(0xFF2563EB)),
+              _buildDetailTag('MTTR Promedio', '${s.mttrHoras.toStringAsFixed(1)} h/falla', const Color(0xFF0055A5)),
+              _buildDetailTag('OTs Correctivas', '${s.otsCorrectivas}', const Color(0xFFB45309)),
+              _buildDetailTag('OTs Preventivas', '${s.otsPreventivas}', const Color(0xFF0055A5)),
               _buildDetailTag('Horas Taller', '${s.horasTotalesTaller} h', const Color(0xFF475569)),
             ],
           ),
@@ -998,7 +1000,7 @@ class _MaintenanceAnalyticsDashboardViewState
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         border: Border.all(
           color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
         ),
@@ -1104,7 +1106,7 @@ class _MaintenanceAnalyticsDashboardViewState
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEE2E2),
+                                color: const Color(0xFFFEF2F2),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -1126,7 +1128,7 @@ class _MaintenanceAnalyticsDashboardViewState
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: s.totalAverias > 0
-                              ? const Color(0xFF0D9488).withValues(alpha: 0.1)
+                              ? const Color(0xFF0055A5).withValues(alpha: 0.1)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(4),
                         ),
@@ -1135,10 +1137,9 @@ class _MaintenanceAnalyticsDashboardViewState
                               ? '${s.mttrHoras.toStringAsFixed(1)} hrs'
                               : '—',
                           style: TextStyle(
-                            fontFamily: 'monospace',
                             fontWeight: FontWeight.bold,
                             color: s.totalAverias > 0
-                                ? const Color(0xFF0D9488)
+                                ? const Color(0xFF0055A5)
                                 : const Color(0xFF94A3B8),
                           ),
                         ),
@@ -1149,7 +1150,7 @@ class _MaintenanceAnalyticsDashboardViewState
                     DataCell(
                       Text(
                         '${s.horasTotalesTaller} h',
-                        style: const TextStyle(fontFamily: 'monospace'),
+                        style: const TextStyle(),
                       ),
                     ),
                     DataCell(_buildRiskLevelBadge(s)),
@@ -1168,7 +1169,7 @@ class _MaintenanceAnalyticsDashboardViewState
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFDCFCE7),
+          color: const Color(0xFFF0FDF4),
           borderRadius: BorderRadius.circular(4),
         ),
         child: const Text(
@@ -1186,7 +1187,7 @@ class _MaintenanceAnalyticsDashboardViewState
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEE2E2),
+          color: const Color(0xFFFEF2F2),
           borderRadius: BorderRadius.circular(4),
         ),
         child: const Text(
@@ -1203,7 +1204,7 @@ class _MaintenanceAnalyticsDashboardViewState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
+        color: const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(4),
       ),
       child: const Text(
@@ -1211,7 +1212,7 @@ class _MaintenanceAnalyticsDashboardViewState
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
-          color: Color(0xFFD97706),
+          color: Color(0xFFB45309),
         ),
       ),
     );
@@ -1228,16 +1229,21 @@ class _MaintenanceAnalyticsDashboardViewState
       children: [
         Card(
           elevation: 0,
-          color: Colors.amber.withValues(alpha: 0.1),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          child: const Padding(
-            padding: EdgeInsets.all(12.0),
+          color: context.appColors.warningContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(
+              color: context.appColors.warning.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12.0),
             child: Row(
               children: [
-                Icon(Icons.pie_chart_outline, color: Colors.amber, size: 22),
-                SizedBox(width: 10),
-                Expanded(
+                Icon(Icons.pie_chart_outline,
+                    color: context.appColors.warning, size: 22),
+                const SizedBox(width: 10),
+                const Expanded(
                   child: Text(
                     'Principio de Pareto (80/20): Concentra la atención y recursos preventivos en los equipos que acumulan la mayor frecuencia de averías y horas de paro.',
                     style: TextStyle(fontSize: 12),
@@ -1280,7 +1286,6 @@ class _MaintenanceAnalyticsDashboardViewState
                           t.codigoActivo,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
                           ),
                         ),
                         Text(
@@ -1304,9 +1309,9 @@ class _MaintenanceAnalyticsDashboardViewState
                     Text(
                       '${t.averiasCriticas}',
                       style: TextStyle(
-                        color: t.averiasCriticas > 0 ? Colors.red : null,
+                        color: t.averiasCriticas > 0 ? context.appColors.danger : null,
                         fontWeight: t.averiasCriticas > 0
-                            ? FontWeight.bold
+                            ? FontWeight.w600
                             : FontWeight.normal,
                       ),
                     ),
@@ -1319,15 +1324,15 @@ class _MaintenanceAnalyticsDashboardViewState
                           '${pctAcumulado.toStringAsFixed(1)}%',
                           style: TextStyle(
                             fontWeight: isHighPareto
-                                ? FontWeight.bold
+                                ? FontWeight.w600
                                 : FontWeight.normal,
-                            color: isHighPareto ? Colors.red.shade700 : null,
+                            color: isHighPareto ? context.appColors.danger : null,
                           ),
                         ),
                         if (isHighPareto) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.priority_high,
-                              size: 14, color: Colors.red),
+                          Icon(Icons.priority_high,
+                              size: 14, color: context.appColors.danger),
                         ],
                       ],
                     ),
@@ -1367,16 +1372,19 @@ class _MaintenanceAnalyticsDashboardViewState
       children: [
         Card(
           elevation: 0,
-          color: Colors.teal.withValues(alpha: 0.08),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          child: const Padding(
-            padding: EdgeInsets.all(12.0),
+          color: context.appColors.neutralSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(color: context.appColors.neutralBorder),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12.0),
             child: Row(
               children: [
-                Icon(Icons.inventory_2_outlined, color: Colors.teal, size: 22),
-                SizedBox(width: 10),
-                Expanded(
+                Icon(Icons.inventory_2_outlined,
+                    color: Theme.of(context).colorScheme.primary, size: 22),
+                const SizedBox(width: 10),
+                const Expanded(
                   child: Text(
                     'Rotación de Piezas: Identifica qué piezas se reemplazan con más frecuencia y el intervalo promedio en días para ajustar compras y preventivos.',
                     style: TextStyle(fontSize: 12),
@@ -1411,7 +1419,7 @@ class _MaintenanceAnalyticsDashboardViewState
                   DataCell(
                     Text(
                       p.cantidadTotalConsumida.toStringAsFixed(1),
-                      style: const TextStyle(fontFamily: 'monospace'),
+                      style: const TextStyle(),
                     ),
                   ),
                   DataCell(Text(p.unidad)),
@@ -1452,16 +1460,21 @@ class _MaintenanceAnalyticsDashboardViewState
       children: [
         Card(
           elevation: 0,
-          color: Colors.blue.withValues(alpha: 0.08),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          child: const Padding(
-            padding: EdgeInsets.all(12.0),
+          color: context.appColors.infoContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12.0),
             child: Row(
               children: [
-                Icon(Icons.speed, color: Colors.blue, size: 22),
-                SizedBox(width: 10),
-                Expanded(
+                Icon(Icons.speed,
+                    color: Theme.of(context).colorScheme.primary, size: 22),
+                const SizedBox(width: 10),
+                const Expanded(
                   child: Text(
                     'OEE (Overall Equipment Effectiveness) = Disponibilidad% × Rendimiento% × Calidad%. Mide la efectividad real del equipo en planta.',
                     style: TextStyle(fontSize: 12),
@@ -1500,7 +1513,6 @@ class _MaintenanceAnalyticsDashboardViewState
                           r.codigoActivo,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
                           ),
                         ),
                         Text(
@@ -1521,10 +1533,12 @@ class _MaintenanceAnalyticsDashboardViewState
                     Text(
                       '${oee.toStringAsFixed(1)}%',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: isGood
-                            ? Colors.green.shade700
-                            : (isMedium ? Colors.amber.shade800 : Colors.red),
+                            ? context.appColors.success
+                            : (isMedium
+                                ? context.appColors.warning
+                                : context.appColors.danger),
                       ),
                     ),
                   ),
@@ -1534,10 +1548,10 @@ class _MaintenanceAnalyticsDashboardViewState
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: isGood
-                            ? Colors.green.shade50
+                            ? context.appColors.successContainer
                             : (isMedium
-                                ? Colors.amber.shade50
-                                : Colors.red.shade50),
+                                ? context.appColors.warningContainer
+                                : context.appColors.dangerContainer),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -1546,12 +1560,12 @@ class _MaintenanceAnalyticsDashboardViewState
                             : (isMedium ? 'Aceptable' : 'Bajo'),
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: isGood
-                              ? Colors.green.shade800
+                              ? context.appColors.success
                               : (isMedium
-                                  ? Colors.amber.shade900
-                                  : Colors.red.shade800),
+                                  ? context.appColors.warning
+                                  : context.appColors.danger),
                         ),
                       ),
                     ),

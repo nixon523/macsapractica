@@ -426,35 +426,30 @@ class _MyReportsViewState extends State<MyReportsView> {
                   tab: _MyReportTab.all,
                   label: 'Todos',
                   count: totalCount,
-                  accentColor: const Color(0xFF0055A5),
                   isDark: isDark,
                 ),
                 _buildCleanTab(
                   tab: _MyReportTab.open,
                   label: 'En Revisión',
                   count: openCount,
-                  accentColor: const Color(0xFFD97706),
                   isDark: isDark,
                 ),
                 _buildCleanTab(
                   tab: _MyReportTab.inWorkOrder,
                   label: 'En OT',
                   count: inOtCount,
-                  accentColor: const Color(0xFF2563EB),
                   isDark: isDark,
                 ),
                 _buildCleanTab(
                   tab: _MyReportTab.resolved,
                   label: 'Resueltos',
                   count: resolvedCount,
-                  accentColor: const Color(0xFF059669),
                   isDark: isDark,
                 ),
                 _buildCleanTab(
                   tab: _MyReportTab.rejected,
                   label: 'Rechazados',
                   count: rejectedCount,
-                  accentColor: const Color(0xFF64748B),
                   isDark: isDark,
                 ),
               ],
@@ -563,7 +558,7 @@ class _MyReportsViewState extends State<MyReportsView> {
               text,
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? const Color(0xFF0055A5) : null,
               ),
             ),
@@ -579,7 +574,6 @@ class _MyReportsViewState extends State<MyReportsView> {
     required _MyReportTab tab,
     required String label,
     required int count,
-    required Color accentColor,
     required bool isDark,
   }) {
     final isSelected = _tab == tab;
@@ -604,7 +598,7 @@ class _MyReportsViewState extends State<MyReportsView> {
               label,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected
                     ? (isDark ? Colors.white : const Color(0xFF0F172A))
                     : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
@@ -617,13 +611,13 @@ class _MyReportsViewState extends State<MyReportsView> {
                 color: isSelected
                     ? const Color(0xFF0055A5).withValues(alpha: 0.1)
                     : (isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9)),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 '$count',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: isSelected
                       ? const Color(0xFF0055A5)
                       : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
@@ -715,16 +709,16 @@ class _CleanMyReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (sevColor, sevText) = switch (report.severity) {
-      BreakdownSeverity.low => (const Color(0xFF059669), 'Baja'),
-      BreakdownSeverity.medium => (const Color(0xFFD97706), 'Media'),
+      BreakdownSeverity.low => (const Color(0xFF475569), 'Baja'),
+      BreakdownSeverity.medium => (const Color(0xFFB45309), 'Media'),
       BreakdownSeverity.high => (const Color(0xFFDC2626), 'Alta / Urgente'),
     };
 
     final (statusText, statusColor, statusBg) = switch (report.status) {
       BreakdownReportStatus.reported => (
           'En Revisión',
-          const Color(0xFFC2410C),
-          const Color(0xFFFFF7ED),
+          const Color(0xFFB45309),
+          const Color(0xFFFFFBEB),
         ),
       BreakdownReportStatus.inWorkOrder => (
           report.workOrderId != null ? 'OT Asignada: ${report.workOrderId}' : 'En Orden de Trabajo',
@@ -733,7 +727,7 @@ class _CleanMyReportCard extends StatelessWidget {
         ),
       BreakdownReportStatus.resolved => (
           'Resuelta',
-          const Color(0xFF059669),
+          const Color(0xFF15803D),
           const Color(0xFFF0FDF4),
         ),
       BreakdownReportStatus.rejected => (
@@ -749,7 +743,7 @@ class _CleanMyReportCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor, width: 1),
       ),
       child: Padding(
@@ -774,7 +768,7 @@ class _CleanMyReportCard extends StatelessWidget {
                               report.assetId,
                               style: const TextStyle(
                                 fontFamily: 'monospace',
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 fontSize: 11.5,
                                 color: Color(0xFF0055A5),
                               ),
@@ -783,7 +777,7 @@ class _CleanMyReportCard extends StatelessWidget {
                           Text(
                             report.assetName,
                             style: TextStyle(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               fontSize: 13.5,
                               color: isDark ? Colors.white : const Color(0xFF0F172A),
                             ),
@@ -835,7 +829,7 @@ class _CleanMyReportCard extends StatelessWidget {
                               statusText,
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: statusColor,
                               ),
                             ),
@@ -862,7 +856,7 @@ class _CleanMyReportCard extends StatelessWidget {
                                     report.assetId,
                                     style: const TextStyle(
                                       fontFamily: 'monospace',
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w600,
                                       fontSize: 11.5,
                                       color: Color(0xFF0055A5),
                                     ),
@@ -871,7 +865,7 @@ class _CleanMyReportCard extends StatelessWidget {
                                 Text(
                                   report.assetName,
                                   style: TextStyle(
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     fontSize: 13.5,
                                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   ),
@@ -924,7 +918,7 @@ class _CleanMyReportCard extends StatelessWidget {
                                   statusText,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     color: statusColor,
                                   ),
                                 ),
@@ -955,7 +949,6 @@ class _CleanMyReportCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFFDC2626),
-                          fontStyle: FontStyle.italic,
                         ),
                       ),
                     ],
@@ -1005,7 +998,7 @@ class _CleanMyReportCard extends StatelessWidget {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w600,
                                               color: Color(0xFF0055A5),
                                             ),
                                           ),
@@ -1083,7 +1076,7 @@ class _CleanMyReportCard extends StatelessWidget {
                                       style: const TextStyle(
                                         fontFamily: 'monospace',
                                         fontSize: 11,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w600,
                                         color: Color(0xFF0055A5),
                                       ),
                                     ),

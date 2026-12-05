@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_feedback.dart';
 import '../../../auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../domain/entities/asset_delete_request.dart';
@@ -17,7 +19,8 @@ class DeletionRequestsView extends StatefulWidget {
 }
 
 class _DeletionRequestsViewState extends State<DeletionRequestsView> {
-  late final DeletionRequestsViewModel _viewModel = getIt<DeletionRequestsViewModel>();
+  late final DeletionRequestsViewModel _viewModel =
+      getIt<DeletionRequestsViewModel>();
 
   @override
   void initState() {
@@ -47,7 +50,8 @@ class _DeletionRequestsContent extends StatefulWidget {
   const _DeletionRequestsContent();
 
   @override
-  State<_DeletionRequestsContent> createState() => _DeletionRequestsContentState();
+  State<_DeletionRequestsContent> createState() =>
+      _DeletionRequestsContentState();
 }
 
 class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
@@ -83,9 +87,9 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
 
   void _loadData() {
     context.read<DeletionRequestsViewModel>().load(
-          startDate: _startDate,
-          endDate: _endDate,
-        );
+      startDate: _startDate,
+      endDate: _endDate,
+    );
   }
 
   void _applyPreset(String preset) {
@@ -99,12 +103,33 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
           break;
         case 'ayer':
           final yesterday = now.subtract(const Duration(days: 1));
-          _startDate = DateTime(yesterday.year, yesterday.month, yesterday.day, 0, 0, 0);
-          _endDate = DateTime(yesterday.year, yesterday.month, yesterday.day, 23, 59, 59);
+          _startDate = DateTime(
+            yesterday.year,
+            yesterday.month,
+            yesterday.day,
+            0,
+            0,
+            0,
+          );
+          _endDate = DateTime(
+            yesterday.year,
+            yesterday.month,
+            yesterday.day,
+            23,
+            59,
+            59,
+          );
           break;
         case '7dias':
           final sevenDaysAgo = now.subtract(const Duration(days: 6));
-          _startDate = DateTime(sevenDaysAgo.year, sevenDaysAgo.month, sevenDaysAgo.day, 0, 0, 0);
+          _startDate = DateTime(
+            sevenDaysAgo.year,
+            sevenDaysAgo.month,
+            sevenDaysAgo.day,
+            0,
+            0,
+            0,
+          );
           _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
           break;
         case 'mes':
@@ -139,8 +164,22 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
     if (picked != null) {
       setState(() {
         _selectedPreset = 'personalizado';
-        _startDate = DateTime(picked.start.year, picked.start.month, picked.start.day, 0, 0, 0);
-        _endDate = DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59);
+        _startDate = DateTime(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+          0,
+          0,
+          0,
+        );
+        _endDate = DateTime(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+          23,
+          59,
+          59,
+        );
       });
       _loadData();
     }
@@ -168,7 +207,9 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF15803D)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF15803D),
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Aprobar'),
           ),
@@ -187,7 +228,10 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
 
     if (!mounted) return;
     if (ok) {
-      AppFeedback.showSuccess(context, 'Solicitud aprobada: ${request.assetId} dado de baja.');
+      AppFeedback.showSuccess(
+        context,
+        'Solicitud aprobada: ${request.assetId} dado de baja.',
+      );
     } else {
       AppFeedback.showError(context, 'Error: ${viewModel.errorMessage}');
     }
@@ -210,7 +254,6 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
             maxLines: 3,
             decoration: const InputDecoration(
               labelText: 'Motivo del rechazo *',
-              border: OutlineInputBorder(),
             ),
           ),
         ),
@@ -220,7 +263,9 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Rechazar'),
           ),
@@ -254,8 +299,10 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
 
   List<AssetDeleteRequest> _filterRequests(List<AssetDeleteRequest> list) {
     var filtered = switch (_filterTab) {
-      _DeletionFilterTab.pending => list.where((r) => r.status == DeletionRequestStatus.pending).toList(),
-      _DeletionFilterTab.resolved => list.where((r) => r.status != DeletionRequestStatus.pending).toList(),
+      _DeletionFilterTab.pending =>
+        list.where((r) => r.status == DeletionRequestStatus.pending).toList(),
+      _DeletionFilterTab.resolved =>
+        list.where((r) => r.status != DeletionRequestStatus.pending).toList(),
       _DeletionFilterTab.all => list,
     };
 
@@ -281,8 +328,8 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
   Widget build(BuildContext context) {
     final vm = context.watch<DeletionRequestsViewModel>();
     final canApprove = context.watch<AuthViewModel>().hasPermission(
-          'asset.delete.approve',
-        );
+      'asset.delete.approve',
+    );
     final allRequests = [...vm.pendingRequests, ...vm.resolvedRequests];
     final filtered = _filterRequests(allRequests);
     final pendingCount = vm.pendingRequests.length;
@@ -298,61 +345,82 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
           _buildSummaryBar(filtered.length, pendingCount),
           Expanded(
             child: switch (vm.viewState) {
-              DeletionRequestsViewState.loading => const Center(child: CircularProgressIndicator()),
-              DeletionRequestsViewState.error => Center(child: Text('Error: ${vm.errorMessage}')),
-              DeletionRequestsViewState.initial || DeletionRequestsViewState.success => filtered.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.inventory_2_outlined, size: 56, color: Theme.of(context).colorScheme.outline),
-                            const SizedBox(height: 16),
-                            Text(
-                              _searchQuery.isNotEmpty
-                                  ? 'Sin resultados para "$_searchQuery"'
-                                  : 'No hay solicitudes para el filtro seleccionado.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _searchQuery.isNotEmpty
-                                  ? 'Intenta con otro término o limpia la barra de búsqueda.'
-                                  : 'Prueba seleccionando otro rango de fechas o pestaña.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                            ),
-                            if (_selectedPreset != 'todo') ...[
-                              const SizedBox(height: 16),
-                              OutlinedButton.icon(
-                                onPressed: () => _applyPreset('todo'),
-                                icon: const Icon(Icons.history, size: 18),
-                                label: const Text('Ver todas las solicitudes'),
+              DeletionRequestsViewState.loading => const Center(
+                child: CircularProgressIndicator(),
+              ),
+              DeletionRequestsViewState.error => Center(
+                child: Text('Error: ${vm.errorMessage}'),
+              ),
+              DeletionRequestsViewState.initial ||
+              DeletionRequestsViewState.success =>
+                filtered.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                size: 56,
+                                color: Theme.of(context).colorScheme.outline,
                               ),
+                              const SizedBox(height: 16),
+                              Text(
+                                _searchQuery.isNotEmpty
+                                    ? 'Sin resultados para "$_searchQuery"'
+                                    : 'No hay solicitudes para el filtro seleccionado.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _searchQuery.isNotEmpty
+                                    ? 'Intenta con otro término o limpia la barra de búsqueda.'
+                                    : 'Prueba seleccionando otro rango de fechas o pestaña.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (_selectedPreset != 'todo') ...[
+                                const SizedBox(height: 16),
+                                OutlinedButton.icon(
+                                  onPressed: () => _applyPreset('todo'),
+                                  icon: const Icon(Icons.history, size: 18),
+                                  label: const Text(
+                                    'Ver todas las solicitudes',
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () async => _loadData(),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            final req = filtered[index];
+                            return _ModernDeletionRequestCard(
+                              request: req,
+                              isProcessing: vm.isProcessing,
+                              canApprove: canApprove,
+                              onApprove: () => _confirmApprove(req),
+                              onReject: () => _confirmReject(req),
+                            );
+                          },
                         ),
                       ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: () async => _loadData(),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        itemCount: filtered.length,
-                        itemBuilder: (context, index) {
-                          final req = filtered[index];
-                          return _ModernDeletionRequestCard(
-                            request: req,
-                            isProcessing: vm.isProcessing,
-                            canApprove: canApprove,
-                            onApprove: () => _confirmApprove(req),
-                            onReject: () => _confirmReject(req),
-                          );
-                        },
-                      ),
-                    ),
             },
           ),
         ],
@@ -414,7 +482,13 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
               children: [
                 Expanded(flex: 3, child: _buildSearchBar()),
                 const SizedBox(width: 12),
-                Expanded(flex: 5, child: _buildStatusChips(pendingCount: pendingCount, scrollable: false)),
+                Expanded(
+                  flex: 5,
+                  child: _buildStatusChips(
+                    pendingCount: pendingCount,
+                    scrollable: false,
+                  ),
+                ),
               ],
             )
           else ...[
@@ -438,9 +512,11 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
       final s = _startDate!;
       final e = _endDate!;
       if (s.year == e.year && s.month == e.month && s.day == e.day) {
-        label = 'Hoy: ${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year}';
+        label =
+            'Hoy: ${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year}';
       } else {
-        label = '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year} '
+        label =
+            '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}/${s.year} '
             '➔ ${e.day.toString().padLeft(2, '0')}/${e.month.toString().padLeft(2, '0')}/${e.year}';
       }
     } else {
@@ -449,7 +525,11 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
 
     return OutlinedButton.icon(
       onPressed: _selectDateRange,
-      icon: Icon(Icons.calendar_today_outlined, size: 18, color: colors.primary),
+      icon: Icon(
+        Icons.calendar_today_outlined,
+        size: 18,
+        color: colors.primary,
+      ),
       label: Text(
         label,
         style: TextStyle(
@@ -461,7 +541,7 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         side: BorderSide(color: colors.outlineVariant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
         backgroundColor: colors.surfaceContainerLowest,
       ),
     );
@@ -524,12 +604,16 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
         filled: true,
         fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          borderRadius: AppRadius.allMd,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+          borderRadius: AppRadius.allMd,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
       ),
     );
@@ -540,9 +624,24 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
     required bool scrollable,
   }) {
     final categories = <(_DeletionFilterTab, String, IconData, Color)>[
-      (_DeletionFilterTab.pending, 'Pendientes ($pendingCount)', Icons.hourglass_top_outlined, const Color(0xFFC2410C)),
-      (_DeletionFilterTab.resolved, 'Resueltas', Icons.done_all_outlined, const Color(0xFF15803D)),
-      (_DeletionFilterTab.all, 'Todas', Icons.all_inbox_outlined, const Color(0xFF1E293B)),
+      (
+        _DeletionFilterTab.pending,
+        'Pendientes ($pendingCount)',
+        Icons.hourglass_top_outlined,
+        const Color(0xFFC2410C),
+      ),
+      (
+        _DeletionFilterTab.resolved,
+        'Resueltas',
+        Icons.done_all_outlined,
+        const Color(0xFF15803D),
+      ),
+      (
+        _DeletionFilterTab.all,
+        'Todas',
+        Icons.all_inbox_outlined,
+        const Color(0xFF1E293B),
+      ),
     ];
 
     final chips = categories.map((item) {
@@ -577,16 +676,17 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: chips.map((c) => Padding(padding: const EdgeInsets.only(right: 6), child: c)).toList(),
+          children: chips
+              .map(
+                (c) =>
+                    Padding(padding: const EdgeInsets.only(right: 6), child: c),
+              )
+              .toList(),
         ),
       );
     }
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      children: chips,
-    );
+    return Wrap(spacing: 6, runSpacing: 4, children: chips);
   }
 
   Widget _buildSummaryBar(int count, int pendingCount) {
@@ -605,7 +705,11 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.assignment_late_outlined, size: 16, color: colors.primary),
+              Icon(
+                Icons.assignment_late_outlined,
+                size: 16,
+                color: colors.primary,
+              ),
               const SizedBox(width: 8),
               Text(
                 '$count solicitud(es)',
@@ -618,14 +722,21 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
               if (pendingCount > 0) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFEDD5),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: AppRadius.allSm,
                   ),
                   child: Text(
                     '$pendingCount pendiente(s)',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFC2410C)),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFC2410C),
+                    ),
                   ),
                 ),
               ],
@@ -633,10 +744,7 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
           ),
           Text(
             'Por fecha de solicitud',
-            style: TextStyle(
-              fontSize: 11,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
           ),
         ],
       ),
@@ -663,8 +771,10 @@ class _ModernDeletionRequestCard extends StatelessWidget {
   String _formatTimestamp(DateTime? dt) {
     if (dt == null) return '—';
     final now = DateTime.now();
-    final dayStr = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
-    final timeStr = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    final dayStr =
+        '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+    final timeStr =
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
 
     final diff = now.difference(dt);
     String relative;
@@ -674,7 +784,9 @@ class _ModernDeletionRequestCard extends StatelessWidget {
       relative = 'Hace ${diff.inMinutes} min';
     } else if (diff.inHours < 24 && dt.day == now.day) {
       relative = 'Hoy a las $timeStr';
-    } else if (diff.inDays == 1 || (diff.inHours < 48 && dt.day == now.subtract(const Duration(days: 1)).day)) {
+    } else if (diff.inDays == 1 ||
+        (diff.inHours < 48 &&
+            dt.day == now.subtract(const Duration(days: 1)).day)) {
       relative = 'Ayer a las $timeStr';
     } else {
       relative = '$dayStr $timeStr';
@@ -687,9 +799,21 @@ class _ModernDeletionRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final (statusColor, statusBg, statusLabel) = switch (request.status) {
-      DeletionRequestStatus.pending => (const Color(0xFFC2410C), const Color(0xFFFFEDD5), 'Pendiente de Aprobación'),
-      DeletionRequestStatus.approved => (const Color(0xFF15803D), const Color(0xFFDCFCE7), 'Baja Aprobada'),
-      DeletionRequestStatus.rejected => (const Color(0xFFDC2626), const Color(0xFFFEE2E2), 'Baja Rechazada'),
+      DeletionRequestStatus.pending => (
+        const Color(0xFFC2410C),
+        const Color(0xFFFFEDD5),
+        'Pendiente de Aprobación',
+      ),
+      DeletionRequestStatus.approved => (
+        const Color(0xFF15803D),
+        const Color(0xFFDCFCE7),
+        'Baja Aprobada',
+      ),
+      DeletionRequestStatus.rejected => (
+        const Color(0xFFDC2626),
+        const Color(0xFFFEE2E2),
+        'Baja Rechazada',
+      ),
     };
 
     final requestedDateStr = _formatTimestamp(request.requestedAt);
@@ -702,7 +826,7 @@ class _ModernDeletionRequestCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: statusBg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.allSm,
         border: Border.all(color: statusColor.withValues(alpha: 0.3)),
       ),
       child: Text(
@@ -719,7 +843,7 @@ class _ModernDeletionRequestCard extends StatelessWidget {
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.allMd,
         side: BorderSide(color: Colors.grey.shade300, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
@@ -728,10 +852,7 @@ class _ModernDeletionRequestCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Franja lateral con acento de color de estado
-            Container(
-              width: 5,
-              color: statusColor,
-            ),
+            Container(width: 5, color: statusColor),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -747,14 +868,15 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                           height: 34,
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: AppRadius.allMd,
                           ),
                           child: Icon(
                             request.status == DeletionRequestStatus.pending
                                 ? Icons.pending_actions_outlined
-                                : request.status == DeletionRequestStatus.approved
-                                    ? Icons.check_circle_outline
-                                    : Icons.cancel_outlined,
+                                : request.status ==
+                                      DeletionRequestStatus.approved
+                                ? Icons.check_circle_outline
+                                : Icons.cancel_outlined,
                             size: 18,
                             color: statusColor,
                           ),
@@ -770,11 +892,18 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: theme.colorScheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(color: theme.colorScheme.outlineVariant),
+                                      color: theme
+                                          .colorScheme
+                                          .surfaceContainerHighest,
+                                      borderRadius: AppRadius.allSm,
+                                      border: Border.all(
+                                        color: theme.colorScheme.outlineVariant,
+                                      ),
                                     ),
                                     child: Text(
                                       request.assetId,
@@ -786,16 +915,10 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue.shade50,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      'Área: ${request.areaId}',
-                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.blue.shade900),
-                                    ),
+                                  AppBadge(
+                                    label: 'Área: ${request.areaId}',
+                                    tone: AppBadgeTone.neutral,
+                                    compact: true,
                                   ),
                                 ],
                               ),
@@ -834,21 +957,31 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontSize: 12.5,
                         height: 1.35,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.9,
+                        ),
                       ),
                     ),
 
-                    if (request.decisionReason != null && request.decisionReason!.isNotEmpty) ...[
+                    if (request.decisionReason != null &&
+                        request.decisionReason!.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: AppRadius.allSm,
                         ),
                         child: Text(
                           'Decisión de Gerencia: ${request.decisionReason}',
-                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade800, fontStyle: FontStyle.italic),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade800,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
                       ),
                     ],
@@ -870,22 +1003,38 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.account_tree_outlined, size: 14, color: Colors.grey.shade600),
+                                Icon(
+                                  Icons.account_tree_outlined,
+                                  size: 14,
+                                  color: Colors.grey.shade600,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
                                   'Subárbol: ${request.subtreeCount} activo(s)',
-                                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ],
                             ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.person_outline, size: 14, color: Colors.grey.shade600),
+                                Icon(
+                                  Icons.person_outline,
+                                  size: 14,
+                                  color: Colors.grey.shade600,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
                                   request.requestedByUserName,
-                                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ],
                             ),
@@ -894,18 +1043,26 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.access_time, size: 13, color: Colors.grey.shade500),
+                                  Icon(
+                                    Icons.access_time,
+                                    size: 13,
+                                    color: Colors.grey.shade500,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     requestedDateStr,
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ],
                         ),
-                        if (canApprove && request.status == DeletionRequestStatus.pending)
+                        if (canApprove &&
+                            request.status == DeletionRequestStatus.pending)
                           Wrap(
                             spacing: 8,
                             runSpacing: 6,
@@ -913,23 +1070,35 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                               OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: const Color(0xFFDC2626),
-                                  side: const BorderSide(color: Color(0xFFFCA5A5)),
+                                  side: const BorderSide(
+                                    color: Color(0xFFFCA5A5),
+                                  ),
                                   visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
                                 ),
                                 onPressed: isProcessing ? null : onReject,
                                 icon: const Icon(Icons.close, size: 15),
-                                label: const Text('Rechazar', style: TextStyle(fontSize: 11.5)),
+                                label: const Text(
+                                  'Rechazar',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
                               ),
                               FilledButton.icon(
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFF15803D),
                                   visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
                                 ),
                                 onPressed: isProcessing ? null : onApprove,
                                 icon: const Icon(Icons.check, size: 15),
-                                label: const Text('Aprobar', style: TextStyle(fontSize: 11.5)),
+                                label: const Text(
+                                  'Aprobar',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
                               ),
                             ],
                           ),

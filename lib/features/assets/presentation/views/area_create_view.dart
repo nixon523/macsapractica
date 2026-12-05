@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/utils/upper_case_formatter.dart';
@@ -56,17 +58,12 @@ class _AreaFormState extends State<_AreaForm> {
     final formattedName = _nameCtrl.text.trim().toUpperCase();
     final formattedCC = _costCenterCtrl.text.trim().toUpperCase();
 
-    final ok = await vm.save(
-      name: formattedName,
-      costCenter: formattedCC,
-    );
+    final ok = await vm.save(name: formattedName, costCenter: formattedCC);
 
     if (ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Área "$formattedName" creada exitosamente.'),
-          backgroundColor: const Color(0xFF16A34A),
-        ),
+      AppFeedback.showSuccess(
+        context,
+        'Área "$formattedName" creada exitosamente.',
       );
       Navigator.of(context).pop(true);
     }
@@ -91,14 +88,19 @@ class _AreaFormState extends State<_AreaForm> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 20),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 20,
+              vertical: 20,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 580),
               child: Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+                  borderRadius: AppRadius.allLg,
+                  side: BorderSide(
+                    color: colors.outlineVariant.withValues(alpha: 0.6),
+                  ),
                 ),
                 color: colors.surface,
                 child: Padding(
@@ -116,13 +118,13 @@ class _AreaFormState extends State<_AreaForm> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
+                                color: colors.primary.withValues(alpha: 0.12),
+                                borderRadius: AppRadius.allLg,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.domain_add_rounded,
                                 size: 28,
-                                color: Color(0xFF0284C7),
+                                color: colors.primary,
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -158,12 +160,20 @@ class _AreaFormState extends State<_AreaForm> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: colors.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
+                            borderRadius: AppRadius.allMd,
+                            border: Border.all(
+                              color: colors.outlineVariant.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.tag, size: 20, color: Color(0xFF0284C7)),
+                              Icon(
+                                Icons.tag,
+                                size: 20,
+                                color: colors.primary,
+                              ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(
@@ -182,11 +192,11 @@ class _AreaFormState extends State<_AreaForm> {
                                     const SizedBox(height: 2),
                                     Text(
                                       currentPreview,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: 'monospace',
                                         fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0369A1),
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.primary,
                                       ),
                                     ),
                                   ],
@@ -194,10 +204,13 @@ class _AreaFormState extends State<_AreaForm> {
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFDCFCE7),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: AppRadius.allSm,
                                 ),
                                 child: const Text(
                                   'Automático',
@@ -220,11 +233,17 @@ class _AreaFormState extends State<_AreaForm> {
                           inputFormatters: [UpperCaseTextFormatter()],
                           decoration: InputDecoration(
                             labelText: 'Nombre del Área o Planta *',
-                            hintText: 'Ej: PLANTA DE ENVASADO, CALDERAS, RECEPCIÓN',
-                            prefixIcon: const Icon(Icons.business_outlined, size: 20),
+                            hintText:
+                                'Ej: PLANTA DE ENVASADO, CALDERAS, RECEPCIÓN',
+                            prefixIcon: const Icon(
+                              Icons.business_outlined,
+                              size: 20,
+                            ),
                             filled: true,
                             fillColor: colors.surfaceContainerLowest,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            border: OutlineInputBorder(
+                              borderRadius: AppRadius.allMd,
+                            ),
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
@@ -246,11 +265,17 @@ class _AreaFormState extends State<_AreaForm> {
                           decoration: InputDecoration(
                             labelText: 'Centro de Costo (CC) *',
                             hintText: 'Ej: CC-50 o 50',
-                            prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
-                            helperText: 'Se formateará automáticamente como CC-XX.',
+                            prefixIcon: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                              size: 20,
+                            ),
+                            helperText:
+                                'Se formateará automáticamente como CC-XX.',
                             filled: true,
                             fillColor: colors.surfaceContainerLowest,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            border: OutlineInputBorder(
+                              borderRadius: AppRadius.allMd,
+                            ),
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
@@ -267,17 +292,26 @@ class _AreaFormState extends State<_AreaForm> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEE2E2),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFF87171)),
+                              borderRadius: AppRadius.allMd,
+                              border: Border.all(
+                                color: const Color(0xFFF87171),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline, size: 20, color: Color(0xFFDC2626)),
+                                const Icon(
+                                  Icons.error_outline,
+                                  size: 20,
+                                  color: Color(0xFFDC2626),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     vm.errorMessage,
-                                    style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFB91C1C),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -290,10 +324,17 @@ class _AreaFormState extends State<_AreaForm> {
                             final cancelBtn = ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 46),
                               child: OutlinedButton(
-                                onPressed: vm.isLoading ? null : () => Navigator.of(context).pop(),
+                                onPressed: vm.isLoading
+                                    ? null
+                                    : () => Navigator.of(context).pop(),
                                 style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.allMd,
+                                  ),
                                 ),
                                 child: const FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -317,11 +358,20 @@ class _AreaFormState extends State<_AreaForm> {
                                     : const Icon(Icons.check, size: 18),
                                 label: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(vm.isLoading ? 'Guardando...' : 'Crear Área'),
+                                  child: Text(
+                                    vm.isLoading
+                                        ? 'Guardando...'
+                                        : 'Crear Área',
+                                  ),
                                 ),
                                 style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.allMd,
+                                  ),
                                 ),
                               ),
                             );
@@ -332,8 +382,14 @@ class _AreaFormState extends State<_AreaForm> {
                                 runSpacing: 10,
                                 alignment: WrapAlignment.end,
                                 children: [
-                                  SizedBox(width: constraints.maxWidth, child: saveBtn),
-                                  SizedBox(width: constraints.maxWidth, child: cancelBtn),
+                                  SizedBox(
+                                    width: constraints.maxWidth,
+                                    child: saveBtn,
+                                  ),
+                                  SizedBox(
+                                    width: constraints.maxWidth,
+                                    child: cancelBtn,
+                                  ),
                                 ],
                               );
                             }

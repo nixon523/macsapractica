@@ -90,7 +90,7 @@ enum UserRole {
         UserRole.jefe =>
           'Gestión integral de mantenimiento: activos, órdenes de trabajo, preventivos, averías, reportes de operación y aprobación formal de cierres de OTs.',
         UserRole.calidad =>
-          'Control de Calidad e Inocuidad: consulta OTs, activos y Kardex; aprueba (segunda firma) o devuelve órdenes de trabajo ejecutadas antes del cierre definitivo.',
+          'Control de Calidad e Inocuidad: consulta OTs, activos y Kardex; aprueba o devuelve órdenes de trabajo ejecutadas para su cierre definitivo.',
         UserRole.jefeArea =>
           'Acceso operativo limitado: consulta dashboard, equipos, OTs y preventivos; reporta/ve averías y registra reportes de operación.',
         UserRole.tecnico =>

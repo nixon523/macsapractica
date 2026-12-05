@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_dialog.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../domain/entities/preventive_schedule.dart';
 import '../viewmodels/preventive_schedule_viewmodel.dart';
 
@@ -57,13 +61,9 @@ class _GeneratePreventiveOtDialogState
     final vm = context.read<PreventiveScheduleViewModel>();
     final activeOt = vm.getActiveWorkOrder(widget.schedule.id);
     if (activeOt != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'El plan preventivo ya tiene la orden ${activeOt.id} activa (${activeOt.statusLabel}).',
-          ),
-          backgroundColor: Colors.amber.shade900,
-        ),
+      AppFeedback.showWarning(
+        context,
+        'El plan preventivo ya tiene la orden ${activeOt.id} activa (${activeOt.statusLabel}).',
       );
       return;
     }
@@ -80,35 +80,17 @@ class _GeneratePreventiveOtDialogState
       if (!mounted) return;
 
       if (otId != null && otId.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '¡Orden de Trabajo preventiva $otId generada con éxito!',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: const Color(0xFF047857),
-            duration: const Duration(seconds: 4),
-          ),
+        AppFeedback.showSuccess(
+          context,
+          '¡Orden de Trabajo preventiva $otId generada con éxito!',
         );
         Navigator.pop(context, true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              vm.errorMessage.isNotEmpty
-                  ? vm.errorMessage
-                  : 'No se pudo generar la OT preventiva.',
-            ),
-            backgroundColor: Colors.red.shade700,
-          ),
+        AppFeedback.showError(
+          context,
+          vm.errorMessage.isNotEmpty
+              ? vm.errorMessage
+              : 'No se pudo generar la OT preventiva.',
         );
       }
     } finally {
@@ -155,16 +137,19 @@ class _GeneratePreventiveOtDialogState
     final years = [currentYear - 1, currentYear, currentYear + 1, currentYear + 2];
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final appColors = context.appColors;
+
     return AppDialog(
       maxWidth: 680,
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
+          color: primary.withValues(alpha: 0.08),
+          borderRadius: AppRadius.allMd,
         ),
-        child: const Icon(Icons.assignment_turned_in,
-            color: Color(0xFF0284C7), size: 22),
+        child: Icon(Icons.assignment_turned_in, color: primary, size: 22),
       ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,10 +161,10 @@ class _GeneratePreventiveOtDialogState
           ),
           Text(
             'Plan ${schedule.id} · ${schedule.assetName.isNotEmpty ? schedule.assetName : schedule.assetId}',
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.normal,
-              color: Colors.grey.shade600,
+              color: Color(0xFF64748B),
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -194,14 +179,14 @@ class _GeneratePreventiveOtDialogState
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+                    color: appColors.warningContainer,
+                    borderRadius: AppRadius.allMd,
+                    border: Border.all(color: appColors.warning.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 22),
+                      Icon(Icons.warning_amber_rounded, color: appColors.warning, size: 22),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -209,18 +194,18 @@ class _GeneratePreventiveOtDialogState
                           children: [
                             Text(
                               'Orden activa existente: ${activeOt.id}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
-                                color: Color(0xFF78350F),
+                                color: appColors.onWarningContainer,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Este plan preventivo ya tiene la orden ${activeOt.id} en estado "${activeOt.statusLabel}". No se puede generar otra OT mientras la actual continúe abierta.',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: Color(0xFF92400E),
+                                color: appColors.onWarningContainer,
                               ),
                             ),
                           ],
@@ -234,9 +219,9 @@ class _GeneratePreventiveOtDialogState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
+                  color: appColors.neutralSurface,
+                  borderRadius: AppRadius.allMd,
+                  border: Border.all(color: appColors.neutralBorder),
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -246,7 +231,7 @@ class _GeneratePreventiveOtDialogState
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Mes',
-                        border: OutlineInputBorder(),
+                        border: OutlineInputBorder(borderRadius: AppRadius.allMd),
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
@@ -266,7 +251,7 @@ class _GeneratePreventiveOtDialogState
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Año',
-                        border: OutlineInputBorder(),
+                        border: OutlineInputBorder(borderRadius: AppRadius.allMd),
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
@@ -334,7 +319,7 @@ class _GeneratePreventiveOtDialogState
               // Sección 1: Actividades que SÍ corresponden al periodo
               Row(
                 children: [
-                  const Icon(Icons.check_circle_outline, color: Color(0xFF0055A5), size: 18),
+                  Icon(Icons.check_circle_outline, color: primary, size: 18),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -342,7 +327,7 @@ class _GeneratePreventiveOtDialogState
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
-                        color: Color(0xFF0055A5),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                   ),
@@ -358,16 +343,16 @@ class _GeneratePreventiveOtDialogState
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFF0055A5).withValues(alpha: 0.2)),
+                        color: theme.colorScheme.surface,
+                        borderRadius: AppRadius.allMd,
+                        border: Border.all(color: appColors.neutralBorder),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
-                            child: Icon(Icons.task_alt, size: 16, color: Color(0xFF0055A5)),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Icon(Icons.task_alt, size: 16, color: primary),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -379,7 +364,7 @@ class _GeneratePreventiveOtDialogState
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A),
+                                    color: Color(0xFF1F2937),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -393,24 +378,15 @@ class _GeneratePreventiveOtDialogState
                                   runSpacing: 4,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: isOverdue ? Colors.red.shade100 : const Color(0xFF0055A5).withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        'Prog: ${act.nextDate.day.toString().padLeft(2, '0')}/${act.nextDate.month.toString().padLeft(2, '0')}/${act.nextDate.year}',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: isOverdue ? Colors.red.shade800 : const Color(0xFF0055A5),
-                                        ),
-                                      ),
+                                    AppBadge(
+                                      label: 'Prog: ${act.nextDate.day.toString().padLeft(2, '0')}/${act.nextDate.month.toString().padLeft(2, '0')}/${act.nextDate.year}',
+                                      tone: isOverdue ? AppBadgeTone.danger : AppBadgeTone.neutral,
+                                      compact: true,
                                     ),
-                                    Text(
-                                      'Frecuencia: ${act.frequencyLabel}',
-                                      style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
+                                    AppBadge(
+                                      label: 'Frecuencia: ${act.frequencyLabel}',
+                                      tone: AppBadgeTone.neutral,
+                                      compact: true,
                                     ),
                                   ],
                                 ),
@@ -425,13 +401,13 @@ class _GeneratePreventiveOtDialogState
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF0055A5).withValues(alpha: 0.2)),
+                      color: appColors.neutralSurface,
+                      borderRadius: AppRadius.allMd,
+                      border: Border.all(color: appColors.neutralBorder),
                     ),
                     child: Text(
                       '• Mantenimiento General de Equipo: ${schedule.description.isNotEmpty ? schedule.description : schedule.maintenanceType}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
                     ),
                   ),
                 ],
@@ -439,18 +415,18 @@ class _GeneratePreventiveOtDialogState
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.amber.shade300),
+                    color: appColors.warningContainer,
+                    borderRadius: AppRadius.allMd,
+                    border: Border.all(color: appColors.warning.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, size: 20, color: Colors.amber.shade800),
+                      Icon(Icons.info_outline, size: 20, color: appColors.warning),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           'No hay actividades programadas para este equipo en ${_monthNames[_selectedMonth - 1]} de $_selectedYear. No es necesario generar OT para este mes.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.amber.shade900, fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 11.5, color: appColors.onWarningContainer, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -463,53 +439,47 @@ class _GeneratePreventiveOtDialogState
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Icon(Icons.do_not_disturb_on_outlined, color: Colors.grey.shade600, size: 17),
+                    const Icon(Icons.do_not_disturb_on_outlined, color: Color(0xFF64748B), size: 17),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'Tareas Excluidas para este Periodo (${excludedActs.length}):',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 12.5,
-                          color: Colors.grey.shade700,
+                          color: Color(0xFF475569),
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                const Text(
                   'Estas tareas tienen frecuencias mayores (trimestral, semestral, anual) y no corresponden a este mes:',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
                 const SizedBox(height: 6),
                 ...excludedActs.map((act) {
-                  final tocaBadge = Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: Text(
-                      'Toca: ${act.nextDate.day.toString().padLeft(2, '0')}/${act.nextDate.month.toString().padLeft(2, '0')}/${act.nextDate.year}',
-                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
-                    ),
+                  final tocaBadge = AppBadge(
+                    label: 'Toca: ${act.nextDate.day.toString().padLeft(2, '0')}/${act.nextDate.month.toString().padLeft(2, '0')}/${act.nextDate.year}',
+                    tone: AppBadgeTone.neutral,
+                    compact: true,
                   );
                   return Container(
                     margin: const EdgeInsets.only(bottom: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: Colors.grey.shade300),
+                      color: appColors.neutralSurface,
+                      borderRadius: AppRadius.allMd,
+                      border: Border.all(color: appColors.neutralBorder),
                     ),
                     child: isMobile
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 1),
-                                child: Icon(Icons.schedule, size: 15, color: Colors.grey.shade500),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 1),
+                                child: Icon(Icons.schedule, size: 15, color: Color(0xFF64748B)),
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -518,7 +488,7 @@ class _GeneratePreventiveOtDialogState
                                   children: [
                                     Text(
                                       '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
-                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                      style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -531,12 +501,12 @@ class _GeneratePreventiveOtDialogState
                           )
                         : Row(
                             children: [
-                              Icon(Icons.schedule, size: 15, color: Colors.grey.shade500),
+                              const Icon(Icons.schedule, size: 15, color: Color(0xFF64748B)),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -560,14 +530,10 @@ class _GeneratePreventiveOtDialogState
                   spacing: 6,
                   runSpacing: 4,
                   children: includedMaterials.map((m) {
-                    return Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.handyman, size: 14, color: Color(0xFF0284C7)),
-                      label: Text(
-                        '${m.quantity} ${m.unit} - ${m.name}',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      backgroundColor: const Color(0xFFF0F9FF),
+                    return AppBadge(
+                      label: '${m.quantity} ${m.unit} - ${m.name}',
+                      icon: Icons.handyman_outlined,
+                      tone: AppBadgeTone.neutral,
                     );
                   }).toList(),
                 ),
@@ -577,14 +543,15 @@ class _GeneratePreventiveOtDialogState
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(6),
+                  color: appColors.neutralSurface,
+                  borderRadius: AppRadius.allMd,
+                  border: Border.all(color: appColors.neutralBorder),
                 ),
-                child: Row(
+                child: const Row(
                   children: [
-                    const Icon(Icons.lock_clock, size: 18, color: Color(0xFF475569)),
-                    const SizedBox(width: 8),
-                    const Expanded(
+                    Icon(Icons.lock_clock, size: 18, color: Color(0xFF475569)),
+                    SizedBox(width: 8),
+                    Expanded(
                       child: Text(
                         'La Orden de Trabajo se creará en estado "Pendiente" y asignará automáticamente el tipo Preventivo Programado.',
                         style: TextStyle(fontSize: 11, color: Color(0xFF475569)),
@@ -621,12 +588,6 @@ class _GeneratePreventiveOtDialogState
                     ? 'Generando OT...'
                     : 'Generar Orden de Trabajo (OT)'),
           ),
-          style: activeOt != null
-              ? FilledButton.styleFrom(
-                  backgroundColor: Colors.grey.shade400,
-                  foregroundColor: Colors.white,
-                )
-              : null,
         ),
       ],
     );

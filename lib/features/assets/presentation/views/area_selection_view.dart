@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/widgets/app_dialog.dart';
@@ -63,22 +65,29 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+                borderRadius: AppRadius.allMd,
               ),
-              child: const Icon(Icons.edit_note, color: Color(0xFF0284C7), size: 22),
+              child: Icon(
+                Icons.edit_note,
+                color: Theme.of(context).colorScheme.primary,
+                size: 22,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Editar Área: ${area.id}',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -91,45 +100,47 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                  Text(
-                    'Modifica los datos del área. Todo cambio quedará registrado en el Kardex.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                Text(
+                  'Modifica los datos del área. Todo cambio quedará registrado en el Kardex.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: nameCtrl,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [UpperCaseTextFormatter()],
+                  decoration: InputDecoration(
+                    labelText: 'Nombre del Área / Centro de Costo *',
+                    hintText: 'Ej: ALMACEN GENERAL',
+                    border: OutlineInputBorder(borderRadius: AppRadius.allMd),
+                    filled: true,
+                    fillColor: Colors.grey.shade50,
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: nameCtrl,
-                    autofocus: true,
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [UpperCaseTextFormatter()],
-                    decoration: InputDecoration(
-                      labelText: 'Nombre del Área / Centro de Costo *',
-                      hintText: 'Ej: ALMACEN GENERAL',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'El nombre es obligatorio.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: ccCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [UpperCaseTextFormatter()],
+                  decoration: InputDecoration(
+                    labelText: 'Centro de Costo (CC) *',
+                    hintText: 'Ej: CC-50',
+                    border: OutlineInputBorder(borderRadius: AppRadius.allMd),
+                    filled: true,
+                    fillColor: Colors.grey.shade50,
                   ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: ccCtrl,
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [UpperCaseTextFormatter()],
-                    decoration: InputDecoration(
-                      labelText: 'Centro de Costo (CC) *',
-                      hintText: 'Ej: CC-50',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'El centro de costo es obligatorio.' : null,
-                  ),
-                ],
-              ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'El centro de costo es obligatorio.'
+                      : null,
+                ),
+              ],
             ),
           ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -152,22 +163,27 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
       final formattedName = nameCtrl.text.trim().toUpperCase();
       final formattedCC = ccCtrl.text.trim().toUpperCase();
       final ok = await context.read<AreaListViewModel>().updateArea(
-            id: area.id,
-            name: formattedName,
-            costCenter: formattedCC,
-          );
+        id: area.id,
+        name: formattedName,
+        costCenter: formattedCC,
+      );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok
-                  ? 'Área ${area.id} actualizada correctamente.'
-                  : 'Error al actualizar el área: ${context.read<AreaListViewModel>().state.errorMessage}',
-            ),
-            backgroundColor: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-          ),
-        );
+        if (ok) {
+          AppFeedback.showSuccess(
+            context,
+            ok
+                ? 'Área ${area.id} actualizada correctamente.'
+                : 'Error al actualizar el área: ${context.read<AreaListViewModel>().state.errorMessage}',
+          );
+        } else {
+          AppFeedback.showError(
+            context,
+            ok
+                ? 'Área ${area.id} actualizada correctamente.'
+                : 'Error al actualizar el área: ${context.read<AreaListViewModel>().state.errorMessage}',
+          );
+        }
       }
     }
   }
@@ -176,22 +192,29 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: const Color(0xFFFEE2E2),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: AppRadius.allMd,
               ),
-              child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 22),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: Color(0xFFDC2626),
+                size: 22,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Eliminar Área: ${area.id}',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -201,39 +224,47 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
           child: SizedBox(
             width: double.maxFinite,
             child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '¿Estás seguro de que deseas dar de baja o eliminar el área "${area.name}" (${area.id})?',
-                  style: const TextStyle(fontSize: 13, height: 1.3),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '¿Estás seguro de que deseas dar de baja o eliminar el área "${area.name}" (${area.id})?',
+                    style: const TextStyle(fontSize: 13, height: 1.3),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.info_outline, size: 16, color: Color(0xFFD97706)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Integridad: El sistema verificará que el área no contenga activos activos, planes preventivos u órdenes de trabajo en curso antes de proceder.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.brown.shade800, height: 1.3),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: AppRadius.allMd,
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: Color(0xFFD97706),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Integridad: El sistema verificará que el área no contenga activos activos, planes preventivos u órdenes de trabajo en curso antes de proceder.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.brown.shade800,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           ),
         ),
         actions: [
@@ -257,17 +288,23 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
 
       if (mounted) {
         final error = context.read<AreaListViewModel>().state.errorMessage;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok
-                  ? 'Área ${area.id} eliminada exitosamente.'
-                  : (error.isNotEmpty ? error : 'No se pudo eliminar el área.'),
-            ),
-            backgroundColor: ok ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+        if (ok) {
+          AppFeedback.showSuccess(
+            context,
+            ok
+                ? 'Área ${area.id} eliminada exitosamente.'
+                : (error.isNotEmpty ? error : 'No se pudo eliminar el área.'),
             duration: const Duration(seconds: 4),
-          ),
-        );
+          );
+        } else {
+          AppFeedback.showError(
+            context,
+            ok
+                ? 'Área ${area.id} eliminada exitosamente.'
+                : (error.isNotEmpty ? error : 'No se pudo eliminar el área.'),
+            duration: const Duration(seconds: 4),
+          );
+        }
       }
     }
   }
@@ -282,70 +319,97 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
         builder: (context, viewModel, child) {
           final state = viewModel.state;
           return switch (state.viewState) {
-            ViewState.loading => const Center(child: CircularProgressIndicator()),
+            ViewState.loading => const Center(
+              child: CircularProgressIndicator(),
+            ),
             ViewState.error => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.error),
-                      const SizedBox(height: 12),
-                      Text('Error al cargar áreas', style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 6),
-                      Text(state.errorMessage, style: const TextStyle(fontSize: 12), textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () => context.read<AreaListViewModel>().fetchAreas(forceRefresh: true),
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Reintentar'),
-                      ),
-                    ],
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Error al cargar áreas',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      state.errorMessage,
+                      style: const TextStyle(fontSize: 12),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => context
+                          .read<AreaListViewModel>()
+                          .fetchAreas(forceRefresh: true),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Reintentar'),
+                    ),
+                  ],
                 ),
               ),
-            ViewState.success => state.areas.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.factory_outlined, size: 56, color: Theme.of(context).colorScheme.outline),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'Aún no hay áreas registradas.',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Crea un área para comenzar a registrar equipos y activos.',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                          if (canManage) ...[
-                            const SizedBox(height: 16),
-                            FilledButton.icon(
-                              onPressed: _createArea,
-                              icon: const Icon(Icons.add),
-                              label: const Text('Crear primera área'),
+            ),
+            ViewState.success =>
+              state.areas.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.factory_outlined,
+                              size: 56,
+                              color: Theme.of(context).colorScheme.outline,
                             ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Aún no hay áreas registradas.',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Crea un área para comenzar a registrar equipos y activos.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            if (canManage) ...[
+                              const SizedBox(height: 16),
+                              FilledButton.icon(
+                                onPressed: _createArea,
+                                icon: const Icon(Icons.add),
+                                label: const Text('Crear primera área'),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
+                    )
+                  : _AreaPaginatedListView(
+                      areas: state.areas,
+                      searchQuery: _searchQuery,
+                      searchCtrl: _searchCtrl,
+                      canManage: canManage,
+                      currentPage: _currentPage,
+                      pageSize: _pageSize,
+                      onPageChanged: (newPage) =>
+                          setState(() => _currentPage = newPage),
+                      onEditArea: _editArea,
+                      onDeleteArea: _deleteArea,
+                      onCreateArea: canManage ? _createArea : null,
                     ),
-                  )
-                : _AreaPaginatedListView(
-                    areas: state.areas,
-                    searchQuery: _searchQuery,
-                    searchCtrl: _searchCtrl,
-                    canManage: canManage,
-                    currentPage: _currentPage,
-                    pageSize: _pageSize,
-                    onPageChanged: (newPage) => setState(() => _currentPage = newPage),
-                    onEditArea: _editArea,
-                    onDeleteArea: _deleteArea,
-                    onCreateArea: canManage ? _createArea : null,
-                  ),
             ViewState.initial => const SizedBox.shrink(),
           };
         },
@@ -397,7 +461,9 @@ class _AreaPaginatedListView extends StatelessWidget {
     final validPage = currentPage.clamp(0, totalPages - 1);
     final startIndex = validPage * pageSize;
     final endIndex = (startIndex + pageSize).clamp(0, totalItems);
-    final pageAreas = totalItems > 0 ? filteredAreas.sublist(startIndex, endIndex) : <Area>[];
+    final pageAreas = totalItems > 0
+        ? filteredAreas.sublist(startIndex, endIndex)
+        : <Area>[];
 
     return Column(
       children: [
@@ -429,11 +495,11 @@ class _AreaPaginatedListView extends StatelessWidget {
                   filled: true,
                   fillColor: colors.surfaceContainerLowest,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: AppRadius.allMd,
                     borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: AppRadius.allMd,
                     borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                 ),
@@ -446,22 +512,37 @@ class _AreaPaginatedListView extends StatelessWidget {
                 children: [
                   IconButton.outlined(
                     tooltip: 'Actualizar Áreas',
-                    onPressed: () => context.read<AreaListViewModel>().fetchAreas(forceRefresh: true),
+                    onPressed: () => context
+                        .read<AreaListViewModel>()
+                        .fetchAreas(forceRefresh: true),
                     icon: const Icon(Icons.refresh, size: 20),
                   ),
-                  if (context.watch<AuthViewModel>().hasPermission('asset.export'))
+                  if (context.watch<AuthViewModel>().hasPermission(
+                    'asset.export',
+                  ))
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                       ),
-                      onPressed: () => AssetReportFilterDialog.showMultiAreaReport(context),
+                      onPressed: () =>
+                          AssetReportFilterDialog.showMultiAreaReport(context),
                       icon: const Icon(Icons.description_outlined, size: 18),
-                      label: Text(useShortLabels ? 'Reportes' : 'Reportes de Activos (PDF / Excel)'),
+                      label: Text(
+                        useShortLabels
+                            ? 'Reportes'
+                            : 'Reportes de Activos (PDF / Excel)',
+                      ),
                     ),
                   if (canManage && onCreateArea != null)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                       ),
                       onPressed: onCreateArea,
                       icon: const Icon(Icons.add, size: 18),
@@ -513,7 +594,11 @@ class _AreaPaginatedListView extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.business_outlined, size: 16, color: colors.primary),
+                      Icon(
+                        Icons.business_outlined,
+                        size: 16,
+                        color: colors.primary,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         '$totalItems área(s) disponible(s)',
@@ -528,7 +613,10 @@ class _AreaPaginatedListView extends StatelessWidget {
                   if (totalItems > 0)
                     Text(
                       '• Mostrando ${startIndex + 1}-$endIndex de $totalItems',
-                      style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),
@@ -557,7 +645,10 @@ class _AreaPaginatedListView extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(
                           'No se encontraron áreas con "$searchQuery"',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextButton(
@@ -570,18 +661,23 @@ class _AreaPaginatedListView extends StatelessWidget {
                 )
               : RefreshIndicator(
                   onRefresh: () async {
-                    context.read<AreaListViewModel>().fetchAreas(forceRefresh: true);
+                    context.read<AreaListViewModel>().fetchAreas(
+                      forceRefresh: true,
+                    );
                   },
                   child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     itemCount: pageAreas.length,
                     itemBuilder: (context, index) {
                       final area = pageAreas[index];
                       final ccStr = area.costCenter.startsWith('CC-')
                           ? area.costCenter
                           : (area.costCenter.startsWith('CC')
-                              ? area.costCenter
-                              : 'CC-${area.costCenter}');
+                                ? area.costCenter
+                                : 'CC-${area.costCenter}');
 
                       return _ModernAreaCard(
                         area: area,
@@ -589,10 +685,9 @@ class _AreaPaginatedListView extends StatelessWidget {
                         canManage: canManage,
                         onEdit: () => onEditArea(area),
                         onDelete: () => onDeleteArea(area),
-                        onTap: () => Navigator.of(context).pushNamed(
-                          AppRouter.assets,
-                          arguments: area.id,
-                        ),
+                        onTap: () => Navigator.of(
+                          context,
+                        ).pushNamed(AppRouter.assets, arguments: area.id),
                       );
                     },
                   ),
@@ -605,15 +700,24 @@ class _AreaPaginatedListView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: colors.surface,
-              border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5))),
+              border: Border(
+                top: BorderSide(
+                  color: colors.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
             ),
             child: Row(
               children: [
                 // Botón Anterior
                 OutlinedButton(
-                  onPressed: validPage > 0 ? () => onPageChanged(validPage - 1) : null,
+                  onPressed: validPage > 0
+                      ? () => onPageChanged(validPage - 1)
+                      : null,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Row(
@@ -640,24 +744,32 @@ class _AreaPaginatedListView extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 2),
                             child: InkWell(
                               onTap: () => onPageChanged(idx),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: AppRadius.allSm,
                               child: Container(
                                 width: 30,
                                 height: 30,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: isSelected ? colors.primary : colors.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: isSelected
+                                      ? colors.primary
+                                      : colors.surfaceContainerLow,
+                                  borderRadius: AppRadius.allSm,
                                   border: Border.all(
-                                    color: isSelected ? colors.primary : colors.outlineVariant,
+                                    color: isSelected
+                                        ? colors.primary
+                                        : colors.outlineVariant,
                                   ),
                                 ),
                                 child: Text(
                                   '${idx + 1}',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    color: isSelected ? colors.onPrimary : colors.onSurface,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? colors.onPrimary
+                                        : colors.onSurface,
                                   ),
                                 ),
                               ),
@@ -672,9 +784,14 @@ class _AreaPaginatedListView extends StatelessWidget {
 
                 // Botón Siguiente
                 OutlinedButton(
-                  onPressed: validPage < totalPages - 1 ? () => onPageChanged(validPage + 1) : null,
+                  onPressed: validPage < totalPages - 1
+                      ? () => onPageChanged(validPage + 1)
+                      : null,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Row(
@@ -715,164 +832,186 @@ class _ModernAreaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const accentColor = Color(0xFF0284C7);
+    final accentColor = theme.colorScheme.primary;
     final isCompact = MediaQuery.sizeOf(context).width < 480;
 
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.grey.shade300, width: 0.8),
+        borderRadius: AppRadius.allMd,
+        side: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: IntrinsicHeight(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Franja lateral con acento de color de área
               Container(
-                width: 5,
-                color: accentColor,
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.10),
+                  borderRadius: AppRadius.allMd,
+                ),
+                child: Icon(
+                  Icons.factory_outlined,
+                  size: 20,
+                  color: accentColor,
+                ),
               ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: accentColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.factory_outlined, size: 20, color: accentColor),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.surfaceContainerHighest,
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                                  ),
-                                  child: Text(
-                                    'Área ${area.id}',
-                                    style: TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11.5,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFE0F2FE),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    costCenterFormatted,
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0369A1),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            borderRadius: AppRadius.allSm,
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              area.name,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.5,
-                              ),
-                              maxLines: isCompact ? 2 : 1,
-                              overflow: TextOverflow.ellipsis,
+                          ),
+                          child: Text(
+                            'Área ${area.id}',
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11.5,
+                              color: theme.colorScheme.onSurface,
                             ),
-                          ],
-                        ),
-                      ),
-                      if (isCompact)
-                        PopupMenuButton<String>(
-                          tooltip: 'Acciones del área',
-                          padding: EdgeInsets.zero,
-                          icon: const Icon(Icons.more_vert, size: 20),
-                          onSelected: (value) {
-                            switch (value) {
-                              case 'report':
-                                AssetReportFilterDialog.showAreaReport(
-                                  context,
-                                  areaId: area.id,
-                                  areaName: area.name,
-                                );
-                                break;
-                              case 'edit':
-                                onEdit();
-                                break;
-                              case 'delete':
-                                onDelete();
-                                break;
-                            }
-                          },
-                          itemBuilder: (ctx) => [
-                            const PopupMenuItem(
-                              value: 'report',
-                              child: ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                leading: Icon(Icons.description_outlined, size: 18, color: Color(0xFF0369A1)),
-                                title: Text('Reporte (PDF / Excel)'),
-                              ),
-                            ),
-                            if (canManage) ...[
-                              const PopupMenuItem(
-                                value: 'edit',
-                                child: ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Icon(Icons.edit_outlined, size: 18),
-                                  title: Text('Editar área'),
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
-                                  title: Text('Eliminar área'),
-                                ),
-                              ),
-                            ],
-                          ],
-                        )
-                      else ...[
-                        IconButton(
-                          icon: const Icon(Icons.description_outlined, size: 18, color: Color(0xFF0369A1)),
-                          tooltip: 'Reporte e inventario de esta área (PDF / Excel)',
-                          onPressed: () => AssetReportFilterDialog.showAreaReport(
-                            context,
-                            areaId: area.id,
-                            areaName: area.name,
                           ),
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: AppRadius.allSm,
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Text(
+                            costCenterFormatted,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      area.name,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
+                      maxLines: isCompact ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (isCompact)
+                PopupMenuButton<String>(
+                  tooltip: 'Acciones del área',
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'report':
+                        AssetReportFilterDialog.showAreaReport(
+                          context,
+                          areaId: area.id,
+                          areaName: area.name,
+                        );
+                        break;
+                      case 'edit':
+                        onEdit();
+                        break;
+                      case 'delete':
+                        onDelete();
+                        break;
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem(
+                      value: 'report',
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.description_outlined,
+                          size: 18,
+                          color: accentColor,
+                        ),
+                        title: const Text('Reporte (PDF / Excel)'),
+                      ),
+                    ),
+                    if (canManage) ...[
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.edit_outlined, size: 18),
+                          title: Text('Editar área'),
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: Color(0xFFDC2626),
+                          ),
+                          title: Text('Eliminar área'),
+                        ),
+                      ),
+                    ],
+                  ],
+                )
+              else ...[
+                IconButton(
+                  icon: Icon(
+                    Icons.description_outlined,
+                    size: 18,
+                    color: accentColor,
+                  ),
+                  tooltip:
+                      'Reporte e inventario de esta área (PDF / Excel)',
+                  onPressed: () =>
+                      AssetReportFilterDialog.showAreaReport(
+                        context,
+                        areaId: area.id,
+                        areaName: area.name,
+                      ),
+                ),
                         if (canManage) ...[
                           IconButton(
                             icon: const Icon(Icons.edit_outlined, size: 18),
@@ -880,20 +1019,24 @@ class _ModernAreaCard extends StatelessWidget {
                             onPressed: onEdit,
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              size: 18,
+                              color: Color(0xFFDC2626),
+                            ),
                             tooltip: 'Eliminar área',
                             onPressed: onDelete,
                           ),
                         ],
                       ],
                       const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+                      const Icon(
+                        Icons.arrow_forward_ios,
+                        size: 14,
+                        color: Colors.grey,
+                      ),
                     ],
                   ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

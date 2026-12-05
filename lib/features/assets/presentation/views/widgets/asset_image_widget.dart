@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import '../../../../../app/di/get_it.dart';
 import '../../../../../core/network/api_client.dart';
 
@@ -30,7 +31,7 @@ class AssetImageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final br = borderRadius ?? BorderRadius.circular(8);
+    final br = borderRadius ?? AppRadius.allMd;
     final data = imageData?.trim();
 
     if (data == null || data.isEmpty) {
@@ -38,7 +39,10 @@ class AssetImageWidget extends StatelessWidget {
     }
 
     // 1. Caso Base64 (data:image/... o string codificado largo)
-    if (data.startsWith('data:') || (!data.startsWith('/') && !data.startsWith('http') && data.length > 200)) {
+    if (data.startsWith('data:') ||
+        (!data.startsWith('/') &&
+            !data.startsWith('http') &&
+            data.length > 200)) {
       try {
         final base64String = data.contains(',') ? data.split(',').last : data;
         final bytes = base64Decode(base64String);
@@ -50,7 +54,8 @@ class AssetImageWidget extends StatelessWidget {
             child: Image.memory(
               bytes,
               fit: fit,
-              errorBuilder: (_, __, ___) => _buildFallback(context, br, isError: true),
+              errorBuilder: (_, __, ___) =>
+                  _buildFallback(context, br, isError: true),
             ),
           ),
         );
@@ -86,27 +91,31 @@ class AssetImageWidget extends StatelessWidget {
               ),
             );
           },
-          errorBuilder: (_, __, ___) => _buildFallback(context, br, isError: true),
+          errorBuilder: (_, __, ___) =>
+              _buildFallback(context, br, isError: true),
         ),
       ),
     );
   }
 
-  Widget _buildFallback(BuildContext context, BorderRadius br, {bool isError = false}) {
+  Widget _buildFallback(
+    BuildContext context,
+    BorderRadius br, {
+    bool isError = false,
+  }) {
     final color = fallbackColor ?? const Color(0xFF1E3A8A);
     final bgColor = fallbackBgColor ?? color.withValues(alpha: 0.1);
 
     return Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: br,
-      ),
+      decoration: BoxDecoration(color: bgColor, borderRadius: br),
       alignment: Alignment.center,
       child: Icon(
         isError ? Icons.broken_image_outlined : fallbackIcon,
-        size: (width != null && height != null) ? (width! * 0.45).clamp(14, 32) : 20,
+        size: (width != null && height != null)
+            ? (width! * 0.45).clamp(14, 32)
+            : 20,
         color: isError ? Colors.grey.shade500 : color,
       ),
     );

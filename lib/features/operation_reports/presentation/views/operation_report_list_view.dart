@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/usecases/usecase.dart';
@@ -356,7 +357,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                             ),
                             decoration: BoxDecoration(
                               color: colors.primaryContainer.withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: AppRadius.allSm,
                             ),
                             child: Text(
                               area.id,
@@ -469,7 +470,7 @@ class _TimeNavigationControlBar extends StatelessWidget {
               ),
               InkWell(
                 onTap: onPickDate,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: AppRadius.allSm,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Row(
@@ -655,12 +656,12 @@ class _WeeklyGrid extends StatelessWidget {
                       onTap: canEdit
                           ? () => _openForm(context, codigo, nombre, dia, reporte, areaId)
                           : null,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: AppRadius.allSm,
                       child: Container(
                         width: 58,
                         height: 42,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: AppRadius.allSm,
                           color: tieneReporte
                               ? dispColor.withValues(alpha: 0.1)
                               : null,

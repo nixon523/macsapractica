@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_dialog.dart';
 import '../../../../app/widgets/app_feedback.dart';
 import '../../../../app/widgets/outlined_card.dart';
@@ -84,7 +87,9 @@ class _EmployeeListViewState extends State<EmployeeListView> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: willDeactivate ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+              backgroundColor: willDeactivate
+                  ? ctx.appColors.danger
+                  : Theme.of(ctx).colorScheme.primary,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(willDeactivate ? 'Dar de baja' : 'Reactivar'),
@@ -113,7 +118,7 @@ class _EmployeeListViewState extends State<EmployeeListView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final vm = context.watch<EmployeeListViewModel>();
     final authVm = context.watch<AuthViewModel>();
     final canManage = authVm.hasPermission('employee.manage');
@@ -121,24 +126,16 @@ class _EmployeeListViewState extends State<EmployeeListView> {
     final employees = vm.filteredEmployees;
 
     return Scaffold(
-      floatingActionButton: canManage
-          ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF0055A5),
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Nuevo Empleado'),
-              onPressed: () => _openEmployeeDialog(),
-            )
-          : null,
       body: Column(
         children: [
           // Barra de Búsqueda, Acciones y Filtros
           Container(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            color: theme.colorScheme.surface,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final isCompact = constraints.maxWidth < 600;
+                final isCompact = constraints.maxWidth < 740;
+                final isVeryNarrow = constraints.maxWidth < 430;
                 final searchField = TextField(
                   controller: _searchCtrl,
                   onChanged: vm.setSearchQuery,
@@ -155,8 +152,10 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                           )
                         : null,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                 );
 
@@ -172,11 +171,17 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                         icon: const Icon(Icons.work_history_outlined, size: 18),
                         label: const Text('Puestos'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0055A5),
-                          side: BorderSide(color: const Color(0xFF0055A5).withValues(alpha: 0.35)),
+                          foregroundColor: theme.colorScheme.onSurface,
+                          side: BorderSide(color: appColors.neutralBorder),
                           visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13,
+                          ),
                         ),
                       )
                     : null;
@@ -184,8 +189,30 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                 final refreshBtn = IconButton.outlined(
                   tooltip: 'Refrescar',
                   icon: const Icon(Icons.refresh, size: 20),
+                  style: IconButton.styleFrom(
+                    side: BorderSide(color: appColors.neutralBorder),
+                  ),
                   onPressed: () => vm.loadEmployees(),
                 );
+
+                final newEmployeeBtn = canManage
+                    ? FilledButton.icon(
+                        onPressed: () => _openEmployeeDialog(),
+                        icon: const Icon(Icons.person_add_alt_1, size: 18),
+                        label: const Text('Nuevo Empleado'),
+                        style: FilledButton.styleFrom(
+                          visualDensity: isCompact ? VisualDensity.compact : null,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      )
+                    : null;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,14 +229,21 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                           activeChip,
                           Wrap(
                             spacing: 6,
+                            runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               ?positionsBtn,
                               refreshBtn,
+                              if (!isVeryNarrow && newEmployeeBtn != null)
+                                newEmployeeBtn,
                             ],
                           ),
                         ],
                       ),
+                      if (isVeryNarrow && newEmployeeBtn != null) ...[
+                        const SizedBox(height: 8),
+                        newEmployeeBtn,
+                      ],
                     ] else
                       Row(
                         children: [
@@ -222,6 +256,10 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                           ],
                           const SizedBox(width: 6),
                           refreshBtn,
+                          if (newEmployeeBtn != null) ...[
+                            const SizedBox(width: 8),
+                            newEmployeeBtn,
+                          ],
                         ],
                       ),
                     const SizedBox(height: 8),
@@ -262,31 +300,40 @@ class _EmployeeListViewState extends State<EmployeeListView> {
                 ? const Center(child: CircularProgressIndicator())
                 : employees.isEmpty
                     ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.badge_outlined, size: 64, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            Text(
-                              'No se encontraron empleados coincidentes.',
-                              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                            ),
-                            if (canManage) ...[
-                              const SizedBox(height: 16),
-                              FilledButton.icon(
-                                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
-                                onPressed: () => _openEmployeeDialog(),
-                                icon: const Icon(Icons.add),
-                                label: const Text('Registrar Primer Empleado'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.badge_outlined,
+                                size: 56,
+                                color: theme.textTheme.bodySmall?.color,
                               ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'No se encontraron empleados coincidentes.',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.textTheme.bodySmall?.color,
+                                ),
+                              ),
+                              if (canManage) ...[
+                                const SizedBox(height: 16),
+                                FilledButton.icon(
+                                  onPressed: () => _openEmployeeDialog(),
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('Registrar Primer Empleado'),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       )
                     : ListView.separated(
-                        padding: EdgeInsets.fromLTRB(16, 16, 16, canManage ? 88 : 16),
+                        padding: const EdgeInsets.all(16),
                         itemCount: employees.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final emp = employees[index];
                           return _EmployeeCard(
@@ -320,6 +367,7 @@ class _EmployeeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final isDark = theme.brightness == Brightness.dark;
 
     final initials = employee.fullName
@@ -337,14 +385,18 @@ class _EmployeeCard extends StatelessWidget {
           CircleAvatar(
             radius: 22,
             backgroundColor: employee.isMaintenance
-                ? const Color(0xFF0055A5).withValues(alpha: 0.15)
-                : Colors.grey.shade200,
+                ? appColors.infoContainer
+                : (isDark ? appColors.neutralSurface : const Color(0xFFF1F5F9)),
             child: Text(
               initials,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
-                color: employee.isMaintenance ? const Color(0xFF0055A5) : Colors.grey.shade700,
+                color: employee.isMaintenance
+                    ? theme.colorScheme.primary
+                    : (isDark
+                        ? theme.colorScheme.onSurface
+                        : const Color(0xFF475569)),
               ),
             ),
           ),
@@ -358,16 +410,19 @@ class _EmployeeCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    decoration: !employee.isActive ? TextDecoration.lineThrough : null,
-                    color: !employee.isActive ? Colors.grey : null,
+                    decoration: !employee.isActive
+                        ? TextDecoration.lineThrough
+                        : null,
+                    color: !employee.isActive
+                        ? theme.textTheme.bodySmall?.color
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   employee.position,
-                  style: TextStyle(
+                  style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 12.5,
-                    color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -377,58 +432,25 @@ class _EmployeeCard extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     if (!employee.isActive)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDC2626).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'INACTIVO / BAJA',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
-                        ),
+                      const AppBadge(
+                        label: 'INACTIVO / BAJA',
+                        tone: AppBadgeTone.danger,
+                        compact: true,
                       ),
                     if (employee.isMaintenance)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: const Color(0xFF0055A5).withValues(alpha: 0.3)),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.engineering, size: 12, color: Color(0xFF0055A5)),
-                            SizedBox(width: 4),
-                            Text(
-                              'Técnico Mantenimiento',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF0055A5)),
-                            ),
-                          ],
-                        ),
+                      const AppBadge(
+                        label: 'Técnico Mantenimiento',
+                        icon: Icons.engineering,
+                        tone: AppBadgeTone.neutral,
+                        compact: true,
                       ),
-                    if (employee.areaName != null && employee.areaName!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.location_on_outlined, size: 12, color: Colors.grey),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                employee.areaName!,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 10.5, color: Colors.grey),
-                              ),
-                            ),
-                          ],
-                        ),
+                    if (employee.areaName != null &&
+                        employee.areaName!.isNotEmpty)
+                      AppBadge(
+                        label: employee.areaName!,
+                        icon: Icons.location_on_outlined,
+                        tone: AppBadgeTone.neutral,
+                        compact: true,
                       ),
                   ],
                 ),
@@ -459,15 +481,21 @@ class _EmployeeCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(
-                        employee.isActive ? Icons.person_off_outlined : Icons.person_outline,
+                        employee.isActive
+                            ? Icons.person_off_outlined
+                            : Icons.person_outline,
                         size: 18,
-                        color: employee.isActive ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                        color: employee.isActive
+                            ? appColors.danger
+                            : theme.colorScheme.primary,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         employee.isActive ? 'Dar de baja' : 'Reactivar',
                         style: TextStyle(
-                          color: employee.isActive ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                          color: employee.isActive
+                              ? appColors.danger
+                              : theme.colorScheme.primary,
                         ),
                       ),
                     ],
@@ -568,12 +596,13 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final isEditing = widget.employee != null;
     final vm = context.watch<EmployeeListViewModel>();
 
     return AppDialog(
       maxWidth: 480,
-      icon: const Icon(Icons.badge, color: Color(0xFF0055A5)),
+      icon: Icon(Icons.badge, color: theme.colorScheme.primary),
       title: Text(isEditing ? 'Editar Empleado' : 'Registrar Nuevo Empleado'),
       content: Form(
         key: _formKey,
@@ -589,7 +618,6 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 labelText: 'Nombre Completo *',
                 hintText: 'Ej: Carlos Hernández',
                 prefixIcon: Icon(Icons.person_outline),
-                border: OutlineInputBorder(),
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
@@ -623,8 +651,8 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                                     : Icons.badge_outlined,
                                 size: 16,
                                 color: p.isMaintenance
-                                    ? const Color(0xFF0055A5)
-                                    : Colors.grey.shade600,
+                                    ? theme.colorScheme.primary
+                                    : theme.textTheme.bodySmall?.color,
                               ),
                               const SizedBox(width: 8),
                               Flexible(
@@ -649,18 +677,21 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                               builder: (dCtx) => const _ManagePositionsDialog(),
                             );
                           },
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 4),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
                               children: [
-                                Icon(Icons.settings_outlined,
-                                    size: 16, color: Color(0xFF0055A5)),
-                                SizedBox(width: 8),
+                                Icon(
+                                  Icons.settings_outlined,
+                                  size: 16,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
                                     'Administrar Puestos...',
                                     style: TextStyle(
-                                      color: Color(0xFF0055A5),
+                                      color: theme.colorScheme.primary,
                                       fontWeight: FontWeight.w700,
                                       fontSize: 12.5,
                                     ),
@@ -686,14 +717,17 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                         labelText: 'Puesto o Cargo *',
                         hintText: 'Ej: Técnico Mecánico Industrial',
                         prefixIcon: const Icon(Icons.work_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: isNarrow
                             ? positionsMenu
                             : Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.tune_rounded, size: 20, color: Color(0xFF0055A5)),
+                                    icon: Icon(
+                                      Icons.tune_rounded,
+                                      size: 20,
+                                      color: theme.colorScheme.primary,
+                                    ),
                                     tooltip: 'Agregar, editar o eliminar puestos',
                                     onPressed: () {
                                       showDialog(
@@ -716,7 +750,6 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                         child: TextButton.icon(
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            foregroundColor: const Color(0xFF0055A5),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           ),
                           onPressed: () {
@@ -738,14 +771,14 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 6, left: 2),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6, left: 2),
                   child: Text(
                     'Área de Asignación',
-                    style: TextStyle(
+                    style: theme.textTheme.labelMedium?.copyWith(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF475569),
+                      color: theme.textTheme.bodySmall?.color,
                     ),
                   ),
                 ),
@@ -759,12 +792,12 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 'Personal de Mantenimiento',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Habilita al empleado para ser seleccionado como técnico responsable en Órdenes de Trabajo.',
-                style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
               ),
               value: _isMaintenance,
-              activeThumbColor: const Color(0xFF0055A5),
+              activeThumbColor: theme.colorScheme.primary,
               onChanged: (v) => setState(() => _isMaintenance = v),
             ),
             if (isEditing) ...[
@@ -775,12 +808,12 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                   'Estado Activo en el Sistema',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Si se desactiva, el empleado pasa a baja lógica.',
-                  style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
                 ),
                 value: _isActive,
-                activeThumbColor: const Color(0xFF0055A5),
+                activeThumbColor: theme.colorScheme.primary,
                 onChanged: (v) => setState(() => _isActive = v),
               ),
             ],
@@ -793,13 +826,15 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
           onPressed: vm.isSaving ? null : _save,
           child: vm.isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.onPrimary,
+                  ),
                 )
               : Text(isEditing ? 'Guardar Cambios' : 'Registrar Empleado'),
         ),
@@ -809,8 +844,7 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
   Widget _buildAreaSelectorCard(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+    final appColors = context.appColors;
     final selectedArea = _selectedAreaId == null
         ? null
         : widget.areas.where((a) => a.id == _selectedAreaId).firstOrNull;
@@ -818,20 +852,19 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        color: theme.colorScheme.surface,
+        borderRadius: AppRadius.allMd,
         border: Border.all(
           color: hasArea
-              ? const Color(0xFF0055A5).withValues(alpha: 0.6)
-              : borderColor,
-          width: hasArea ? 1.2 : 1,
+              ? theme.colorScheme.primary.withValues(alpha: 0.5)
+              : appColors.neutralBorder,
         ),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _openAreaSearchDialog(context),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadius.allMd,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: LayoutBuilder(
@@ -841,13 +874,10 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                   onPressed: () => _openAreaSearchDialog(context),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF0055A5),
-                    side: BorderSide(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.35),
-                      width: 0.9,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                    foregroundColor: theme.colorScheme.onSurface,
+                    side: BorderSide(color: appColors.neutralBorder),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.allSm,
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   ),
@@ -860,25 +890,10 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                 final contentRow = Row(
                   children: [
                     if (!hasArea) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF64748B).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: const Color(0xFF64748B).withValues(alpha: 0.25),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: const Text(
-                          'TALLER',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF475569),
-                          ),
-                        ),
+                      const AppBadge(
+                        label: 'TALLER',
+                        tone: AppBadgeTone.neutral,
+                        compact: true,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -894,36 +909,20 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                               maxLines: isNarrow ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const Text(
+                            Text(
                               'Personal de base o asignación itinerante',
-                              style: TextStyle(
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 11,
-                                color: Color(0xFF64748B),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ] else ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0055A5).withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: const Color(0xFF0055A5).withValues(alpha: 0.25),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          selectedArea.id,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0055A5),
-                          ),
-                        ),
+                      AppBadge(
+                        label: selectedArea.id,
+                        tone: AppBadgeTone.neutral,
+                        compact: true,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -942,9 +941,8 @@ class _EmployeeFormDialogState extends State<_EmployeeFormDialog> {
                             if (selectedArea.costCenter.isNotEmpty)
                               Text(
                                 'Centro de Costos: ${selectedArea.costCenter}',
-                                style: const TextStyle(
+                                style: theme.textTheme.bodySmall?.copyWith(
                                   fontSize: 11,
-                                  color: Color(0xFF64748B),
                                 ),
                               ),
                           ],
@@ -1035,7 +1033,7 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final cleanQuery = _clean(_query);
 
     final showWorkshop = cleanQuery.isEmpty ||
@@ -1054,8 +1052,13 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
+      backgroundColor: theme.colorScheme.surface,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 580),
@@ -1069,21 +1072,21 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
+                      color: appColors.infoContainer,
+                      borderRadius: AppRadius.allMd,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.business_outlined,
-                      color: Color(0xFF0055A5),
+                      color: theme.colorScheme.primary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Seleccionar Área de Asignación',
                           style: TextStyle(
                             fontSize: 16,
@@ -1093,7 +1096,7 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                         ),
                         Text(
                           'Filtra por código (ej. A003) o por nombre de área',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
                         ),
                       ],
                     ),
@@ -1116,7 +1119,6 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                 onChanged: (val) => setState(() => _query = val),
                 decoration: InputDecoration(
                   hintText: 'Escribe el código o nombre del área...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -1127,23 +1129,10 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                           },
                         )
                       : null,
-                  filled: true,
-                  fillColor:
-                      isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
+                  isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color:
-                          isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF0055A5), width: 1.5),
-                  ),
                 ),
               ),
             ),
@@ -1155,10 +1144,9 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                 children: [
                   Text(
                     'Áreas disponibles: ${filtered.length + (showWorkshop ? 1 : 0)}',
-                    style: const TextStyle(
+                    style: theme.textTheme.bodySmall?.copyWith(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
                     ),
                   ),
                 ],
@@ -1174,15 +1162,17 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.search_off_rounded,
-                                size: 38, color: Colors.grey.shade400),
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 38,
+                              color: theme.textTheme.bodySmall?.color,
+                            ),
                             const SizedBox(height: 10),
                             Text(
                               'No se encontraron áreas para "$_query"',
-                              style: const TextStyle(
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -1195,12 +1185,10 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                         if (showWorkshop) ...[
                           _buildAreaTile(
                             context: context,
-                            isDark: isDark,
                             code: 'TALLER',
                             title: 'Taller Central / Sin área fija',
                             subtitle: 'Personal de base o asignación itinerante',
                             isSelected: widget.selectedAreaId == null,
-                            isWorkshop: true,
                             onTap: () {
                               widget.onAreaSelected(null);
                               Navigator.of(context).pop();
@@ -1211,7 +1199,6 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
                         ...filtered.map((area) {
                           return _buildAreaTile(
                             context: context,
-                            isDark: isDark,
                             code: area.id,
                             title: area.name,
                             subtitle: area.costCenter.isNotEmpty
@@ -1235,25 +1222,24 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
 
   Widget _buildAreaTile({
     required BuildContext context,
-    required bool isDark,
     required String code,
     required String title,
     required String subtitle,
     required bool isSelected,
-    bool isWorkshop = false,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
-        color: isSelected
-            ? const Color(0xFF0055A5).withValues(alpha: 0.08)
-            : Colors.transparent,
+        color: isSelected ? appColors.infoContainer : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadius.allMd,
           side: BorderSide(
             color: isSelected
-                ? const Color(0xFF0055A5).withValues(alpha: 0.4)
+                ? theme.colorScheme.primary.withValues(alpha: 0.35)
                 : Colors.transparent,
           ),
         ),
@@ -1261,25 +1247,10 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
         child: ListTile(
           dense: true,
           onTap: onTap,
-          leading: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: isWorkshop
-                  ? const Color(0xFF64748B).withValues(alpha: 0.12)
-                  : const Color(0xFF0055A5).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              code,
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: isWorkshop
-                    ? (isDark ? Colors.grey.shade300 : const Color(0xFF475569))
-                    : const Color(0xFF0055A5),
-              ),
-            ),
+          leading: AppBadge(
+            label: code,
+            tone: isSelected ? AppBadgeTone.primary : AppBadgeTone.neutral,
+            compact: true,
           ),
           title: Text(
             title,
@@ -1287,17 +1258,21 @@ class _EmployeeAreaSearchDialogState extends State<_EmployeeAreaSearchDialog> {
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-              color: isSelected ? const Color(0xFF0055A5) : null,
+              color: isSelected ? theme.colorScheme.primary : null,
             ),
           ),
           subtitle: Text(
             subtitle,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
           ),
           trailing: isSelected
-              ? const Icon(Icons.check_circle, color: Color(0xFF0055A5), size: 20)
-              : const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+              ? Icon(Icons.check_circle, color: theme.colorScheme.primary, size: 20)
+              : Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: theme.textTheme.bodySmall?.color,
+                ),
         ),
       ),
     );
@@ -1354,7 +1329,9 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(
+              backgroundColor: ctx.appColors.danger,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
@@ -1382,7 +1359,7 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final vm = context.watch<EmployeeListViewModel>();
 
     final positions = vm.positions.where((p) {
@@ -1393,8 +1370,13 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
+      backgroundColor: theme.colorScheme.surface,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 620),
@@ -1408,21 +1390,21 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
+                      color: appColors.infoContainer,
+                      borderRadius: AppRadius.allMd,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.work_history_outlined,
-                      color: Color(0xFF0055A5),
+                      color: theme.colorScheme.primary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Catálogo de Puestos y Cargos',
                           style: TextStyle(
                             fontSize: 16,
@@ -1432,7 +1414,7 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                         ),
                         Text(
                           'Agrega, edita o elimina los puestos disponibles para el personal',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
                         ),
                       ],
                     ),
@@ -1457,7 +1439,6 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                     onChanged: (v) => setState(() => _query = v.trim()),
                     decoration: InputDecoration(
                       hintText: 'Buscar puesto o cargo...',
-                      hintStyle: const TextStyle(fontSize: 13),
                       prefixIcon: const Icon(Icons.search, size: 19),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
@@ -1468,25 +1449,20 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                               },
                             )
                           : null,
-                      filled: true,
-                      fillColor: isDark
-                          ? const Color(0xFF0F172A)
-                          : const Color(0xFFF8FAFC),
+                      fillColor: appColors.neutralSurface,
+                      isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        horizontal: 12,
+                        vertical: 10,
                       ),
                     ),
                   );
 
                   final newPositionBtn = FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0055A5),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        horizontal: 14,
+                        vertical: 12,
                       ),
                     ),
                     onPressed: () => _openEditPositionDialog(),
@@ -1528,14 +1504,16 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.work_off_outlined,
-                                  size: 40, color: Colors.grey.shade400),
+                              Icon(
+                                Icons.work_off_outlined,
+                                size: 40,
+                                color: theme.textTheme.bodySmall?.color,
+                              ),
                               const SizedBox(height: 8),
-                              const Text(
+                              Text(
                                 'No se encontraron puestos registrados.',
-                                style: TextStyle(
+                                style: theme.textTheme.bodySmall?.copyWith(
                                   fontSize: 13.5,
-                                  color: Color(0xFF64748B),
                                 ),
                               ),
                             ],
@@ -1549,20 +1527,22 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                             final pos = positions[idx];
                             return ListTile(
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               leading: CircleAvatar(
                                 radius: 18,
                                 backgroundColor: pos.isMaintenance
-                                    ? const Color(0xFF0055A5).withValues(alpha: 0.1)
-                                    : Colors.grey.withValues(alpha: 0.12),
+                                    ? appColors.infoContainer
+                                    : appColors.neutralSurface,
                                 child: Icon(
                                   pos.isMaintenance
                                       ? Icons.engineering_outlined
                                       : Icons.badge_outlined,
                                   size: 18,
                                   color: pos.isMaintenance
-                                      ? const Color(0xFF0055A5)
-                                      : Colors.grey.shade700,
+                                      ? theme.colorScheme.primary
+                                      : theme.textTheme.bodySmall?.color,
                                 ),
                               ),
                               title: Text(
@@ -1575,31 +1555,15 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                                 ),
                               ),
                               subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 2),
+                                padding: const EdgeInsets.only(top: 4),
                                 child: Wrap(
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: pos.isMaintenance
-                                            ? const Color(0xFF0055A5)
-                                                .withValues(alpha: 0.1)
-                                            : Colors.grey.withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        pos.isMaintenance
-                                            ? 'Personal de Mantenimiento'
-                                            : 'General / Planta',
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: pos.isMaintenance
-                                              ? const Color(0xFF0055A5)
-                                              : Colors.grey.shade700,
-                                        ),
-                                      ),
+                                    AppBadge(
+                                      label: pos.isMaintenance
+                                          ? 'Personal de Mantenimiento'
+                                          : 'General / Planta',
+                                      tone: AppBadgeTone.neutral,
+                                      compact: true,
                                     ),
                                   ],
                                 ),
@@ -1610,13 +1574,12 @@ class _ManagePositionsDialogState extends State<_ManagePositionsDialog> {
                                   IconButton(
                                     icon: const Icon(Icons.edit_outlined, size: 19),
                                     tooltip: 'Editar puesto',
-                                    color: const Color(0xFF0055A5),
                                     onPressed: () => _openEditPositionDialog(pos),
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline, size: 19),
                                     tooltip: 'Eliminar puesto',
-                                    color: const Color(0xFFDC2626),
+                                    color: appColors.danger,
                                     onPressed: () => _confirmDelete(pos),
                                   ),
                                 ],
@@ -1700,12 +1663,13 @@ class _PositionEditDialogState extends State<_PositionEditDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final isEditing = widget.position != null;
     final vm = context.watch<EmployeeListViewModel>();
 
     return AppDialog(
       maxWidth: 420,
-      icon: const Icon(Icons.work_outline, color: Color(0xFF0055A5)),
+      icon: Icon(Icons.work_outline, color: theme.colorScheme.primary),
       title: Text(isEditing ? 'Editar Puesto / Cargo' : 'Nuevo Puesto / Cargo'),
       content: Form(
         key: _formKey,
@@ -1720,7 +1684,6 @@ class _PositionEditDialogState extends State<_PositionEditDialog> {
                 labelText: 'Nombre del Puesto *',
                 hintText: 'Ej: Técnico Electrónico Senior',
                 prefixIcon: Icon(Icons.badge_outlined),
-                border: OutlineInputBorder(),
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
@@ -1732,12 +1695,12 @@ class _PositionEditDialogState extends State<_PositionEditDialog> {
                 'Personal de Mantenimiento',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Marca si este cargo pertenece al equipo técnico asignable en Órdenes de Trabajo.',
-                style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
               ),
               value: _isMaintenance,
-              activeThumbColor: const Color(0xFF0055A5),
+              activeThumbColor: theme.colorScheme.primary,
               onChanged: (v) => setState(() => _isMaintenance = v),
             ),
           ],
@@ -1749,13 +1712,15 @@ class _PositionEditDialogState extends State<_PositionEditDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
           onPressed: vm.isSaving ? null : _save,
           child: vm.isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.onPrimary,
+                  ),
                 )
               : Text(isEditing ? 'Guardar Cambios' : 'Agregar Puesto'),
         ),

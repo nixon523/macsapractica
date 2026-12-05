@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
 import 'package:macsapractica/app/widgets/app_dialog.dart';
 import 'package:macsapractica/features/assets/domain/entities/asset_attribute_definition.dart';
@@ -68,7 +71,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -76,7 +79,12 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
           maxHeight: math.min(620.0, maxHeight),
         ),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(isMobile ? 14 : 20, 16, isMobile ? 14 : 20, 12),
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 14 : 20,
+            16,
+            isMobile ? 14 : 20,
+            12,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,15 +95,22 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: AppRadius.allMd,
                     ),
-                    child: Icon(Icons.tune, color: theme.colorScheme.primary, size: 22),
+                    child: Icon(
+                      Icons.tune,
+                      color: theme.colorScheme.primary,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Text(
                       'Catálogo de Atributos, Unidades y Marcas',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -111,9 +126,15 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 isScrollable: isMobile,
                 tabAlignment: isMobile ? TabAlignment.start : TabAlignment.fill,
                 tabs: const [
-                  Tab(icon: Icon(Icons.label_outline, size: 18), text: 'Atributos'),
+                  Tab(
+                    icon: Icon(Icons.label_outline, size: 18),
+                    text: 'Atributos',
+                  ),
                   Tab(icon: Icon(Icons.straighten, size: 18), text: 'Unidades'),
-                  Tab(icon: Icon(Icons.verified_outlined, size: 18), text: 'Marcas'),
+                  Tab(
+                    icon: Icon(Icons.verified_outlined, size: 18),
+                    text: 'Marcas',
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -165,7 +186,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
               )
             : null,
         isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        border: OutlineInputBorder(borderRadius: AppRadius.allMd),
       ),
     );
 
@@ -174,7 +195,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
             message: addLabel,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 minimumSize: const Size(42, 40),
               ),
               onPressed: onAdd,
@@ -205,8 +229,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final filtered = vm.attributes.where((a) {
       if (query.isEmpty) return true;
       return a.name.toLowerCase().contains(query) ||
-          (a.description != null && a.description!.toLowerCase().contains(query)) ||
-          (a.defaultUnitCode != null && a.defaultUnitCode!.toLowerCase().contains(query));
+          (a.description != null &&
+              a.description!.toLowerCase().contains(query)) ||
+          (a.defaultUnitCode != null &&
+              a.defaultUnitCode!.toLowerCase().contains(query));
     }).toList();
 
     return Column(
@@ -242,10 +268,15 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 final attr = filtered[index];
                 return ListTile(
                   dense: true,
-                  contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: 2),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 4 : 8,
+                    vertical: 2,
+                  ),
                   leading: CircleAvatar(
                     radius: 16,
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
                     child: Icon(
                       Icons.settings_input_component,
                       size: 16,
@@ -254,16 +285,24 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   ),
                   title: Text(
                     attr.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
                   ),
                   subtitle: Text(
                     [
-                      if (attr.defaultUnitCode != null && attr.defaultUnitCode!.isNotEmpty)
+                      if (attr.defaultUnitCode != null &&
+                          attr.defaultUnitCode!.isNotEmpty)
                         'Unidad sugerida: ${attr.defaultUnitCode}',
-                      if (attr.description != null && attr.description!.isNotEmpty)
+                      if (attr.description != null &&
+                          attr.description!.isNotEmpty)
                         attr.description!,
                     ].join(' • '),
-                    style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.black54,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -273,17 +312,29 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         tooltip: 'Editar atributo',
-                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        visualDensity: isMobile
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         padding: isMobile ? EdgeInsets.zero : null,
-                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
+                        constraints: isMobile
+                            ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                            : null,
                         onPressed: () => _openAttributeForm(attr),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: Colors.red,
+                        ),
                         tooltip: 'Eliminar del catálogo',
-                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        visualDensity: isMobile
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         padding: isMobile ? EdgeInsets.zero : null,
-                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
+                        constraints: isMobile
+                            ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                            : null,
                         onPressed: () => _confirmDeleteAttribute(attr),
                       ),
                     ],
@@ -304,7 +355,8 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final query = _searchUnitCtrl.text.trim().toLowerCase();
     final filtered = vm.units.where((u) {
       if (query.isEmpty) return true;
-      return u.code.toLowerCase().contains(query) || u.name.toLowerCase().contains(query);
+      return u.code.toLowerCase().contains(query) ||
+          u.name.toLowerCase().contains(query);
     }).toList();
 
     return Column(
@@ -340,26 +392,40 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 final unit = filtered[index];
                 return ListTile(
                   dense: true,
-                  contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: 2),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 4 : 8,
+                    vertical: 2,
+                  ),
                   leading: Container(
                     width: isMobile ? 42 : 48,
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                      borderRadius: AppRadius.allSm,
                       border: Border.all(color: Colors.black12),
                     ),
                     child: Text(
                       unit.code,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                   title: Text(
                     unit.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -367,17 +433,29 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         tooltip: 'Editar unidad',
-                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        visualDensity: isMobile
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         padding: isMobile ? EdgeInsets.zero : null,
-                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
+                        constraints: isMobile
+                            ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                            : null,
                         onPressed: () => _openUnitForm(unit),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: Colors.red,
+                        ),
                         tooltip: 'Eliminar unidad',
-                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        visualDensity: isMobile
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         padding: isMobile ? EdgeInsets.zero : null,
-                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
+                        constraints: isMobile
+                            ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                            : null,
                         onPressed: () => _confirmDeleteUnit(unit),
                       ),
                     ],
@@ -404,8 +482,13 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          title: Text(attr == null ? 'Nuevo Atributo Técnico' : 'Editar Atributo Técnico'),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: Text(
+            attr == null ? 'Nuevo Atributo Técnico' : 'Editar Atributo Técnico',
+          ),
           content: Form(
             key: formKey,
             child: SingleChildScrollView(
@@ -418,10 +501,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     decoration: const InputDecoration(
                       labelText: 'Nombre del Atributo *',
                       hintText: 'Ej: Potencia, Voltaje, Presión...',
-                      border: OutlineInputBorder(),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'El nombre es obligatorio.'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -429,7 +512,6 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     decoration: const InputDecoration(
                       labelText: 'Descripción (opcional)',
                       hintText: 'Detalles o especificaciones...',
-                      border: OutlineInputBorder(),
                     ),
                     maxLines: 2,
                   ),
@@ -439,7 +521,6 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Unidad de Medida por Defecto',
-                      border: OutlineInputBorder(),
                     ),
                     items: [
                       const DropdownMenuItem<int?>(
@@ -491,9 +572,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
         defaultUnitId: selectedUnitId,
       );
       if (!ok && mounted && vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
-        );
+        AppFeedback.showError(context, vm.errorMessage!);
       }
     }
   }
@@ -529,9 +608,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     if (confirmed == true) {
       final ok = await vm.deleteAttribute(attr.id);
       if (!ok && mounted && vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
-        );
+        AppFeedback.showError(context, vm.errorMessage!);
       }
     }
   }
@@ -546,7 +623,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
       context: context,
       builder: (ctx) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        title: Text(unit == null ? 'Nueva Unidad de Medida' : 'Editar Unidad de Medida'),
+        title: Text(
+          unit == null ? 'Nueva Unidad de Medida' : 'Editar Unidad de Medida',
+        ),
         content: SingleChildScrollView(
           child: Form(
             key: formKey,
@@ -558,10 +637,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   decoration: const InputDecoration(
                     labelText: 'Símbolo / Código *',
                     hintText: 'Ej: kW, PSI, °C, RPM...',
-                    border: OutlineInputBorder(),
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'El símbolo es obligatorio.' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'El símbolo es obligatorio.'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -569,10 +648,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   decoration: const InputDecoration(
                     labelText: 'Nombre Completo *',
                     hintText: 'Ej: Kilovatios, Libras por pulgada...',
-                    border: OutlineInputBorder(),
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'El nombre es obligatorio.'
+                      : null,
                 ),
               ],
             ),
@@ -602,9 +681,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
         name: nameCtrl.text.trim(),
       );
       if (!ok && mounted && vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
-        );
+        AppFeedback.showError(context, vm.errorMessage!);
       }
     }
   }
@@ -640,9 +717,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     if (confirmed == true) {
       final ok = await vm.deleteUnit(unit.id);
       if (!ok && mounted && vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
-        );
+        AppFeedback.showError(context, vm.errorMessage!);
       }
     }
   }
@@ -656,7 +731,8 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     final filtered = vm.brands.where((b) {
       if (query.isEmpty) return true;
       return b.name.toLowerCase().contains(query) ||
-          (b.description != null && b.description!.toLowerCase().contains(query));
+          (b.description != null &&
+              b.description!.toLowerCase().contains(query));
     }).toList();
 
     return Column(
@@ -691,7 +767,8 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
               itemBuilder: (ctx, index) {
                 final brand = filtered[index];
                 final subtitleParts = <String>[];
-                if (brand.description != null && brand.description!.isNotEmpty) {
+                if (brand.description != null &&
+                    brand.description!.isNotEmpty) {
                   subtitleParts.add(brand.description!);
                 }
                 if (brand.totalAssetsAssociated > 0) {
@@ -700,20 +777,33 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
 
                 return ListTile(
                   dense: true,
-                  contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8, vertical: 2),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 4 : 8,
+                    vertical: 2,
+                  ),
                   leading: CircleAvatar(
                     radius: 16,
-                    backgroundColor: Colors.teal.shade50,
-                    child: Icon(Icons.verified, size: 16, color: Colors.teal.shade700),
+                    backgroundColor: context.appColors.infoContainer,
+                    child: Icon(
+                      Icons.verified,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                   title: Text(
                     brand.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
                   ),
                   subtitle: subtitleParts.isNotEmpty
                       ? Text(
                           subtitleParts.join(' • '),
-                          style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.black54,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         )
@@ -724,17 +814,29 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 18),
                         tooltip: 'Editar marca',
-                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        visualDensity: isMobile
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         padding: isMobile ? EdgeInsets.zero : null,
-                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
+                        constraints: isMobile
+                            ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                            : null,
                         onPressed: () => _openBrandForm(brand),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: Colors.red,
+                        ),
                         tooltip: 'Eliminar del catálogo',
-                        visualDensity: isMobile ? VisualDensity.compact : VisualDensity.standard,
+                        visualDensity: isMobile
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         padding: isMobile ? EdgeInsets.zero : null,
-                        constraints: isMobile ? const BoxConstraints(minWidth: 32, minHeight: 32) : null,
+                        constraints: isMobile
+                            ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                            : null,
                         onPressed: () => _confirmDeleteBrand(brand),
                       ),
                     ],
@@ -769,10 +871,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   decoration: const InputDecoration(
                     labelText: 'Nombre de la Marca *',
                     hintText: 'Ej: Siemens, ABB, Danfoss, Caterpillar...',
-                    border: OutlineInputBorder(),
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio.' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'El nombre es obligatorio.'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -780,8 +882,8 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'Descripción / Fabricante (opcional)',
-                    hintText: 'Ej: Motores eléctricos y variadores de frecuencia',
-                    border: OutlineInputBorder(),
+                    hintText:
+                        'Ej: Motores eléctricos y variadores de frecuencia',
                   ),
                 ),
               ],
@@ -812,9 +914,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
         description: descCtrl.text.trim().isEmpty ? null : descCtrl.text.trim(),
       );
       if (!ok && mounted && vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
-        );
+        AppFeedback.showError(context, vm.errorMessage!);
       }
     }
   }
@@ -849,9 +949,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     if (confirmed == true) {
       final ok = await vm.deleteBrand(brand.id);
       if (!ok && mounted && vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
-        );
+        AppFeedback.showError(context, vm.errorMessage!);
       }
     }
   }

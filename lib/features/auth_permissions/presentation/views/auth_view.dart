@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/router/app_router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/widgets/app_dialog.dart';
 import '../../../../core/utils/upper_case_formatter.dart';
 import '../../../app_update/presentation/viewmodels/app_update_viewmodel.dart';
@@ -104,6 +105,7 @@ class _AuthViewState extends State<AuthView> {
       builder: (ctx) => Consumer<AuthViewModel>(
         builder: (context, authVm, child) {
           final theme = Theme.of(context);
+          final appColors = context.appColors;
           return AppDialog(
             maxWidth: 460,
             icon: Icon(Icons.lock_reset, color: theme.colorScheme.primary),
@@ -114,10 +116,33 @@ class _AuthViewState extends State<AuthView> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Por políticas de seguridad de Grupo Macsa, las contraseñas son confidenciales y están cifradas. '
-                    'Para restablecer tu acceso, ingresa tu usuario y el Administrador te generará una contraseña temporal segura.',
-                    style: theme.textTheme.bodySmall,
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: appColors.neutralSurface,
+                      borderRadius: AppRadius.allMd,
+                      border: Border.all(color: appColors.neutralBorder),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Por políticas de seguridad de Grupo Macsa, las contraseñas son confidenciales y están cifradas. '
+                            'Para restablecer tu acceso, ingresa tu usuario y el Administrador te generará una contraseña temporal segura.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -139,7 +164,7 @@ class _AuthViewState extends State<AuthView> {
                     Text(
                       authVm.errorMessage,
                       style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.error),
+                          ?.copyWith(color: appColors.danger),
                     ),
                   ],
                 ],
@@ -193,11 +218,11 @@ class _AuthViewState extends State<AuthView> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.check_circle, color: Color(0xFF16A34A)),
-            SizedBox(width: 8),
-            Expanded(child: Text('Solicitud Enviada')),
+            Icon(Icons.check_circle, color: ctx.appColors.success),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('Solicitud Enviada')),
           ],
         ),
         content: Text(
@@ -218,128 +243,139 @@ class _AuthViewState extends State<AuthView> {
   Widget build(BuildContext context) {
     final viewModel = context.watch<AuthViewModel>();
     final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final isCompact = MediaQuery.sizeOf(context).width < 380;
 
     return Scaffold(
       body: SafeArea(
         child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Card(
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: Image.asset(
-                          'assets/images/macsa_logo.png',
-                          height: 120,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Grupo Macsa',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'Sistema de Gestión de Mantenimiento Preventivo - PM',
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      TextFormField(
-                        controller: _usernameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Usuario',
-                          prefixIcon: Icon(Icons.person_outline),
-                          border: OutlineInputBorder(),
-                        ),
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: [UpperCaseTextFormatter()],
-                        textInputAction: TextInputAction.next,
-                        validator: (value) =>
-                            (value == null || value.trim().isEmpty)
-                                ? 'Ingresa tu usuario'
-                                : null,
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textCapitalization: TextCapitalization.characters,
-                        inputFormatters: [UpperCaseTextFormatter()],
-                        enableSuggestions: false,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          labelText: 'Contraseña',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
-                            ),
-                            onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 16 : 24,
+              vertical: 24,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Card(
+                elevation: 0,
+                margin: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.allLg,
+                  side: BorderSide(color: appColors.neutralBorder),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(isCompact ? 20 : 24),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Image.asset(
+                            'assets/images/macsa_logo.png',
+                            height: 120,
+                            fit: BoxFit.contain,
                           ),
                         ),
-                        onFieldSubmitted: (_) => _submit(),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'Ingresa tu contraseña'
-                            : null,
-                      ),
-                      if (viewModel.errorMessage.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Text(
-                          viewModel.errorMessage,
+                          'Grupo Macsa',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: theme.colorScheme.error),
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Sistema de Gestión de Mantenimiento Preventivo - PM',
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        TextFormField(
+                          controller: _usernameController,
+                          decoration: const InputDecoration(
+                            labelText: 'Usuario',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: [UpperCaseTextFormatter()],
+                          textInputAction: TextInputAction.next,
+                          validator: (value) =>
+                              (value == null || value.trim().isEmpty)
+                                  ? 'Ingresa tu usuario'
+                                  : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          textCapitalization: TextCapitalization.characters,
+                          inputFormatters: [UpperCaseTextFormatter()],
+                          enableSuggestions: false,
+                          autocorrect: false,
+                          decoration: InputDecoration(
+                            labelText: 'Contraseña',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                          ),
+                          onFieldSubmitted: (_) => _submit(),
+                          validator: (value) => (value == null || value.isEmpty)
+                              ? 'Ingresa tu contraseña'
+                              : null,
+                        ),
+                        if (viewModel.errorMessage.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            viewModel.errorMessage,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: appColors.danger),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: FilledButton(
+                            onPressed: viewModel.isLoggingIn ? null : _submit,
+                            child: viewModel.isLoggingIn
+                                ? SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: theme.colorScheme.onPrimary,
+                                    ),
+                                  )
+                                : const Text('Iniciar sesión'),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          onPressed: viewModel.isLoggingIn
+                              ? null
+                              : _showForgotPasswordDialog,
+                          icon: const Icon(Icons.help_outline, size: 16),
+                          label: const Text('¿Olvidaste tu contraseña?'),
                         ),
                       ],
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        onPressed: viewModel.isLoggingIn ? null : _submit,
-                        child: viewModel.isLoggingIn
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Iniciar sesión'),
-                      ),
-                      const SizedBox(height: 12),
-                      TextButton.icon(
-                        onPressed: viewModel.isLoggingIn
-                            ? null
-                            : _showForgotPasswordDialog,
-                        icon: const Icon(Icons.help_outline, size: 16),
-                        label: const Text('¿Olvidaste tu contraseña?'),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

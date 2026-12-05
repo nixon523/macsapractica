@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_dialog.dart';
+import '../../../../app/widgets/app_feedback.dart';
 import '../../../assets/domain/entities/area.dart';
 import '../../../auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../domain/entities/preventive_schedule.dart';
@@ -78,35 +82,17 @@ class _BatchGeneratePreventiveOtsDialogState
       if (!mounted) return;
 
       if (successCount > 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '¡Se generaron $successCount Órdenes de Trabajo preventivas para ${_monthNames[_selectedMonth - 1]} de $_selectedYear exitosamente!',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: const Color(0xFF047857),
-            duration: const Duration(seconds: 4),
-          ),
+        AppFeedback.showSuccess(
+          context,
+          '¡Se generaron $successCount Órdenes de Trabajo preventivas para ${_monthNames[_selectedMonth - 1]} de $_selectedYear exitosamente!',
         );
         Navigator.pop(context, true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              vm.errorMessage.isNotEmpty
-                  ? vm.errorMessage
-                  : 'No se pudieron generar las órdenes de trabajo.',
-            ),
-            backgroundColor: Colors.red.shade700,
-          ),
+        AppFeedback.showError(
+          context,
+          vm.errorMessage.isNotEmpty
+              ? vm.errorMessage
+              : 'No se pudieron generar las órdenes de trabajo.',
         );
       }
     } finally {
@@ -139,16 +125,19 @@ class _BatchGeneratePreventiveOtsDialogState
     final eligiblePlans = dueInPeriod.where((s) => !vm.hasActiveWorkOrder(s.id)).toList();
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final appColors = context.appColors;
+
     return AppDialog(
       maxWidth: 720,
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
+          color: primary.withValues(alpha: 0.08),
+          borderRadius: AppRadius.allMd,
         ),
-        child: const Icon(Icons.calendar_month,
-            color: Color(0xFF0284C7), size: 24),
+        child: Icon(Icons.calendar_month, color: primary, size: 24),
       ),
       title: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,7 +149,7 @@ class _BatchGeneratePreventiveOtsDialogState
           ),
           Text(
             'Generación consolidada de Órdenes de Trabajo por equipo según periodicidad',
-            style: TextStyle(fontSize: 11.5, color: Colors.grey, fontWeight: FontWeight.normal),
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.normal),
           ),
         ],
       ),
@@ -172,9 +161,9 @@ class _BatchGeneratePreventiveOtsDialogState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
+                  color: appColors.neutralSurface,
+                  borderRadius: AppRadius.allMd,
+                  border: Border.all(color: appColors.neutralBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +176,7 @@ class _BatchGeneratePreventiveOtsDialogState
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Mes',
-                            border: OutlineInputBorder(),
+                            border: OutlineInputBorder(borderRadius: AppRadius.allMd),
                             isDense: true,
                             contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           ),
@@ -207,7 +196,7 @@ class _BatchGeneratePreventiveOtsDialogState
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Año',
-                            border: OutlineInputBorder(),
+                            border: OutlineInputBorder(borderRadius: AppRadius.allMd),
                             isDense: true,
                             contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           ),
@@ -268,7 +257,7 @@ class _BatchGeneratePreventiveOtsDialogState
                         isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Filtrar por Área (opcional)',
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(borderRadius: AppRadius.allMd),
                           isDense: true,
                           prefixIcon: Icon(Icons.apartment, size: 18),
                           contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -300,24 +289,13 @@ class _BatchGeneratePreventiveOtsDialogState
                   Expanded(
                     child: Text(
                       'Equipos que requieren mantenimiento en ${_monthNames[_selectedMonth - 1]} ($_selectedYear):',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1F2937)),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: eligiblePlans.isNotEmpty ? const Color(0xFFDCFCE7) : Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${eligiblePlans.length} equipo(s)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: eligiblePlans.isNotEmpty ? const Color(0xFF166534) : Colors.grey.shade700,
-                      ),
-                    ),
+                  AppBadge(
+                    label: '${eligiblePlans.length} equipo(s)',
+                    tone: AppBadgeTone.neutral,
                   ),
                 ],
               ),
@@ -327,9 +305,9 @@ class _BatchGeneratePreventiveOtsDialogState
                 Container(
                   constraints: const BoxConstraints(maxHeight: 260),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
-                    color: Colors.white,
+                    border: Border.all(color: appColors.neutralBorder),
+                    borderRadius: AppRadius.allMd,
+                    color: theme.colorScheme.surface,
                   ),
                   child: ListView.separated(
                     shrinkWrap: true,
@@ -341,20 +319,14 @@ class _BatchGeneratePreventiveOtsDialogState
                         year: _selectedYear,
                         month: _selectedMonth,
                       );
-                      final badge = Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE0F2FE),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          '1 OT a emitir',
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
-                        ),
+                      const badge = AppBadge(
+                        label: '1 OT a emitir',
+                        tone: AppBadgeTone.neutral,
+                        compact: true,
                       );
                       return ListTile(
                         dense: true,
-                        leading: const Icon(Icons.precision_manufacturing, color: Color(0xFF0284C7)),
+                        leading: const Icon(Icons.precision_manufacturing_outlined, color: Color(0xFF64748B)),
                         title: Text(
                           '${plan.assetId} - ${plan.assetName.isNotEmpty ? plan.assetName : plan.id}',
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
@@ -371,7 +343,7 @@ class _BatchGeneratePreventiveOtsDialogState
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
                                   '• ${acts.length} tarea(s) en componentes: ${acts.map((a) => a.childAssetName).join(", ")}',
-                                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF047857), fontWeight: FontWeight.w600),
+                                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -391,18 +363,18 @@ class _BatchGeneratePreventiveOtsDialogState
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      color: appColors.warningContainer,
+                      borderRadius: AppRadius.allMd,
+                      border: Border.all(color: appColors.warning.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline, size: 16, color: Color(0xFFB45309)),
+                        Icon(Icons.info_outline, size: 16, color: appColors.warning),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Se omitieron ${alreadyActivePlans.length} equipo(s) que ya cuentan con una Orden de Trabajo preventiva activa en proceso.',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF92400E)),
+                            style: TextStyle(fontSize: 11, color: appColors.onWarningContainer),
                           ),
                         ),
                       ],
@@ -413,18 +385,18 @@ class _BatchGeneratePreventiveOtsDialogState
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDF4),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                    color: appColors.neutralSurface,
+                    borderRadius: AppRadius.allMd,
+                    border: Border.all(color: appColors.neutralBorder),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info, size: 18, color: Color(0xFF16A34A)),
+                      const Icon(Icons.info_outline, size: 18, color: Color(0xFF64748B)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Se creará 1 Orden de Trabajo preventiva consolidada para cada uno de los ${eligiblePlans.length} equipo(s). Las actividades con frecuencias mayores quedarán excluidas automáticamente.',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF166534)),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
                         ),
                       ),
                     ],
@@ -434,16 +406,20 @@ class _BatchGeneratePreventiveOtsDialogState
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber.shade300),
+                    color: alreadyActivePlans.isNotEmpty ? appColors.warningContainer : appColors.neutralSurface,
+                    borderRadius: AppRadius.allMd,
+                    border: Border.all(
+                      color: alreadyActivePlans.isNotEmpty
+                          ? appColors.warning.withValues(alpha: 0.35)
+                          : appColors.neutralBorder,
+                    ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        alreadyActivePlans.isNotEmpty ? Icons.info_outline : Icons.check_circle,
-                        size: 24,
-                        color: Colors.amber.shade800,
+                        alreadyActivePlans.isNotEmpty ? Icons.info_outline : Icons.check_circle_outline,
+                        size: 22,
+                        color: alreadyActivePlans.isNotEmpty ? appColors.warning : const Color(0xFF64748B),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -451,7 +427,11 @@ class _BatchGeneratePreventiveOtsDialogState
                           alreadyActivePlans.isNotEmpty
                               ? 'Todos los planes preventivos de este período (${alreadyActivePlans.length} equipo(s)) ya cuentan con una Orden de Trabajo activa en proceso. No se generarán órdenes duplicadas.'
                               : 'No hay planes preventivos con tareas pendientes para ${_monthNames[_selectedMonth - 1]} de $_selectedYear. Todos los equipos están al día para este período.',
-                          style: TextStyle(fontSize: 12, color: Colors.amber.shade900, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: alreadyActivePlans.isNotEmpty ? appColors.onWarningContainer : const Color(0xFF475569),
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],

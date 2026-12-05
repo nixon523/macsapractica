@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_radius.dart';
+import '../../../../app/widgets/app_badge.dart';
 import '../../../../app/widgets/app_dialog.dart';
 import '../../../work_orders/domain/entities/work_order.dart';
 import '../../domain/entities/preventive_schedule.dart';
@@ -58,27 +61,25 @@ class PreventivePlanDetailDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = context.appColors;
     final isDark = theme.brightness == Brightness.dark;
 
-    final (alertBg, alertTextColor, alertLabel) = switch (schedule.alertLevel) {
+    final (alertTone, alertLabel) = switch (schedule.alertLevel) {
       PreventiveAlertLevel.overdue => (
-          const Color(0xFFFEE2E2),
-          const Color(0xFFDC2626),
+          AppBadgeTone.danger,
           'Vencido hace ${schedule.daysRemaining.abs()} día(s)',
         ),
       PreventiveAlertLevel.urgent => (
-          const Color(0xFFFFEDD5),
-          const Color(0xFFC2410C),
+          AppBadgeTone.warning,
           'Urgente: Vence en ${schedule.daysRemaining} día(s)',
         ),
       PreventiveAlertLevel.upcoming => (
-          const Color(0xFFFEF3C7),
-          const Color(0xFFB45309),
+          AppBadgeTone.warning,
           'Próximo: Vence en ${schedule.daysRemaining} día(s)',
         ),
       PreventiveAlertLevel.onSchedule => (
-          const Color(0xFFDCFCE7),
-          const Color(0xFF15803D),
+          AppBadgeTone.success,
           'Al día: Vence en ${schedule.daysRemaining} día(s)',
         ),
     };
@@ -91,11 +92,11 @@ class PreventivePlanDetailDialog extends StatelessWidget {
         '${schedule.startDate.month.toString().padLeft(2, "0")}/'
         '${schedule.startDate.year}';
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final cardBg = colorScheme.surface;
+    final textPrimary = isDark ? Colors.white : const Color(0xFF1F2937);
     final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final sectionBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+    final borderColor = appColors.neutralBorder;
+    final sectionBg = appColors.neutralSurface;
 
     final media = MediaQuery.of(context);
     final screenWidth = media.size.width;
@@ -103,8 +104,9 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     final isMobile = screenWidth < 600;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.allLg),
       backgroundColor: cardBg,
+      surfaceTintColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20, vertical: isMobile ? 16 : 24),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -118,8 +120,17 @@ class PreventivePlanDetailDialog extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Cabecera formal
-                _buildHeader(context, isPaused, alertBg, alertTextColor, alertLabel, isCompactDialog),
+                // Cabecera limpia sobre surface con Divider inferior
+                _buildHeader(
+                  context,
+                  isPaused,
+                  alertTone,
+                  alertLabel,
+                  isCompactDialog,
+                  textPrimary,
+                  textSecondary,
+                ),
+                Divider(height: 1, thickness: 1, color: borderColor),
 
                 // Contenido deslizable
                 Expanded(
@@ -129,40 +140,42 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Fila de 4 KPIs rápidos adaptados a móvil
-                        _buildKpiRow(nextDateStr, isDark, borderColor, sectionBg, isCompactDialog),
+                        _buildKpiRow(context, nextDateStr, isDark, borderColor, cardBg, isCompactDialog),
                         const SizedBox(height: 18),
 
                         // Ficha del Activo y Equipo
-                        _buildSectionHeader('1. Información del Activo y Equipo Principal', Icons.precision_manufacturing_rounded),
+                        _buildSectionHeader(context, '1. Información del Activo y Equipo Principal', Icons.precision_manufacturing_rounded, textPrimary),
                         const SizedBox(height: 10),
-                        _buildAssetInfoCard(startDateStr, nextDateStr, isDark, borderColor, sectionBg, textPrimary, textSecondary),
+                        _buildAssetInfoCard(context, startDateStr, nextDateStr, isDark, borderColor, cardBg, textPrimary, textSecondary),
                         const SizedBox(height: 20),
 
                         // Desglose de Actividades por Componente
                         _buildSectionHeader(
+                          context,
                           '2. Desglose de Actividades por Componente (${schedule.activities.length})',
                           Icons.account_tree_rounded,
+                          textPrimary,
                         ),
                         const SizedBox(height: 10),
                         if (schedule.activities.isEmpty)
-                          _buildEmptyActivitiesNotice(isDark, borderColor, sectionBg, textSecondary)
+                          _buildEmptyActivitiesNotice(borderColor, sectionBg, textSecondary)
                         else
-                          ...schedule.activities.map((act) => _buildActivityCard(act, isDark, borderColor, sectionBg, textPrimary, textSecondary)),
+                          ...schedule.activities.map((act) => _buildActivityCard(context, act, isDark, borderColor, cardBg, textPrimary, textSecondary)),
                         const SizedBox(height: 20),
 
                         // Materiales Globales
                         if (schedule.materials.isNotEmpty) ...[
-                          _buildSectionHeader('3. Materiales e Insumos Globales del Plan', Icons.inventory_2_outlined),
+                          _buildSectionHeader(context, '3. Materiales e Insumos Globales del Plan', Icons.inventory_2_outlined, textPrimary),
                           const SizedBox(height: 10),
-                          _buildMaterialsWrap(schedule.materials, isDark, borderColor, sectionBg),
+                          _buildMaterialsWrap(schedule.materials, borderColor, cardBg),
                           const SizedBox(height: 20),
                         ],
 
                         // Auditoría y Enmiendas Gerenciales (si existen)
                         if (schedule.amendmentDocNumber != null && schedule.amendmentDocNumber!.isNotEmpty) ...[
-                          _buildSectionHeader('4. Control de Enmiendas y Auditoría Gerencial', Icons.verified_user_outlined),
+                          _buildSectionHeader(context, '4. Control de Enmiendas y Auditoría Gerencial', Icons.verified_user_outlined, textPrimary),
                           const SizedBox(height: 10),
-                          _buildAmendmentCard(isDark, borderColor, textPrimary),
+                          _buildAmendmentCard(context, textPrimary),
                         ],
                       ],
                     ),
@@ -170,7 +183,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                 ),
 
                 // Pie de acciones
-                _buildFooter(context, isPaused, isDark, borderColor, isCompactDialog),
+                _buildFooter(context, isPaused, borderColor, sectionBg, isCompactDialog),
               ],
             );
           },
@@ -182,17 +195,21 @@ class PreventivePlanDetailDialog extends StatelessWidget {
   Widget _buildHeader(
     BuildContext context,
     bool isPaused,
-    Color alertBg,
-    Color alertTextColor,
+    AppBadgeTone alertTone,
     String alertLabel,
     bool isMobile,
+    Color textPrimary,
+    Color textSecondary,
   ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final primary = colorScheme.primary;
+
     if (isMobile) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: const BoxDecoration(
-          color: Color(0xFF0055A5),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,10 +220,10 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(6),
+                    color: primary.withValues(alpha: 0.08),
+                    borderRadius: AppRadius.allMd,
                   ),
-                  child: const Icon(Icons.event_repeat_rounded, color: Colors.white, size: 20),
+                  child: Icon(Icons.event_repeat_rounded, color: primary, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -217,31 +234,25 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                     children: [
                       Text(
                         schedule.id,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: textPrimary,
                           letterSpacing: 0.5,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          schedule.frequency.label,
-                          style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
-                        ),
+                      AppBadge(
+                        label: schedule.frequency.label,
+                        tone: AppBadgeTone.neutral,
+                        compact: true,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white70),
+                  icon: Icon(Icons.close, color: textSecondary),
                   tooltip: 'Cerrar',
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -260,24 +271,13 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                 children: [
                   Text(
                     schedule.title.isNotEmpty ? schedule.title : schedule.maintenanceType,
-                    style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 13, color: textSecondary, fontWeight: FontWeight.w500),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isPaused ? Colors.white24 : alertBg,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      isPaused ? 'Plan Pausado' : alertLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isPaused ? Colors.white : alertTextColor,
-                      ),
-                    ),
+                  AppBadge(
+                    label: isPaused ? 'Plan Pausado' : alertLabel,
+                    tone: isPaused ? AppBadgeTone.neutral : alertTone,
                   ),
                 ],
               ),
@@ -289,19 +289,19 @@ class PreventivePlanDetailDialog extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0055A5),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(8),
+              color: primary.withValues(alpha: 0.08),
+              borderRadius: AppRadius.allMd,
             ),
-            child: const Icon(Icons.event_repeat_rounded, color: Colors.white, size: 24),
+            child: Icon(Icons.event_repeat_rounded, color: primary, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -312,32 +312,26 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   children: [
                     Text(
                       schedule.id,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: textPrimary,
                         letterSpacing: 0.5,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        schedule.frequency.label,
-                        style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
+                    AppBadge(
+                      label: schedule.frequency.label,
+                      tone: AppBadgeTone.neutral,
+                      compact: true,
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
                   schedule.title.isNotEmpty ? schedule.title : schedule.maintenanceType,
-                  style: const TextStyle(fontSize: 13, color: Colors.white70),
+                  style: TextStyle(fontSize: 13, color: textSecondary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -345,24 +339,13 @@ class PreventivePlanDetailDialog extends StatelessWidget {
             ),
           ),
           // Badge Semáforo
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: isPaused ? Colors.white24 : alertBg,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              isPaused ? 'Plan Pausado' : alertLabel,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: isPaused ? Colors.white : alertTextColor,
-              ),
-            ),
+          AppBadge(
+            label: isPaused ? 'Plan Pausado' : alertLabel,
+            tone: isPaused ? AppBadgeTone.neutral : alertTone,
           ),
           const SizedBox(width: 8),
           IconButton(
-            icon: const Icon(Icons.close, color: Colors.white70),
+            icon: Icon(Icons.close, color: textSecondary),
             tooltip: 'Cerrar',
             onPressed: () => Navigator.pop(context),
           ),
@@ -371,7 +354,22 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildKpiRow(String nextDateStr, bool isDark, Color borderColor, Color sectionBg, bool isMobile) {
+  Widget _buildKpiRow(
+    BuildContext context,
+    String nextDateStr,
+    bool isDark,
+    Color borderColor,
+    Color cardBg,
+    bool isMobile,
+  ) {
+    final appColors = context.appColors;
+    const neutralIcon = Color(0xFF64748B);
+    final nextDateAccent = switch (schedule.alertLevel) {
+      PreventiveAlertLevel.overdue => appColors.danger,
+      PreventiveAlertLevel.urgent => appColors.warning,
+      _ => neutralIcon,
+    };
+
     final tile1 = _buildKpiTile(
       label: 'Próxima Ejecución',
       value: nextDateStr,
@@ -379,40 +377,40 @@ class PreventivePlanDetailDialog extends StatelessWidget {
           ? 'Vencido hace ${schedule.daysRemaining.abs()} d'
           : 'En ${schedule.daysRemaining} días',
       icon: Icons.calendar_today_rounded,
-      color: schedule.daysRemaining < 0 ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+      accentColor: nextDateAccent,
       isDark: isDark,
       borderColor: borderColor,
-      sectionBg: sectionBg,
+      cardBg: cardBg,
     );
     final tile2 = _buildKpiTile(
       label: 'Frecuencia Plan',
       value: schedule.frequency.label,
       subtitle: 'Ciclo programado',
       icon: Icons.update_rounded,
-      color: const Color(0xFF0284C7),
+      accentColor: neutralIcon,
       isDark: isDark,
       borderColor: borderColor,
-      sectionBg: sectionBg,
+      cardBg: cardBg,
     );
     final tile3 = _buildKpiTile(
       label: 'Componentes',
       value: '${schedule.activities.length} hijos',
       subtitle: 'Tareas desglosadas',
       icon: Icons.account_tree_outlined,
-      color: const Color(0xFF7C3AED),
+      accentColor: neutralIcon,
       isDark: isDark,
       borderColor: borderColor,
-      sectionBg: sectionBg,
+      cardBg: cardBg,
     );
     final tile4 = _buildKpiTile(
       label: 'Horas Estimadas',
       value: schedule.estimatedHours != null ? '${schedule.estimatedHours} h' : '—',
       subtitle: 'Por ejecución',
       icon: Icons.timer_outlined,
-      color: const Color(0xFF059669),
+      accentColor: neutralIcon,
       isDark: isDark,
       borderColor: borderColor,
-      sectionBg: sectionBg,
+      cardBg: cardBg,
     );
 
     if (isMobile) {
@@ -443,17 +441,17 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     required String value,
     required String subtitle,
     required IconData icon,
-    required Color color,
+    required Color accentColor,
     required bool isDark,
     required Color borderColor,
-    required Color sectionBg,
+    required Color cardBg,
   }) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: sectionBg,
-          borderRadius: BorderRadius.circular(10),
+          color: cardBg,
+          borderRadius: AppRadius.allMd,
           border: Border.all(color: borderColor),
         ),
         child: Column(
@@ -461,12 +459,12 @@ class PreventivePlanDetailDialog extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 16, color: color),
+                Icon(icon, size: 16, color: accentColor),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -476,14 +474,14 @@ class PreventivePlanDetailDialog extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               value,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1F2937)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: TextStyle(fontSize: 10.5, color: color, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 10.5, color: accentColor, fontWeight: FontWeight.w600),
               maxLines: 1,
             ),
           ],
@@ -492,15 +490,15 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title, IconData icon) {
+  Widget _buildSectionHeader(BuildContext context, String title, IconData icon, Color textPrimary) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: const Color(0xFF0055A5)),
+        Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, letterSpacing: 0.2),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, letterSpacing: 0.2, color: textPrimary),
           ),
         ),
       ],
@@ -508,45 +506,30 @@ class PreventivePlanDetailDialog extends StatelessWidget {
   }
 
   Widget _buildAssetInfoCard(
+    BuildContext context,
     String startDateStr,
     String nextDateStr,
     bool isDark,
     Color borderColor,
-    Color sectionBg,
+    Color cardBg,
     Color textPrimary,
     Color textSecondary,
   ) {
+    final primary = Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: sectionBg,
-        borderRadius: BorderRadius.circular(10),
+        color: cardBg,
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: borderColor),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 460;
-          final areaBadge = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0055A5).withOpacity(0.08),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF0055A5)),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
-                  ),
-                ),
-              ],
-            ),
+          final areaBadge = AppBadge(
+            label: schedule.areaName.isNotEmpty ? schedule.areaName : schedule.areaId,
+            icon: Icons.location_on_outlined,
+            tone: AppBadgeTone.neutral,
           );
 
           return Column(
@@ -616,10 +599,10 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                           Text('Última OT Ejecutada:', style: TextStyle(fontSize: 11, color: textSecondary)),
                           Text(
                             schedule.lastWorkOrderId!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0055A5),
+                              color: primary,
                               fontFamily: 'monospace',
                             ),
                           ),
@@ -659,10 +642,10 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                             Text('Última OT Ejecutada:', style: TextStyle(fontSize: 11, color: textSecondary)),
                             Text(
                               schedule.lastWorkOrderId!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0055A5),
+                                color: primary,
                                 fontFamily: 'monospace',
                               ),
                             ),
@@ -684,17 +667,17 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptyActivitiesNotice(bool isDark, Color borderColor, Color sectionBg, Color textSecondary) {
+  Widget _buildEmptyActivitiesNotice(Color borderColor, Color sectionBg, Color textSecondary) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: sectionBg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: borderColor),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline, size: 20, color: Colors.orange.shade700),
+          const Icon(Icons.info_outline, size: 20, color: Color(0xFF64748B)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -708,32 +691,30 @@ class PreventivePlanDetailDialog extends StatelessWidget {
   }
 
   Widget _buildActivityCard(
+    BuildContext context,
     PreventiveChildActivity act,
     bool isDark,
     Color borderColor,
-    Color sectionBg,
+    Color cardBg,
     Color textPrimary,
     Color textSecondary,
   ) {
-    final (actBg, actFg, actStatus) = switch (act.alertLevel) {
+    final appColors = context.appColors;
+    final (actTone, actStatus) = switch (act.alertLevel) {
       PreventiveAlertLevel.overdue => (
-          const Color(0xFFFEE2E2),
-          const Color(0xFFDC2626),
+          AppBadgeTone.danger,
           'Vencido (${act.daysRemaining.abs()}d)',
         ),
       PreventiveAlertLevel.urgent => (
-          const Color(0xFFFFEDD5),
-          const Color(0xFFC2410C),
+          AppBadgeTone.warning,
           'Urgente (${act.daysRemaining}d)',
         ),
       PreventiveAlertLevel.upcoming => (
-          const Color(0xFFFEF3C7),
-          const Color(0xFFB45309),
+          AppBadgeTone.warning,
           'Próximo (${act.daysRemaining}d)',
         ),
       PreventiveAlertLevel.onSchedule => (
-          const Color(0xFFDCFCE7),
-          const Color(0xFF15803D),
+          AppBadgeTone.success,
           'Al día (${act.daysRemaining}d)',
         ),
     };
@@ -746,34 +727,22 @@ class PreventivePlanDetailDialog extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: sectionBg,
-        borderRadius: BorderRadius.circular(10),
+        color: cardBg,
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: borderColor),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 440;
-          final freqChip = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0055A5).withOpacity(0.08),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              act.frequencyLabel,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0055A5)),
-            ),
+          final freqChip = AppBadge(
+            label: act.frequencyLabel,
+            tone: AppBadgeTone.neutral,
+            compact: true,
           );
-          final statusChip = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: actBg,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              actStatus,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: actFg),
-            ),
+          final statusChip = AppBadge(
+            label: actStatus,
+            tone: actTone,
+            compact: true,
           );
 
           return Column(
@@ -785,10 +754,11 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(6),
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: AppRadius.allSm,
+                      border: Border.all(color: borderColor),
                     ),
-                    child: const Icon(Icons.build_outlined, size: 16, color: Color(0xFF0055A5)),
+                    child: const Icon(Icons.build_outlined, size: 15, color: Color(0xFF475569)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -838,7 +808,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,
-                    color: act.isOverdue ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                    color: act.isOverdue ? appColors.danger : textPrimary,
                   ),
                 ),
               ] else
@@ -868,7 +838,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
-                              color: act.isOverdue ? const Color(0xFFDC2626) : const Color(0xFF0055A5),
+                              color: act.isOverdue ? appColors.danger : textPrimary,
                             ),
                           ),
                         ],
@@ -886,17 +856,10 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 4,
                   children: act.materials.map((m) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: borderColor),
-                      ),
-                      child: Text(
-                        '${m.quantity} ${m.unit} - ${m.name}',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: textPrimary),
-                      ),
+                    return AppBadge(
+                      label: '${m.quantity} ${m.unit} - ${m.name}',
+                      tone: AppBadgeTone.neutral,
+                      compact: true,
                     );
                   }).toList(),
                 ),
@@ -910,65 +873,51 @@ class PreventivePlanDetailDialog extends StatelessWidget {
 
   Widget _buildMaterialsWrap(
     List<PreventiveMaterial> materials,
-    bool isDark,
     Color borderColor,
-    Color sectionBg,
+    Color cardBg,
   ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: sectionBg,
-        borderRadius: BorderRadius.circular(10),
+        color: cardBg,
+        borderRadius: AppRadius.allMd,
         border: Border.all(color: borderColor),
       ),
       child: Wrap(
         spacing: 8,
         runSpacing: 6,
         children: materials.map((m) {
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: borderColor),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.handyman_outlined, size: 14, color: Color(0xFF0055A5)),
-                const SizedBox(width: 6),
-                Text(
-                  '${m.quantity} ${m.unit} - ${m.name}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
+          return AppBadge(
+            label: '${m.quantity} ${m.unit} - ${m.name}',
+            icon: Icons.handyman_outlined,
+            tone: AppBadgeTone.neutral,
           );
         }).toList(),
       ),
     );
   }
 
-  Widget _buildAmendmentCard(bool isDark, Color borderColor, Color textPrimary) {
+  Widget _buildAmendmentCard(BuildContext context, Color textPrimary) {
+    final appColors = context.appColors;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.amber.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.amber.shade300),
+        color: appColors.warningContainer,
+        borderRadius: AppRadius.allMd,
+        border: Border.all(color: appColors.warning.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_user, size: 16, color: Colors.orange),
+              Icon(Icons.verified_user_outlined, size: 16, color: appColors.warning),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Documento de Autorización: ${schedule.amendmentDocNumber}',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: appColors.onWarningContainer),
                 ),
               ),
             ],
@@ -992,13 +941,14 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter(BuildContext context, bool isPaused, bool isDark, Color borderColor, bool isMobile) {
+  Widget _buildFooter(BuildContext context, bool isPaused, Color borderColor, Color sectionBg, bool isMobile) {
+    final primary = Theme.of(context).colorScheme.primary;
     if (isMobile) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+          color: sectionBg,
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
           border: Border(top: BorderSide(color: borderColor)),
         ),
         child: Column(
@@ -1014,7 +964,8 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                 icon: const Icon(Icons.assignment_add, size: 16),
                 label: const Text('Generar OT Preventiva'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF0055A5),
+                  backgroundColor: primary,
+                  shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
               ),
@@ -1045,6 +996,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                           icon: Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 14),
                           label: Text(isPaused ? 'Reanudar' : 'Pausar'),
                           style: OutlinedButton.styleFrom(
+                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             textStyle: const TextStyle(fontSize: 12),
                           ),
@@ -1058,6 +1010,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                           icon: const Icon(Icons.edit_note, size: 14),
                           label: const Text('Modificar'),
                           style: OutlinedButton.styleFrom(
+                            shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             textStyle: const TextStyle(fontSize: 12),
                           ),
@@ -1075,8 +1028,8 @@ class PreventivePlanDetailDialog extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+        color: sectionBg,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
         border: Border(top: BorderSide(color: borderColor)),
       ),
       child: Wrap(
@@ -1102,6 +1055,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   icon: Icon(isPaused ? Icons.play_arrow : Icons.pause, size: 16),
                   label: Text(isPaused ? 'Reanudar Plan' : 'Pausar Plan'),
                   style: OutlinedButton.styleFrom(
+                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                 ),
@@ -1114,6 +1068,7 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   icon: const Icon(Icons.edit_note, size: 16),
                   label: const Text('Modificar (Gerencial)'),
                   style: OutlinedButton.styleFrom(
+                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                 ),
@@ -1126,7 +1081,8 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   icon: const Icon(Icons.assignment_add, size: 16),
                   label: const Text('Generar OT Preventiva'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0055A5),
+                    backgroundColor: primary,
+                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.allMd),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   ),
                 ),

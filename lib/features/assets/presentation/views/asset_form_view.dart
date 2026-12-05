@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +15,7 @@ import '../viewmodels/asset_create_edit_viewmodel.dart';
 import '../viewmodels/attribute_catalog_viewmodel.dart';
 import 'widgets/asset_image_widget.dart';
 import 'widgets/manage_attributes_dialog.dart';
+
 const _levelLabels = {
   AssetLevel.equipment: 'Equipo',
   AssetLevel.subEquipment: 'Sub-equipo',
@@ -96,8 +99,8 @@ class _AssetFormViewState extends State<AssetFormView> {
     _level = _isEditing
         ? asset!.level
         : parent != null
-            ? _nextLevel(parent.level)
-            : AssetLevel.equipment;
+        ? _nextLevel(parent.level)
+        : AssetLevel.equipment;
     _status = _isEditing ? asset!.status : AssetStatus.active;
     _dynamicAttributes = Map<String, dynamic>.from(
       asset?.dynamicAttributes ?? {},
@@ -112,10 +115,7 @@ class _AssetFormViewState extends State<AssetFormView> {
         vm.initEdit(asset!);
       } else {
         vm.initCreate(areaId: widget.areaId);
-        vm.loadPreviewId(
-          areaId: widget.areaId,
-          parentAssetId: _parentAssetId,
-        );
+        vm.loadPreviewId(areaId: widget.areaId, parentAssetId: _parentAssetId);
       }
     });
   }
@@ -154,8 +154,9 @@ class _AssetFormViewState extends State<AssetFormView> {
       } catch (e) {
         if (mounted) {
           setState(() => _imageProcessing = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error al subir la imagen al servidor: $e')),
+          AppFeedback.showInfo(
+            context,
+            'Error al subir la imagen al servidor: $e',
           );
         }
         return;
@@ -224,9 +225,7 @@ class _AssetFormViewState extends State<AssetFormView> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al leer la imagen seleccionada: $e')),
-      );
+      AppFeedback.showInfo(context, 'Error al leer la imagen seleccionada: $e');
     } finally {
       if (mounted) setState(() => _imageProcessing = false);
     }
@@ -251,198 +250,192 @@ class _AssetFormViewState extends State<AssetFormView> {
       body: SingleChildScrollView(
         child: AppFormShell(
           child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                initialValue: _isEditing
-                    ? widget.asset!.id
-                    : (vm.previewId ?? 'Generando...'),
-                readOnly: true,
-                decoration: InputDecoration(
-                  labelText: 'ID del activo',
-                  helperText: _isEditing
-                      ? 'El ID no se puede modificar.'
-                      : 'Se asigna automáticamente según el área y el padre.',
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre *',
-                  hintText: 'Ej: MotorPrincipal-A1',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Obligatorio' : null,
-              ),
-              const SizedBox(height: 16),
-              _BrandSelectorField(controller: _brandCtrl),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _modelCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Modelo',
-                  hintText: 'Ej: SIMATIC S7-1200',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              // --- Campo Serial (solo equipos raíz) ---
-              if (_level == AssetLevel.equipment) ...[
-                const SizedBox(height: 16),
-                _SerialField(
-                  controller: _serialCtrl,
-                  isEditing: _isEditing,
-                  checkState: vm.serialCheckState,
-                  conflictAsset: vm.serialConflictAsset,
-                  onChanged: (value) => vm.checkSerial(
-                    value,
-                    excludeAssetId: _isEditing ? widget.asset?.id : null,
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  initialValue: _isEditing
+                      ? widget.asset!.id
+                      : (vm.previewId ?? 'Generando...'),
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    labelText: 'ID del activo',
+                    helperText: _isEditing
+                        ? 'El ID no se puede modificar.'
+                        : 'Se asigna automáticamente según el área y el padre.',
                   ),
                 ),
-              ],
-              const SizedBox(height: 16),
-              TextFormField(
-                initialValue: _levelLabel,
-                readOnly: true,
-                decoration: const InputDecoration(
-                  labelText: 'Nivel',
-                  helperText: 'Se deriva de la jerarquía del activo padre.',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<AssetStatus>(
-                initialValue: _status,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Estado',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  // Solo los estados mantenibles manualmente: `active`/`inactive`.
-                  // `deleted` solo lo asigna el gerente al aprobar una baja y
-                  // `transferredDeactivated` es un estado de sistema (el detalle
-                  // oculta la edición para esos activos).
-                  for (final status in AssetStatus.values)
-                    if (status == AssetStatus.active ||
-                        status == AssetStatus.inactive)
-                      DropdownMenuItem(
-                        value: status,
-                        child: Text(_statusLabels[status] ?? status.name),
-                      ),
-                ],
-                onChanged: (status) {
-                  if (status != null) {
-                    setState(() => _status = status);
-                  }
-                },
-              ),
-              if (_parentAssetId != null) ...[
                 const SizedBox(height: 16),
                 TextFormField(
-                  initialValue: _parentAssetId,
-                  readOnly: true,
+                  controller: _nameCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Activo padre',
-                    helperText: 'Este activo pertenece a la jerarquía de:',
-                    border: OutlineInputBorder(),
+                    labelText: 'Nombre *',
+                    hintText: 'Ej: MotorPrincipal-A1',
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Obligatorio' : null,
+                ),
+                const SizedBox(height: 16),
+                _BrandSelectorField(controller: _brandCtrl),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _modelCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Modelo',
+                    hintText: 'Ej: SIMATIC S7-1200',
                   ),
                 ),
-              ],
-              const SizedBox(height: 24),
-              _ImageSection(
-                imageData: _imageData,
-                pendingBytes: _pendingImageBytes,
-                processing: _imageProcessing,
-                onPick: _pickImage,
-                onRemove: _removeImage,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Atributos dinámicos',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              if (_dynamicAttributes.isNotEmpty) ...[
-                for (final entry in _dynamicAttributes.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${entry.key}: ${entry.value}',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20),
-                          onPressed: () => _removeAttribute(entry.key),
-                        ),
-                      ],
+                // --- Campo Serial (solo equipos raíz) ---
+                if (_level == AssetLevel.equipment) ...[
+                  const SizedBox(height: 16),
+                  _SerialField(
+                    controller: _serialCtrl,
+                    isEditing: _isEditing,
+                    checkState: vm.serialCheckState,
+                    conflictAsset: vm.serialConflictAsset,
+                    onChanged: (value) => vm.checkSerial(
+                      value,
+                      excludeAssetId: _isEditing ? widget.asset?.id : null,
                     ),
-                  ),
-                const SizedBox(height: 8),
-              ],
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _newAttrKeyCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Clave',
-                        hintText: 'Ej: potencia',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _newAttrValueCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Valor',
-                        hintText: 'Ej: 150kW',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
-                    onPressed: _addAttribute,
                   ),
                 ],
-              ),
-              const SizedBox(height: 24),
-              if (vm.errorMessage.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    vm.errorMessage,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: _levelLabel,
+                  readOnly: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Nivel',
+                    helperText: 'Se deriva de la jerarquía del activo padre.',
                   ),
                 ),
-              FilledButton(
-                onPressed: (vm.isLoading || vm.serialCheckState == SerialCheckState.conflict)
-                    ? null
-                    : _onSave,
-                child: vm.isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEditing ? 'Guardar Cambios' : 'Crear Activo'),
-              ),
-            ],
+                const SizedBox(height: 16),
+                DropdownButtonFormField<AssetStatus>(
+                  initialValue: _status,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Estado'),
+                  items: [
+                    // Solo los estados mantenibles manualmente: `active`/`inactive`.
+                    // `deleted` solo lo asigna el gerente al aprobar una baja y
+                    // `transferredDeactivated` es un estado de sistema (el detalle
+                    // oculta la edición para esos activos).
+                    for (final status in AssetStatus.values)
+                      if (status == AssetStatus.active ||
+                          status == AssetStatus.inactive)
+                        DropdownMenuItem(
+                          value: status,
+                          child: Text(_statusLabels[status] ?? status.name),
+                        ),
+                  ],
+                  onChanged: (status) {
+                    if (status != null) {
+                      setState(() => _status = status);
+                    }
+                  },
+                ),
+                if (_parentAssetId != null) ...[
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    initialValue: _parentAssetId,
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Activo padre',
+                      helperText: 'Este activo pertenece a la jerarquía de:',
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                _ImageSection(
+                  imageData: _imageData,
+                  pendingBytes: _pendingImageBytes,
+                  processing: _imageProcessing,
+                  onPick: _pickImage,
+                  onRemove: _removeImage,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Atributos dinámicos',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                if (_dynamicAttributes.isNotEmpty) ...[
+                  for (final entry in _dynamicAttributes.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${entry.key}: ${entry.value}',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => _removeAttribute(entry.key),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _newAttrKeyCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Clave',
+                          hintText: 'Ej: potencia',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _newAttrValueCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Valor',
+                          hintText: 'Ej: 150kW',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline),
+                      onPressed: _addAttribute,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                if (vm.errorMessage.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      vm.errorMessage,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed:
+                      (vm.isLoading ||
+                          vm.serialCheckState == SerialCheckState.conflict)
+                      ? null
+                      : _onSave,
+                  child: vm.isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_isEditing ? 'Guardar Cambios' : 'Crear Activo'),
+                ),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -471,10 +464,7 @@ class _ImageSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Imagen del activo',
-          style: theme.textTheme.titleSmall,
-        ),
+        Text('Imagen del activo', style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         if (processing)
           const Padding(
@@ -483,7 +473,7 @@ class _ImageSection extends StatelessWidget {
           )
         else if (pendingBytes != null) ...[
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadius.allMd,
             child: Image.memory(
               pendingBytes!,
               height: 180,
@@ -510,7 +500,7 @@ class _ImageSection extends StatelessWidget {
           ),
         ] else if (imageData != null && imageData!.trim().isNotEmpty) ...[
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadius.allMd,
             child: AssetImageWidget(
               imageData: imageData,
               height: 180,
@@ -559,7 +549,7 @@ class _ImageSection extends StatelessWidget {
 /// Muestra debajo del campo el estado de la consulta:
 /// - Spinner   → consultando Firestore
 /// - ✅ Verde  → serial disponible
-/// - ⛔ Rojo   → BLOQUEADO: muestra ID, nombre y área del activo conflictivo
+/// - Rojo   → BLOQUEADO: muestra ID, nombre y área del activo conflictivo
 /// En modo edición el campo es de solo lectura (el serial es inmutable).
 class _SerialField extends StatelessWidget {
   const _SerialField({
@@ -583,17 +573,23 @@ class _SerialField extends StatelessWidget {
 
     final suffixIcon = switch (checkState) {
       SerialCheckState.checking => const Padding(
-          padding: EdgeInsets.all(12),
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+        padding: EdgeInsets.all(12),
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
         ),
-      SerialCheckState.available =>
-        Icon(Icons.check_circle_outline, color: colors.primary, size: 22),
-      SerialCheckState.conflict =>
-        Icon(Icons.block, color: colors.error, size: 22),
+      ),
+      SerialCheckState.available => Icon(
+        Icons.check_circle_outline,
+        color: colors.primary,
+        size: 22,
+      ),
+      SerialCheckState.conflict => Icon(
+        Icons.block,
+        color: colors.error,
+        size: 22,
+      ),
       SerialCheckState.idle => null,
     };
 
@@ -607,7 +603,6 @@ class _SerialField extends StatelessWidget {
             labelText: 'N° de Serie (opcional)',
             hintText: 'Ej: SN-2023-00142',
             helperText: 'Tal como aparece en la placa física del equipo.',
-            border: const OutlineInputBorder(),
             suffixIcon: suffixIcon,
           ),
         ),
@@ -620,78 +615,82 @@ class _SerialField extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'Serial disponible',
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.primary),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.primary,
+                ),
               ),
             ],
           ),
         ],
-        if (checkState == SerialCheckState.conflict && conflictAsset != null) ...[
+        if (checkState == SerialCheckState.conflict &&
+            conflictAsset != null) ...[
           const SizedBox(height: 6),
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: colors.errorContainer.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: colors.error),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.block, color: colors.error, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '⛔ Número de serie no disponible',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colors.error,
-                            fontWeight: FontWeight.bold,
-                          ),
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: colors.errorContainer.withValues(alpha: 0.5),
+              borderRadius: AppRadius.allMd,
+              border: Border.all(color: colors.error),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.block, color: colors.error, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Número de serie no disponible',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.error,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Este serial ya pertenece al equipo:',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onErrorContainer),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${conflictAsset!.id} — ${conflictAsset!.name}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.onErrorContainer,
                     ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Este serial ya pertenece al equipo:',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onErrorContainer,
                   ),
-                  Text(
-                    'Área actual: ${conflictAsset!.areaId}'
-                    '${conflictAsset!.status != AssetStatus.active ? " (${conflictAsset!.status.name})" : ""}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onErrorContainer),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${conflictAsset!.id} — ${conflictAsset!.name}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colors.onErrorContainer,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Para mantener la integridad del inventario de Grupo MACSA, no se permite registrar equipos con números de serie duplicados.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontStyle: FontStyle.italic,
-                      color: colors.onErrorContainer.withValues(alpha: 0.9),
-                    ),
+                ),
+                Text(
+                  'Área actual: ${conflictAsset!.areaId}'
+                  '${conflictAsset!.status != AssetStatus.active ? " (${conflictAsset!.status.name})" : ""}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onErrorContainer,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Para mantener la integridad del inventario de Grupo MACSA, no se permite registrar equipos con números de serie duplicados.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onErrorContainer.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ],
-      );
+      ],
+    );
   }
 }
 
 class _BrandSelectorField extends StatefulWidget {
-  const _BrandSelectorField({
-    required this.controller,
-  });
+  const _BrandSelectorField({required this.controller});
 
   final TextEditingController controller;
 
@@ -717,52 +716,52 @@ class _BrandSelectorFieldState extends State<_BrandSelectorField> {
       onSelected: (String selection) {
         widget.controller.text = selection;
       },
-      fieldViewBuilder: (
-        BuildContext context,
-        TextEditingController textEditingController,
-        FocusNode focusNode,
-        VoidCallback onFieldSubmitted,
-      ) {
-        return TextFormField(
-          controller: textEditingController,
-          focusNode: focusNode,
-          onChanged: (val) {
-            widget.controller.text = val;
+      fieldViewBuilder:
+          (
+            BuildContext context,
+            TextEditingController textEditingController,
+            FocusNode focusNode,
+            VoidCallback onFieldSubmitted,
+          ) {
+            return TextFormField(
+              controller: textEditingController,
+              focusNode: focusNode,
+              onChanged: (val) {
+                widget.controller.text = val;
+              },
+              decoration: InputDecoration(
+                labelText: 'Marca',
+                hintText: 'Seleccionar o escribir marca (Ej: Siemens)',
+                prefixIcon: const Icon(Icons.verified_outlined, size: 20),
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (textEditingController.text.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        tooltip: 'Limpiar marca',
+                        onPressed: () {
+                          textEditingController.clear();
+                          widget.controller.clear();
+                          setState(() {});
+                        },
+                      ),
+                    if (context.watch<AuthViewModel>().hasPermission(
+                      'catalog.manage',
+                    ))
+                      IconButton(
+                        icon: const Icon(Icons.tune, size: 18),
+                        tooltip: 'Catálogo de Marcas',
+                        onPressed: () => ManageAttributesDialog.show(
+                          context,
+                          initialTabIndex: 2,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
           },
-          decoration: InputDecoration(
-            labelText: 'Marca',
-            hintText: 'Seleccionar o escribir marca (Ej: Siemens)',
-            prefixIcon: const Icon(Icons.verified_outlined, size: 20),
-            suffixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (textEditingController.text.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(Icons.clear, size: 18),
-                    tooltip: 'Limpiar marca',
-                    onPressed: () {
-                      textEditingController.clear();
-                      widget.controller.clear();
-                      setState(() {});
-                    },
-                  ),
-                if (context.watch<AuthViewModel>().hasPermission('catalog.manage'))
-                  IconButton(
-                    icon: const Icon(Icons.tune, size: 18),
-                    tooltip: 'Catálogo de Marcas',
-                    onPressed: () => ManageAttributesDialog.show(
-                      context,
-                      initialTabIndex: 2,
-                    ),
-                  ),
-              ],
-            ),
-            border: const OutlineInputBorder(),
-          ),
-        );
-      },
     );
   }
 }
-
-

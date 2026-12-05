@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
+import 'package:macsapractica/app/theme/app_radius.dart';
 import '../../../domain/entities/asset.dart';
 import 'asset_image_widget.dart';
 
@@ -37,28 +39,28 @@ class AssetCardWidget extends StatelessWidget {
         ? 0.0
         : (isMobile ? depth * 16.0 + 2.0 : depth * 20.0);
 
-    // Paleta y etiqueta de nivel jerárquico para el badge del lateral derecho
+    // Paleta sobria de nivel jerárquico (Equipo destacado en primario, subniveles neutrales)
     final (levelColor, levelBg, levelLabel) = switch (asset.level) {
       AssetLevel.equipment => (
-          const Color(0xFF0284C7),
-          const Color(0xFFF0F9FF),
-          'Equipo',
-        ),
+        const Color(0xFF0055A5),
+        const Color(0xFFEFF6FF),
+        'Equipo',
+      ),
       AssetLevel.subEquipment => (
-          const Color(0xFF0D9488),
-          const Color(0xFFF0FDFA),
-          'Sub-equipo',
-        ),
+        const Color(0xFF475569),
+        const Color(0xFFF1F5F9),
+        'Sub-equipo',
+      ),
       AssetLevel.part => (
-          const Color(0xFFD97706),
-          const Color(0xFFFFFBEB),
-          'Parte',
-        ),
+        const Color(0xFF475569),
+        const Color(0xFFF1F5F9),
+        'Parte',
+      ),
       AssetLevel.subPart => (
-          const Color(0xFF7C3AED),
-          const Color(0xFFF5F3FF),
-          'Sub-parte',
-        ),
+        const Color(0xFF475569),
+        const Color(0xFFF1F5F9),
+        'Sub-parte',
+      ),
     };
 
     // Subtítulo inteligente: sólo muestra datos reales si existen
@@ -104,7 +106,7 @@ class AssetCardWidget extends StatelessWidget {
               color: Colors.white,
               elevation: depth == 0 ? 0.5 : 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppRadius.allMd,
                 side: BorderSide(
                   color: depth == 0
                       ? const Color(0xFFCBD5E1)
@@ -115,7 +117,7 @@ class AssetCardWidget extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppRadius.allMd,
                 child: Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: isMobile ? 8 : 12,
@@ -212,9 +214,11 @@ class AssetCardWidget extends StatelessWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: levelBg,
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: AppRadius.allSm,
                                       border: Border.all(
-                                        color: levelColor.withValues(alpha: 0.25),
+                                        color: levelColor.withValues(
+                                          alpha: 0.25,
+                                        ),
                                       ),
                                     ),
                                     child: Text(
@@ -250,7 +254,7 @@ class AssetCardWidget extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: levelBg,
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: AppRadius.allSm,
                                 border: Border.all(
                                   color: levelColor.withValues(alpha: 0.25),
                                 ),
@@ -313,21 +317,22 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
     final (color, label) = switch (status) {
-      AssetStatus.active => (Colors.green.shade700, 'Activo'),
+      AssetStatus.active => (appColors.success, 'Activo'),
       AssetStatus.transferredDeactivated => (
-        Colors.orange.shade800,
+        appColors.warning,
         'Traspasado',
       ),
-      AssetStatus.inactive => (Colors.red.shade700, 'Inactivo'),
-      AssetStatus.deleted => (Colors.grey.shade600, 'Eliminado'),
+      AssetStatus.inactive => (appColors.danger, 'Inactivo'),
+      AssetStatus.deleted => (const Color(0xFF64748B), 'Eliminado'),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.allSm,
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
