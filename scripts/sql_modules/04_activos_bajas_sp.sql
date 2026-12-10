@@ -678,14 +678,22 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
+        DECLARE @ResolvedAssetCode NVARCHAR(60) = NULLIF(LTRIM(RTRIM(COALESCE(@AssetCode, @CodigoActivo))), N'');
+        DECLARE @ResolvedUserId INT = COALESCE(@RequesterUserId, @UserId);
+        DECLARE @ResolvedUserName NVARCHAR(100) = COALESCE(
+            NULLIF(LTRIM(RTRIM(@RequesterUserName)), N''),
+            NULLIF(LTRIM(RTRIM(@UserName)), N''),
+            N''
+        );
+
         DECLARE @nm NVARCHAR(200), @ar NVARCHAR(15), @st NVARCHAR(25);
         SELECT @nm = Nombre, @ar = AreaId, @st = Estado
-          FROM dbo.Activo WITH (UPDLOCK, HOLDLOCK) WHERE CodigoActivo = COALESCE(@AssetCode, @CodigoActivo);
+          FROM dbo.Activo WITH (UPDLOCK, HOLDLOCK) WHERE CodigoActivo = @ResolvedAssetCode;
 
         IF @st IS NULL OR @st = 'deleted'
             RAISERROR(N'El activo no existe o ya está eliminado.', 16, 1);
 
-        IF EXISTS (SELECT 1 FROM dbo.CandadoBaja WHERE CodigoActivo = @AssetCode AND EstadoCandado = 'pending')
+        IF EXISTS (SELECT 1 FROM dbo.CandadoBaja WHERE CodigoActivo = @ResolvedAssetCode AND EstadoCandado = 'pending')
             RAISERROR(N'Ya existe una solicitud de baja pendiente para este activo.', 16, 1);
 
         -- Validar OTs abiertas
@@ -694,8 +702,8 @@ BEGIN
           FROM dbo.OrdenTrabajo ot WITH (UPDLOCK, HOLDLOCK)
           JOIN dbo.Activo a WITH (NOLOCK) ON ot.CodigoActivo = a.CodigoActivo
          WHERE a.AreaId = @ar
-           AND (a.CodigoActivo = @AssetCode OR CHARINDEX(CONCAT(N',', @AssetCode, N','), CONCAT(N',', a.RutaAncestros, N',')) > 0)
-           AND ot.Estado IN (N'pending', N'inProgress', N'in_progress', N'paused');
+           AND (a.CodigoActivo = @ResolvedAssetCode OR CHARINDEX(CONCAT(N',', @ResolvedAssetCode, N','), CONCAT(N',', a.RutaAncestros, N',')) > 0)
+           AND ot.Estado IN (N'pending', N'inProgress', N'in_progress', N'paused', N'reviewPending', N'rescheduled');
 
         IF @OTAbiertaId IS NOT NULL
         BEGIN
@@ -707,22 +715,22 @@ BEGIN
             (CodigoActivo, NombreActivo, AreaId, Estado, Motivo,
              SolicitadoPorUsuarioId, SolicitadoPorNombreUsuario, SolicitadoEn)
         VALUES
-            (@AssetCode, @nm, @ar, 'pending', @Reason,
-             COALESCE(@RequesterUserId, @UserId), COALESCE(NULLIF(@RequesterUserName, N''), @UserName, N''), SYSUTCDATETIME());
+            (@ResolvedAssetCode, @nm, @ar, 'pending', @Reason,
+             @ResolvedUserId, @ResolvedUserName, SYSUTCDATETIME());
 
         DECLARE @reqId BIGINT = SCOPE_IDENTITY();
 
-        IF EXISTS (SELECT 1 FROM dbo.CandadoBaja WHERE CodigoActivo = @AssetCode)
-            UPDATE dbo.CandadoBaja SET EstadoCandado = 'pending', ActualizadoEn = SYSUTCDATETIME() WHERE CodigoActivo = COALESCE(@AssetCode, @CodigoActivo);
+        IF EXISTS (SELECT 1 FROM dbo.CandadoBaja WHERE CodigoActivo = @ResolvedAssetCode)
+            UPDATE dbo.CandadoBaja SET EstadoCandado = 'pending', ActualizadoEn = SYSUTCDATETIME() WHERE CodigoActivo = @ResolvedAssetCode;
         ELSE
-            INSERT INTO dbo.CandadoBaja (CodigoActivo, EstadoCandado) VALUES (@AssetCode, 'pending');
+            INSERT INTO dbo.CandadoBaja (CodigoActivo, EstadoCandado) VALUES (@ResolvedAssetCode, 'pending');
 
         INSERT INTO dbo.BitacoraKardex (UsuarioId, NombreUsuario, Accion, Modulo, EntidadId, Detalles)
-        VALUES (@RequesterUserId, @RequesterUserName, 'DELETION_REQUESTED', 'ASSETS', @AssetCode,
-                CONCAT(N'Solicitud de baja ', @reqId, N' creada para ', @AssetCode, N' (', @nm, N'). Motivo: ', @Reason));
+        VALUES (@ResolvedUserId, @ResolvedUserName, 'DELETION_REQUESTED', 'ASSETS', @ResolvedAssetCode,
+                CONCAT(N'Solicitud de baja ', @reqId, N' creada para ', @ResolvedAssetCode, N' (', @nm, N'). Motivo: ', @Reason));
 
         COMMIT TRANSACTION;
-        SELECT @reqId AS RequestId;
+        SELECT @reqId AS RequestId, @reqId AS SolicitudId;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -737,14 +745,21 @@ CREATE OR ALTER PROCEDURE dbo.uspSolicitudBajaObtenerPendientes
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT SolicitudId, CodigoActivo, NombreActivo, AreaId, Estado, Motivo,
-           SolicitadoPorUsuarioId, SolicitadoPorNombreUsuario, SolicitadoEn,
-           DecididoPorUsuarioId, DecididoPorNombreUsuario, DecididoEn, MotivoDecision
-      FROM dbo.SolicitudBaja
-     WHERE Estado = 'pending'
-       AND (@StartDate IS NULL OR SolicitadoEn >= @StartDate)
-       AND (@EndDate   IS NULL OR SolicitadoEn <= @EndDate)
-     ORDER BY SolicitadoEn DESC;
+    SELECT sb.SolicitudId, sb.CodigoActivo, sb.NombreActivo, sb.AreaId, sb.Estado, sb.Motivo,
+           sb.SolicitadoPorUsuarioId, sb.SolicitadoPorNombreUsuario, sb.SolicitadoEn,
+           sb.DecididoPorUsuarioId, sb.DecididoPorNombreUsuario, sb.DecididoEn, sb.MotivoDecision,
+           COALESCE(NULLIF((
+               SELECT COUNT(*)
+                 FROM dbo.Activo a
+                WHERE a.AreaId = sb.AreaId
+                  AND a.Estado <> 'deleted'
+                  AND (a.CodigoActivo = sb.CodigoActivo OR CHARINDEX(CONCAT(N',', sb.CodigoActivo, N','), CONCAT(N',', a.RutaAncestros, N',')) > 0)
+           ), 0), 1) AS CantidadSubarbol
+      FROM dbo.SolicitudBaja sb
+     WHERE sb.Estado = 'pending'
+       AND (@StartDate IS NULL OR sb.SolicitadoEn >= @StartDate)
+       AND (@EndDate   IS NULL OR sb.SolicitadoEn <= @EndDate)
+     ORDER BY sb.SolicitadoEn DESC;
 END;
 GO
 
@@ -755,14 +770,21 @@ CREATE OR ALTER PROCEDURE dbo.uspSolicitudBajaObtenerTodas
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT SolicitudId, CodigoActivo, NombreActivo, AreaId, Estado, Motivo,
-           SolicitadoPorUsuarioId, SolicitadoPorNombreUsuario, SolicitadoEn,
-           DecididoPorUsuarioId, DecididoPorNombreUsuario, DecididoEn, MotivoDecision
-      FROM dbo.SolicitudBaja
-     WHERE (@StatusFilter IS NULL OR Estado = @StatusFilter)
-       AND (@StartDate IS NULL OR SolicitadoEn >= @StartDate)
-       AND (@EndDate   IS NULL OR SolicitadoEn <= @EndDate)
-     ORDER BY SolicitadoEn DESC;
+    SELECT sb.SolicitudId, sb.CodigoActivo, sb.NombreActivo, sb.AreaId, sb.Estado, sb.Motivo,
+           sb.SolicitadoPorUsuarioId, sb.SolicitadoPorNombreUsuario, sb.SolicitadoEn,
+           sb.DecididoPorUsuarioId, sb.DecididoPorNombreUsuario, sb.DecididoEn, sb.MotivoDecision,
+           COALESCE(NULLIF((
+               SELECT COUNT(*)
+                 FROM dbo.Activo a
+                WHERE a.AreaId = sb.AreaId
+                  AND (sb.Estado <> 'pending' OR a.Estado <> 'deleted')
+                  AND (a.CodigoActivo = sb.CodigoActivo OR CHARINDEX(CONCAT(N',', sb.CodigoActivo, N','), CONCAT(N',', a.RutaAncestros, N',')) > 0)
+           ), 0), 1) AS CantidadSubarbol
+      FROM dbo.SolicitudBaja sb
+     WHERE (@StatusFilter IS NULL OR sb.Estado = @StatusFilter)
+       AND (@StartDate IS NULL OR sb.SolicitadoEn >= @StartDate)
+       AND (@EndDate   IS NULL OR sb.SolicitadoEn <= @EndDate)
+     ORDER BY sb.SolicitadoEn DESC;
 END;
 GO
 
@@ -771,12 +793,19 @@ CREATE OR ALTER PROCEDURE dbo.uspSolicitudBajaObtenerPendientePorActivo
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 1 SolicitudId, CodigoActivo, NombreActivo, AreaId, Estado, Motivo,
-           SolicitadoPorUsuarioId, SolicitadoPorNombreUsuario, SolicitadoEn,
-           DecididoPorUsuarioId, DecididoPorNombreUsuario, DecididoEn, MotivoDecision
-      FROM dbo.SolicitudBaja
-     WHERE CodigoActivo = @AssetCode AND Estado = 'pending'
-     ORDER BY SolicitadoEn DESC;
+    SELECT TOP 1 sb.SolicitudId, sb.CodigoActivo, sb.NombreActivo, sb.AreaId, sb.Estado, sb.Motivo,
+           sb.SolicitadoPorUsuarioId, sb.SolicitadoPorNombreUsuario, sb.SolicitadoEn,
+           sb.DecididoPorUsuarioId, sb.DecididoPorNombreUsuario, sb.DecididoEn, sb.MotivoDecision,
+           COALESCE(NULLIF((
+               SELECT COUNT(*)
+                 FROM dbo.Activo a
+                WHERE a.AreaId = sb.AreaId
+                  AND a.Estado <> 'deleted'
+                  AND (a.CodigoActivo = sb.CodigoActivo OR CHARINDEX(CONCAT(N',', sb.CodigoActivo, N','), CONCAT(N',', a.RutaAncestros, N',')) > 0)
+           ), 0), 1) AS CantidadSubarbol
+      FROM dbo.SolicitudBaja sb
+     WHERE sb.CodigoActivo = @AssetCode AND sb.Estado = 'pending'
+     ORDER BY sb.SolicitadoEn DESC;
 END;
 GO
 
@@ -805,7 +834,7 @@ BEGIN
           JOIN dbo.Activo a WITH (NOLOCK) ON ot.CodigoActivo = a.CodigoActivo
          WHERE a.AreaId = @ar
            AND (a.CodigoActivo = @c OR CHARINDEX(CONCAT(N',', @c, N','), CONCAT(N',', a.RutaAncestros, N',')) > 0)
-           AND ot.Estado IN (N'pending', N'inProgress', N'in_progress', N'paused');
+           AND ot.Estado IN (N'pending', N'inProgress', N'in_progress', N'paused', N'reviewPending', N'rescheduled');
 
         IF @OTAbiertaId IS NOT NULL
         BEGIN
@@ -866,6 +895,14 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
+        DECLARE @DecisorId INT = COALESCE(@RejectedByUserId, @ApproverUserId);
+        DECLARE @DecisorNombre NVARCHAR(100) = COALESCE(
+            NULLIF(LTRIM(RTRIM(@RejectedByUserName)), N''),
+            NULLIF(LTRIM(RTRIM(@ApproverUserName)), N''),
+            N''
+        );
+        DECLARE @MotivoRechazo NVARCHAR(500) = COALESCE(@RejectReason, @Reason, N'');
+
         DECLARE @c NVARCHAR(60), @nm NVARCHAR(200), @st NVARCHAR(10);
         SELECT @c = CodigoActivo, @nm = NombreActivo, @st = Estado
           FROM dbo.SolicitudBaja WITH (UPDLOCK, HOLDLOCK) WHERE SolicitudId = @RequestId;
@@ -875,17 +912,17 @@ BEGIN
 
         UPDATE dbo.SolicitudBaja
            SET Estado = 'rejected',
-               DecididoPorUsuarioId = @ApproverUserId,
-               DecididoPorNombreUsuario = @ApproverUserName,
+               DecididoPorUsuarioId = @DecisorId,
+               DecididoPorNombreUsuario = @DecisorNombre,
                DecididoEn = SYSUTCDATETIME(),
-               MotivoDecision = @RejectReason
+               MotivoDecision = @MotivoRechazo
          WHERE SolicitudId = @RequestId;
 
         UPDATE dbo.CandadoBaja SET EstadoCandado = 'rejected', ActualizadoEn = SYSUTCDATETIME() WHERE CodigoActivo = @c;
 
         INSERT INTO dbo.BitacoraKardex (UsuarioId, NombreUsuario, Accion, Modulo, EntidadId, Detalles)
-        VALUES (@ApproverUserId, @ApproverUserName, 'DELETION_REJECTED', 'ASSETS', @c,
-                CONCAT(N'Rechazada la solicitud de baja ', @RequestId, N' para ', @c, N' (', @nm, N'). Motivo: ', @RejectReason));
+        VALUES (@DecisorId, @DecisorNombre, 'DELETION_REJECTED', 'ASSETS', @c,
+                CONCAT(N'Rechazada la solicitud de baja ', @RequestId, N' para ', @c, N' (', @nm, N'). Motivo: ', @MotivoRechazo));
 
         COMMIT TRANSACTION;
     END TRY

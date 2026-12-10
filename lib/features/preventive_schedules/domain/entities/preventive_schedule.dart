@@ -153,15 +153,25 @@ class PreventiveChildActivity {
       }
     }
 
+    final rawInterval = map['intervaloFrecuencia'] ?? map['frequencyInterval'];
+    final frequencyInterval = rawInterval is num
+        ? rawInterval.toInt()
+        : int.tryParse('${rawInterval ?? ''}') ?? 1;
+
+    final rawHours = map['horasEstimadas'] ?? map['estimatedHours'];
+    final estimatedHours = rawHours is num
+        ? rawHours.toDouble()
+        : double.tryParse('${rawHours ?? ''}');
+
     return PreventiveChildActivity(
       id: map['actividadId'] is int ? map['actividadId'] as int : int.tryParse('${map['actividadId']}'),
       childAssetId: (map['codigoActivoHijo'] ?? map['childAssetId'] ?? '').toString(),
       childAssetName: (map['nombreActivoHijo'] ?? map['childAssetName'] ?? '').toString(),
       childAssetLevel: (map['nivelActivoHijo'] ?? map['childAssetLevel'] ?? 'subEquipment').toString(),
       description: (map['descripcionActividad'] ?? map['description'] ?? map['tarea'] ?? '').toString(),
-      frequencyInterval: (map['intervaloFrecuencia'] ?? map['frequencyInterval'] as num?)?.toInt() ?? 1,
+      frequencyInterval: frequencyInterval,
       frequencyUnit: (map['unidadFrecuencia'] ?? map['frequencyUnit'] ?? 'meses').toString(),
-      estimatedHours: (map['horasEstimadas'] ?? map['estimatedHours'] as num?)?.toDouble(),
+      estimatedHours: estimatedHours,
       startDate: parseDt(map['fechaInicio'] ?? map['startDate']),
       nextDate: parseDt(map['proximaFecha'] ?? map['nextDate']),
       lastExecutionDate: map['fechaUltimaEjecucion'] != null ? parseDt(map['fechaUltimaEjecucion']) : null,

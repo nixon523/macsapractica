@@ -1,3 +1,4 @@
+import '../../../../core/error/failures.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../assets/domain/entities/asset.dart';
@@ -80,7 +81,9 @@ class AssetDeleteRemoteDataSource {
 
     String newId = '';
     if (response is Map<String, dynamic>) {
-      newId = (response['RequestId'] ??
+      newId = (response['SolicitudId'] ??
+              response['solicitudId'] ??
+              response['RequestId'] ??
               response['requestId'] ??
               response['id'] ??
               '')
@@ -107,8 +110,15 @@ class AssetDeleteRemoteDataSource {
     required String approvedByUserName,
     String? approveReason,
   }) async {
+    final requestId = request.id.trim();
+    if (requestId.isEmpty) {
+      throw const ValidationFailure(
+        message: 'No se encontró el identificador válido de la solicitud de baja.',
+      );
+    }
+
     await _apiClient.post(
-      ApiEndpoints.approveDeletionRequest(request.id),
+      ApiEndpoints.approveDeletionRequest(requestId),
       body: {
         if (approveReason != null && approveReason.isNotEmpty)
           'reason': approveReason,
@@ -122,8 +132,15 @@ class AssetDeleteRemoteDataSource {
     required String rejectedByUserName,
     required String rejectReason,
   }) async {
+    final requestId = request.id.trim();
+    if (requestId.isEmpty) {
+      throw const ValidationFailure(
+        message: 'No se encontró el identificador válido de la solicitud de baja.',
+      );
+    }
+
     await _apiClient.post(
-      ApiEndpoints.rejectDeletionRequest(request.id),
+      ApiEndpoints.rejectDeletionRequest(requestId),
       body: {
         'reason': rejectReason,
       },

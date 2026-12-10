@@ -816,6 +816,8 @@ BEGIN
         COALESCE(ar.Nombre, p.NombreArea) AS AreaName,
         p.TipoMantenimiento           AS MaintenanceType,
         p.Frecuencia                  AS Frequency,
+        COALESCE(p.IntervaloFrecuencia, 1) AS IntervaloFrecuencia,
+        COALESCE(p.UnidadFrecuencia, 'meses') AS UnidadFrecuencia,
         p.Descripcion                 AS Description,
         p.HorasEstimadas              AS EstimatedHours,
         p.FechaInicio                 AS StartDate,
@@ -832,6 +834,7 @@ BEGIN
         p.ModificadoEn                AS AmendedAt,
         p.MotivoModificacion          AS AmendmentReason,
         m.MaterialsJson,
+        act.ActividadesJson,
         p.PlanId,
         p.Titulo,
         p.CodigoActivo,
@@ -861,6 +864,37 @@ BEGIN
             FOR JSON PATH
         ) AS MaterialsJson
     ) m
+    OUTER APPLY (
+        SELECT (
+            SELECT
+                ppa.ActividadId          AS actividadId,
+                ppa.CodigoActivoHijo     AS codigoActivoHijo,
+                ppa.NombreActivoHijo     AS nombreActivoHijo,
+                ppa.NivelActivoHijo      AS nivelActivoHijo,
+                ppa.DescripcionActividad AS descripcionActividad,
+                ppa.IntervaloFrecuencia  AS intervaloFrecuencia,
+                ppa.UnidadFrecuencia     AS unidadFrecuencia,
+                ppa.HorasEstimadas       AS horasEstimadas,
+                ppa.FechaInicio          AS fechaInicio,
+                ppa.ProximaFecha         AS proximaFecha,
+                ppa.FechaUltimaEjecucion AS fechaUltimaEjecucion,
+                ppa.Estado               AS estado,
+                (
+                    SELECT
+                        ppm.MaterialId     AS materialId,
+                        ppm.NombreMaterial AS nombre,
+                        ppm.Cantidad       AS cantidad,
+                        ppm.Unidad         AS unidad
+                    FROM dbo.PlanPreventivoMaterial ppm
+                    WHERE ppm.ActividadId = ppa.ActividadId
+                    FOR JSON PATH
+                ) AS materiales
+            FROM dbo.PlanPreventivoActividad ppa
+            WHERE ppa.PlanId = p.PlanId
+            ORDER BY ppa.ProximaFecha ASC
+            FOR JSON PATH
+        ) AS ActividadesJson
+    ) act
     WHERE (@StatusFilter IS NULL OR p.Estado = @StatusFilter)
       AND (@AreaFilter   IS NULL OR p.AreaId = @AreaFilter)
     ORDER BY p.ProximaFecha ASC;
@@ -916,25 +950,106 @@ BEGIN
 
         INSERT INTO dbo.PlanPreventivo
             (PlanId, Titulo, CodigoActivo, NombreActivo, AreaId, NombreArea,
-             TipoMantenimiento, Frecuencia, Descripcion, HorasEstimadas,
-             FechaInicio, ProximaFecha, Estado, Notas,
+             TipoMantenimiento, Frecuencia, IntervaloFrecuencia, UnidadFrecuencia,
+             Descripcion, HorasEstimadas, FechaInicio, ProximaFecha, Estado, Notas,
              CreadoPorUsuarioId, CreadoPorNombreUsuario, CreadoEn)
         VALUES
             (@pId, @Title, @AssetCode, @AssetName, @AreaId, @AreaName,
-             @MaintenanceType, @Frequency, @Description, @EstimatedHours,
-             @StartDate, @NextDate, 'active', @Notes,
+             @MaintenanceType, @Frequency, COALESCE(@IntervaloFrecuencia, 1), COALESCE(@UnidadFrecuencia, 'meses'),
+             @Description, @EstimatedHours, @StartDate, @NextDate, 'active', @Notes,
              @CreatedByUserId, @CreatedByUserName, SYSUTCDATETIME());
 
         INSERT INTO dbo.MaterialPreventivo (PlanId, NumeroLinea, Nombre, Cantidad, Unidad)
         SELECT @pId, ROW_NUMBER() OVER (ORDER BY NumeroLinea), Nombre, Cantidad, ISNULL(Unidad, 'pza')
           FROM @Materials;
 
+        -- Procesar Actividades por Componente Hijo desde JSON
+        IF @ActividadesJson IS NOT NULL AND ISJSON(@ActividadesJson) = 1
+        BEGIN
+            DECLARE @ActividadTemp TABLE (
+                TempId               INT IDENTITY(1,1),
+                CodigoActivoHijo     NVARCHAR(60),
+                NombreActivoHijo     NVARCHAR(200),
+                NivelActivoHijo      NVARCHAR(20),
+                DescripcionActividad NVARCHAR(300),
+                IntervaloFrecuencia  INT,
+                UnidadFrecuencia     NVARCHAR(20),
+                HorasEstimadas       DECIMAL(5,2),
+                FechaInicio          DATETIME2(3),
+                ProximaFecha         DATETIME2(3),
+                MaterialesJson       NVARCHAR(MAX)
+            );
+
+            INSERT INTO @ActividadTemp
+            SELECT
+                COALESCE(JSON_VALUE(value, '$.codigoActivoHijo'), JSON_VALUE(value, '$.childAssetId')),
+                COALESCE(JSON_VALUE(value, '$.nombreActivoHijo'), JSON_VALUE(value, '$.childAssetName'), N'Componente'),
+                COALESCE(JSON_VALUE(value, '$.nivelActivoHijo'), JSON_VALUE(value, '$.childAssetLevel'), N'subEquipment'),
+                COALESCE(JSON_VALUE(value, '$.descripcionActividad'), JSON_VALUE(value, '$.description'), N'Mantenimiento preventivo'),
+                ISNULL(TRY_CAST(COALESCE(JSON_VALUE(value, '$.intervaloFrecuencia'), JSON_VALUE(value, '$.frequencyInterval')) AS INT), 1),
+                ISNULL(COALESCE(JSON_VALUE(value, '$.unidadFrecuencia'), JSON_VALUE(value, '$.frequencyUnit')), N'meses'),
+                TRY_CAST(COALESCE(JSON_VALUE(value, '$.horasEstimadas'), JSON_VALUE(value, '$.estimatedHours')) AS DECIMAL(5,2)),
+                ISNULL(TRY_CAST(COALESCE(JSON_VALUE(value, '$.fechaInicio'), JSON_VALUE(value, '$.startDate')) AS DATETIME2(3)), @StartDate),
+                ISNULL(
+                    TRY_CAST(COALESCE(JSON_VALUE(value, '$.proximaFecha'), JSON_VALUE(value, '$.nextDate')) AS DATETIME2(3)),
+                    dbo.fnCalcularProximaFechaPreventiva(
+                        ISNULL(TRY_CAST(COALESCE(JSON_VALUE(value, '$.fechaInicio'), JSON_VALUE(value, '$.startDate')) AS DATETIME2(3)), @StartDate),
+                        ISNULL(TRY_CAST(COALESCE(JSON_VALUE(value, '$.intervaloFrecuencia'), JSON_VALUE(value, '$.frequencyInterval')) AS INT), 1),
+                        ISNULL(COALESCE(JSON_VALUE(value, '$.unidadFrecuencia'), JSON_VALUE(value, '$.frequencyUnit')), N'meses')
+                    )
+                ),
+                COALESCE(JSON_QUERY(value, '$.materiales'), JSON_QUERY(value, '$.materials'))
+            FROM OPENJSON(@ActividadesJson);
+
+            DECLARE @tId INT, @actId BIGINT, @mJson NVARCHAR(MAX), @hCode NVARCHAR(60);
+            DECLARE curAct CURSOR LOCAL FAST_FORWARD FOR
+                SELECT TempId, MaterialesJson, CodigoActivoHijo FROM @ActividadTemp;
+
+            OPEN curAct;
+            FETCH NEXT FROM curAct INTO @tId, @mJson, @hCode;
+
+            WHILE @@FETCH_STATUS = 0
+            BEGIN
+                IF @hCode IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.Activo WHERE CodigoActivo = @hCode)
+                BEGIN
+                    INSERT INTO dbo.PlanPreventivoActividad
+                        (PlanId, CodigoActivoHijo, NombreActivoHijo, NivelActivoHijo, DescripcionActividad,
+                         IntervaloFrecuencia, UnidadFrecuencia, HorasEstimadas, FechaInicio, ProximaFecha, Estado)
+                    SELECT
+                        @pId, CodigoActivoHijo, NombreActivoHijo, NivelActivoHijo, DescripcionActividad,
+                        CASE WHEN IntervaloFrecuencia > 0 THEN IntervaloFrecuencia ELSE 1 END,
+                        CASE WHEN LOWER(UnidadFrecuencia) IN ('dias','semanas','meses','anios','anos') THEN LOWER(UnidadFrecuencia) ELSE 'meses' END,
+                        HorasEstimadas, FechaInicio, ProximaFecha, 'active'
+                    FROM @ActividadTemp
+                    WHERE TempId = @tId;
+
+                    SET @actId = SCOPE_IDENTITY();
+
+                    IF @mJson IS NOT NULL AND ISJSON(@mJson) = 1
+                    BEGIN
+                        INSERT INTO dbo.PlanPreventivoMaterial (ActividadId, NombreMaterial, Cantidad, Unidad)
+                        SELECT
+                            @actId,
+                            COALESCE(JSON_VALUE(value, '$.nombre'), JSON_VALUE(value, '$.name'), N'Material'),
+                            ISNULL(TRY_CAST(COALESCE(JSON_VALUE(value, '$.cantidad'), JSON_VALUE(value, '$.quantity')) AS DECIMAL(10,2)), 1),
+                            LEFT(ISNULL(COALESCE(JSON_VALUE(value, '$.unidad'), JSON_VALUE(value, '$.unit')), N'pza'), 15)
+                        FROM OPENJSON(@mJson);
+                    END;
+                END;
+
+                FETCH NEXT FROM curAct INTO @tId, @mJson, @hCode;
+            END;
+
+            CLOSE curAct;
+            DEALLOCATE curAct;
+        END;
+
         INSERT INTO dbo.BitacoraKardex (UsuarioId, NombreUsuario, Accion, Modulo, EntidadId, Detalles)
         VALUES (@CreatedByUserId, @CreatedByUserName, 'PREVENTIVE_PLAN_CREATED', 'PREVENTIVE', @pId,
                 CONCAT(N'Plan preventivo creado: ', @pId, N' (', @Title, N') para ', @AssetCode, N'. Frecuencia: ', @Frequency));
 
         COMMIT TRANSACTION;
-        SELECT @pId AS PlanId;
+        SELECT @pId AS PlanId, @pId AS ScheduleId, @pId AS NewScheduleId;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -1211,8 +1326,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        DECLARE @CodigoPadre NVARCHAR(60), @NombrePadre NVARCHAR(200), @AreaId NVARCHAR(15), @NombreArea NVARCHAR(200);
-        SELECT @CodigoPadre = CodigoActivo, @NombrePadre = NombreActivo, @AreaId = AreaId, @NombreArea = NombreArea
+        DECLARE @CodigoPadre NVARCHAR(60), @NombrePadre NVARCHAR(200), @AreaId NVARCHAR(15), @NombreArea NVARCHAR(200), @PlanDesc NVARCHAR(MAX);
+        SELECT @CodigoPadre = CodigoActivo, @NombrePadre = NombreActivo, @AreaId = AreaId, @NombreArea = NombreArea, @PlanDesc = Descripcion
           FROM dbo.PlanPreventivo WHERE PlanId = @PlanId;
 
         IF @CodigoPadre IS NULL
@@ -1222,7 +1337,7 @@ BEGIN
         DECLARE @OTExistente NVARCHAR(20);
         SELECT TOP 1 @OTExistente = OrdenTrabajoId
           FROM dbo.OrdenTrabajo
-         WHERE PlanPreventivoId = @PlanId AND Estado IN ('pending', 'in_progress', 'paused');
+         WHERE PlanPreventivoId = @PlanId AND Estado IN ('pending', 'inProgress', 'in_progress', 'paused', 'reviewPending', 'rescheduled');
 
         IF @OTExistente IS NOT NULL
         BEGIN
@@ -1230,6 +1345,31 @@ BEGIN
             COMMIT TRANSACTION;
             SELECT @NuevaOrdenId AS NewWorkOrderId, @NuevaOrdenId AS NuevaOrdenId, CAST(1 AS BIT) AS YaExistia;
             RETURN;
+        END;
+
+        -- Actividades por componente hijo que vencen en el mes/año o todas si se fuerza generación
+        DECLARE @ActividadesMes TABLE (
+            ActividadId BIGINT,
+            CodigoHijo  NVARCHAR(60),
+            NombreHijo  NVARCHAR(200),
+            Tarea       NVARCHAR(300),
+            Horas       DECIMAL(5,2)
+        );
+
+        INSERT INTO @ActividadesMes
+        SELECT ActividadId, CodigoActivoHijo, NombreActivoHijo, DescripcionActividad, HorasEstimadas
+          FROM dbo.PlanPreventivoActividad
+         WHERE PlanId = @PlanId
+           AND Estado = 'active'
+           AND YEAR(ProximaFecha) = @Anio
+           AND MONTH(ProximaFecha) = @Mes;
+
+        IF NOT EXISTS (SELECT 1 FROM @ActividadesMes)
+        BEGIN
+            INSERT INTO @ActividadesMes
+            SELECT ActividadId, CodigoActivoHijo, NombreActivoHijo, DescripcionActividad, HorasEstimadas
+              FROM dbo.PlanPreventivoActividad
+             WHERE PlanId = @PlanId AND Estado = 'active';
         END;
 
         DECLARE @cnt TABLE (v INT NOT NULL);
@@ -1241,20 +1381,44 @@ BEGIN
         DECLARE @seq INT; SELECT @seq = v FROM @cnt;
         SET @NuevaOrdenId = CONCAT('OT-', YEAR(SYSUTCDATETIME()), '-', FORMAT(@seq, '0000'));
 
+        DECLARE @DescripcionOT NVARCHAR(MAX) =
+            CONCAT(N'Mantenimiento preventivo mensual según plan ', @PlanId, N' (', @Mes, N'/', @Anio, N') - ', @NombrePadre, N'.',
+                   CASE WHEN NULLIF(LTRIM(RTRIM(COALESCE(@PlanDesc, N''))), N'') IS NOT NULL
+                        THEN CONCAT(CHAR(13), CHAR(10), @PlanDesc)
+                        ELSE N'' END);
+
+        IF EXISTS (SELECT 1 FROM @ActividadesMes)
+        BEGIN
+            SET @DescripcionOT += CONCAT(CHAR(13), CHAR(10), N'Actividades en Componentes:');
+            SELECT @DescripcionOT += CONCAT(CHAR(13), CHAR(10), N' • [', CodigoHijo, N' - ', NombreHijo, N']: ', Tarea)
+              FROM @ActividadesMes;
+        END;
+
         INSERT INTO dbo.OrdenTrabajo (
             OrdenTrabajoId, CodigoActivo, NombreActivo, AreaId, NombreArea,
             Descripcion, Estado, Prioridad, PlanPreventivoId, CreadoPorUsuarioId, CreadoPorNombreUsuario, CreadoEn
         )
         VALUES (
             @NuevaOrdenId, @CodigoPadre, @NombrePadre, @AreaId, @NombreArea,
-            CONCAT(N'Mantenimiento preventivo mensual según plan ', @PlanId, N' (', @Mes, N'/', @Anio, N').'),
+            @DescripcionOT,
             'pending', 'medium', @PlanId, @CreadoPorUsuarioId, @CreadoPorNombre, SYSUTCDATETIME()
         );
 
+        INSERT INTO dbo.TipoTrabajoOrdenTrabajo (OrdenTrabajoId, TipoTrabajo)
+        VALUES (@NuevaOrdenId, 'preventive');
+
+        ;WITH TodosMateriales AS (
+            SELECT Nombre AS Descripcion, Cantidad, Unidad
+              FROM dbo.MaterialPreventivo
+             WHERE PlanId = @PlanId
+            UNION ALL
+            SELECT CONCAT(m.NombreMaterial, N' (para ', act.NombreHijo, N')') AS Descripcion, m.Cantidad, m.Unidad
+              FROM dbo.PlanPreventivoMaterial m
+              JOIN @ActividadesMes act ON act.ActividadId = m.ActividadId
+        )
         INSERT INTO dbo.MaterialOrdenTrabajo (OrdenTrabajoId, NumeroLinea, Descripcion, Cantidad, Unidad)
-        SELECT @NuevaOrdenId, NumeroLinea, Nombre, Cantidad, Unidad
-          FROM dbo.MaterialPreventivo
-         WHERE PlanId = @PlanId;
+        SELECT @NuevaOrdenId, ROW_NUMBER() OVER (ORDER BY (SELECT 1)), Descripcion, Cantidad, Unidad
+          FROM TodosMateriales;
 
         INSERT INTO dbo.BitacoraKardex (UsuarioId, NombreUsuario, Accion, Modulo, EntidadId, Detalles)
         VALUES (@CreadoPorUsuarioId, @CreadoPorNombre, 'WORK_ORDER_CREATED', 'WORK_ORDERS', @NuevaOrdenId,

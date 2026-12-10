@@ -664,6 +664,8 @@ CREATE TABLE dbo.PlanPreventivo (
     NombreArea                  NVARCHAR(200) NOT NULL,
     TipoMantenimiento           NVARCHAR(100) NOT NULL,
     Frecuencia                  NVARCHAR(20)  NOT NULL,
+    IntervaloFrecuencia         INT           NULL CONSTRAINT DF_PP_Intervalo DEFAULT (1),
+    UnidadFrecuencia            NVARCHAR(20)  NULL CONSTRAINT DF_PP_Unidad DEFAULT ('meses'),
     Descripcion                 NVARCHAR(MAX) NULL,
     HorasEstimadas              DECIMAL(6,2)  NULL,
     FechaInicio                 DATETIME2(3)  NOT NULL,
@@ -706,6 +708,48 @@ CREATE TABLE dbo.MaterialPreventivo (
     CONSTRAINT PK_MaterialPreventivo PRIMARY KEY (PlanId, NumeroLinea),
     CONSTRAINT FK_MP_Plan FOREIGN KEY (PlanId) REFERENCES dbo.PlanPreventivo(PlanId) ON DELETE CASCADE
 );
+GO
+
+CREATE TABLE dbo.PlanPreventivoActividad (
+    ActividadId             BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PlanPreventivoActividad PRIMARY KEY,
+    PlanId                  NVARCHAR(20)  NOT NULL,
+    CodigoActivoHijo        NVARCHAR(60)  NOT NULL,
+    NombreActivoHijo        NVARCHAR(200) NOT NULL,
+    NivelActivoHijo         NVARCHAR(20)  NOT NULL CONSTRAINT DF_PPA_Nivel DEFAULT ('subEquipment'),
+    DescripcionActividad    NVARCHAR(300) NOT NULL,
+    ProcedimientoEstandar   NVARCHAR(MAX) NULL,
+    IntervaloFrecuencia     INT           NOT NULL CONSTRAINT DF_PPA_Intervalo DEFAULT (1),
+    UnidadFrecuencia        NVARCHAR(20)  NOT NULL CONSTRAINT DF_PPA_UnidadFrecuencia DEFAULT ('meses'),
+    HorasEstimadas          DECIMAL(5,2)  NULL,
+    FechaInicio             DATETIME2(3)  NOT NULL,
+    ProximaFecha            DATETIME2(3)  NOT NULL,
+    FechaUltimaEjecucion    DATETIME2(3)  NULL,
+    Estado                  NVARCHAR(15)  NOT NULL CONSTRAINT DF_PPA_Estado DEFAULT ('active'),
+    CreadoEn                DATETIME2(3)  NOT NULL CONSTRAINT DF_PPA_CreadoEn DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT CK_PPA_Unidad CHECK (UnidadFrecuencia IN ('dias','semanas','meses','anios','anos')),
+    CONSTRAINT CK_PPA_Intervalo CHECK (IntervaloFrecuencia > 0),
+    CONSTRAINT CK_PPA_Estado CHECK (Estado IN ('active','paused')),
+    CONSTRAINT FK_PPA_Plan FOREIGN KEY (PlanId) REFERENCES dbo.PlanPreventivo(PlanId) ON DELETE CASCADE,
+    CONSTRAINT FK_PPA_ActivoHijo FOREIGN KEY (CodigoActivoHijo) REFERENCES dbo.Activo(CodigoActivo)
+);
+GO
+
+CREATE NONCLUSTERED INDEX IX_PPA_PlanId ON dbo.PlanPreventivoActividad(PlanId);
+CREATE NONCLUSTERED INDEX IX_PPA_ActivoHijo ON dbo.PlanPreventivoActividad(CodigoActivoHijo);
+CREATE NONCLUSTERED INDEX IX_PPA_ProximaFecha ON dbo.PlanPreventivoActividad(ProximaFecha, Estado);
+GO
+
+CREATE TABLE dbo.PlanPreventivoMaterial (
+    MaterialId              BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PlanPreventivoMaterial PRIMARY KEY,
+    ActividadId             BIGINT        NOT NULL,
+    NombreMaterial          NVARCHAR(200) NOT NULL,
+    Cantidad                DECIMAL(10,2) NOT NULL CONSTRAINT DF_PPM_Cantidad DEFAULT (1),
+    Unidad                  NVARCHAR(15)  NOT NULL CONSTRAINT DF_PPM_Unidad DEFAULT ('pza'),
+    CONSTRAINT FK_PPM_Actividad FOREIGN KEY (ActividadId) REFERENCES dbo.PlanPreventivoActividad(ActividadId) ON DELETE CASCADE
+);
+GO
+
+CREATE NONCLUSTERED INDEX IX_PPM_ActividadId ON dbo.PlanPreventivoMaterial(ActividadId);
 GO
 
 -- ----------------------------------------------------------------------------

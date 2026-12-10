@@ -35,51 +35,106 @@ class AssetDeleteRequestModel extends AssetDeleteRequest {
     }
 
     final id = docId ??
-        (map['requestId'] ?? map['RequestId'] ?? map['id'] ?? '')?.toString() ??
+        (map['SolicitudId'] ??
+                map['solicitudId'] ??
+                map['requestId'] ??
+                map['RequestId'] ??
+                map['id'] ??
+                '')
+            ?.toString() ??
         '';
 
-    final statusStr =
-        (map['status'] ?? map['Status'] ?? 'pending').toString();
+    final statusStr = (map['Estado'] ??
+            map['estado'] ??
+            map['status'] ??
+            map['Status'] ??
+            'pending')
+        .toString();
     final status = DeletionRequestStatus.values.firstWhere(
       (e) => e.name.toLowerCase() == statusStr.toLowerCase(),
       orElse: () => DeletionRequestStatus.pending,
     );
 
-    final subtreeVal = map['subtreeCount'] ?? map['SubtreeCount'] ?? 0;
-    final subtreeCount = subtreeVal is int
-        ? subtreeVal
-        : int.tryParse(subtreeVal.toString()) ?? 0;
+    final subtreeVal = map['CantidadSubarbol'] ??
+        map['cantidadSubarbol'] ??
+        map['subtreeCount'] ??
+        map['SubtreeCount'];
+    final parsedSubtree = subtreeVal == null
+        ? 1
+        : (subtreeVal is int
+            ? subtreeVal
+            : int.tryParse(subtreeVal.toString()) ?? 1);
+    final subtreeCount = parsedSubtree > 0 ? parsedSubtree : 1;
 
-    final rawDecidedBy = (map['decidedByUserName'] ?? map['DecidedByUserName'])?.toString();
-    final rawDecisionReason =
-        (map['decisionReason'] ?? map['DecisionReason'] ?? map['resolutionReason'])?.toString();
+    final rawDecidedBy = (map['DecididoPorNombreUsuario'] ??
+            map['decididoPorNombreUsuario'] ??
+            map['decidedByUserName'] ??
+            map['DecidedByUserName'])
+        ?.toString();
+    final rawDecisionReason = (map['MotivoDecision'] ??
+            map['motivoDecision'] ??
+            map['decisionReason'] ??
+            map['DecisionReason'] ??
+            map['resolutionReason'])
+        ?.toString();
 
     return AssetDeleteRequestModel(
       id: id,
-      assetId: (map['assetId'] ?? map['AssetCode'] ?? map['assetCode'] ?? '')
+      assetId: (map['CodigoActivo'] ??
+              map['codigoActivo'] ??
+              map['assetId'] ??
+              map['AssetCode'] ??
+              map['assetCode'] ??
+              '')
           .toString(),
       assetName: TextSanitizer.fixEncoding(
-        (map['assetName'] ?? map['AssetName'] ?? '').toString(),
-      ),
-      areaId: (map['areaId'] ?? map['AreaId'] ?? '').toString(),
-      status: status,
-      reason: TextSanitizer.fixEncoding(
-        (map['reason'] ?? map['Reason'] ?? '').toString(),
-      ),
-      requestedByUserId:
-          (map['requestedByUserId'] ?? map['RequestedByUserId'] ?? '')
-              .toString(),
-      requestedByUserName: TextSanitizer.fixEncoding(
-        (map['requestedByUserName'] ?? map['RequestedByUserName'] ?? '')
+        (map['NombreActivo'] ??
+                map['nombreActivo'] ??
+                map['assetName'] ??
+                map['AssetName'] ??
+                '')
             .toString(),
       ),
-      requestedAt: parseDate(map['requestedAt'] ?? map['RequestedAt']),
+      areaId: (map['AreaId'] ?? map['areaId'] ?? '').toString(),
+      status: status,
+      reason: TextSanitizer.fixEncoding(
+        (map['Motivo'] ?? map['motivo'] ?? map['reason'] ?? map['Reason'] ?? '')
+            .toString(),
+      ),
+      requestedByUserId: (map['SolicitadoPorUsuarioId'] ??
+              map['solicitadoPorUsuarioId'] ??
+              map['requestedByUserId'] ??
+              map['RequestedByUserId'] ??
+              '')
+          .toString(),
+      requestedByUserName: TextSanitizer.fixEncoding(
+        (map['SolicitadoPorNombreUsuario'] ??
+                map['solicitadoPorNombreUsuario'] ??
+                map['requestedByUserName'] ??
+                map['RequestedByUserName'] ??
+                '')
+            .toString(),
+      ),
+      requestedAt: parseDate(
+        map['SolicitadoEn'] ??
+            map['solicitadoEn'] ??
+            map['requestedAt'] ??
+            map['RequestedAt'],
+      ),
       subtreeCount: subtreeCount,
-      decidedByUserId:
-          (map['decidedByUserId'] ?? map['DecidedByUserId'])?.toString(),
+      decidedByUserId: (map['DecididoPorUsuarioId'] ??
+              map['decididoPorUsuarioId'] ??
+              map['decidedByUserId'] ??
+              map['DecidedByUserId'])
+          ?.toString(),
       decidedByUserName:
           rawDecidedBy != null ? TextSanitizer.fixEncoding(rawDecidedBy) : null,
-      decidedAt: parseDate(map['decidedAt'] ?? map['DecidedAt']),
+      decidedAt: parseDate(
+        map['DecididoEn'] ??
+            map['decididoEn'] ??
+            map['decidedAt'] ??
+            map['DecidedAt'],
+      ),
       decisionReason: rawDecisionReason != null
           ? TextSanitizer.fixEncoding(rawDecisionReason)
           : null,

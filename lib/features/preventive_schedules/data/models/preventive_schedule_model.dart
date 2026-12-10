@@ -117,16 +117,22 @@ class PreventiveScheduleModel extends PreventiveSchedule {
     final nextDate =
         parseDate(map['nextDate'] ?? map['NextDate']) ?? DateTime.now();
 
-    final interval = (map['intervaloFrecuencia'] ??
-            map['IntervaloFrecuencia'] ??
-            map['frequencyInterval'] as num?)
-        ?.toInt() ??
-        1;
+    final rawInterval = map['intervaloFrecuencia'] ??
+        map['IntervaloFrecuencia'] ??
+        map['frequencyInterval'];
+    final interval = rawInterval is num
+        ? rawInterval.toInt()
+        : int.tryParse('${rawInterval ?? ''}') ?? 1;
     final unit = (map['unidadFrecuencia'] ??
             map['UnidadFrecuencia'] ??
             map['frequencyUnit'] ??
             'meses')
         .toString();
+
+    final rawHours = map['estimatedHours'] ?? map['EstimatedHours'];
+    final estimatedHours = rawHours is num
+        ? rawHours.toDouble()
+        : double.tryParse('${rawHours ?? ''}');
 
     return PreventiveScheduleModel(
       id: id,
@@ -144,7 +150,7 @@ class PreventiveScheduleModel extends PreventiveSchedule {
       description: TextSanitizer.cleanDescription((map['description'] ?? map['Description'] ?? '').toString()),
       materials: materialsList,
       activities: activitiesList,
-      estimatedHours: (map['estimatedHours'] ?? map['EstimatedHours'] as num?)?.toDouble(),
+      estimatedHours: estimatedHours,
       startDate: startDate,
       nextDate: nextDate,
       lastCompleted: parseDate(map['lastCompleted'] ?? map['LastCompleted']),

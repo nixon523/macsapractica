@@ -85,7 +85,10 @@ class PreventiveScheduleRemoteDataSource {
 
     String newNumber = '';
     if (response is Map<String, dynamic>) {
-      newNumber = (response['ScheduleId'] ??
+      newNumber = (response['PlanId'] ??
+              response['planId'] ??
+              response['NewScheduleId'] ??
+              response['ScheduleId'] ??
               response['scheduleId'] ??
               response['id'] ??
               '')
@@ -103,8 +106,11 @@ class PreventiveScheduleRemoteDataSource {
       areaName: schedule.areaName,
       maintenanceType: schedule.maintenanceType,
       frequency: schedule.frequency,
+      frequencyInterval: schedule.frequencyInterval,
+      frequencyUnit: schedule.frequencyUnit,
       description: schedule.description,
       materials: schedule.materials,
+      activities: schedule.activities,
       estimatedHours: schedule.estimatedHours,
       startDate: schedule.startDate,
       nextDate: schedule.nextDate,
