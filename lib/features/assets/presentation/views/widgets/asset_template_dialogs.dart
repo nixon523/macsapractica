@@ -123,16 +123,19 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
                 children: [
                   Text(
                     'Activo origen: ${widget.sourceAsset.id} (${widget.sourceAsset.name})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
-                      color: Color(0xFF0F172A),
+                      color: appColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Se registrará la estructura jerárquica de este equipo y sus componentes para usarla como molde al crear nuevos equipos idénticos.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: appColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -173,12 +176,12 @@ class _SaveAssetTemplateDialogState extends State<SaveAssetTemplateDialog> {
         FilledButton.icon(
           onPressed: vm.isLoading ? null : _submit,
           icon: vm.isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: theme.colorScheme.onPrimary,
                   ),
                 )
               : const Icon(Icons.save, size: 18),
@@ -301,6 +304,9 @@ class _AssetTemplateCatalogDialogState
           t.sourceAssetCode.toLowerCase().contains(_filter);
     }).toList();
 
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
     final media = MediaQuery.of(context);
     final isCompact = media.size.width < 520;
     final dialogWidth = math.min(media.size.width * 0.92, 620.0);
@@ -310,8 +316,13 @@ class _AssetTemplateCatalogDialogState
     );
 
     return Dialog(
+      backgroundColor: appColors.surfaceCard,
+      surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -329,22 +340,23 @@ class _AssetTemplateCatalogDialogState
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                      color: appColors.infoContainer,
                       borderRadius: AppRadius.allMd,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.auto_awesome_motion,
-                      color: Color(0xFF0055A5),
+                      color: primary,
                       size: 24,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Catálogo de Plantillas de Activos',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: appColors.textPrimary,
                       ),
                     ),
                   ),
@@ -382,7 +394,7 @@ class _AssetTemplateCatalogDialogState
                               Icon(
                                 Icons.inventory_2_outlined,
                                 size: 48,
-                                color: Colors.grey.shade400,
+                                color: appColors.textMuted,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -391,7 +403,7 @@ class _AssetTemplateCatalogDialogState
                                     : 'Aún no hay plantillas registradas.\nGuarda una estructura desde el detalle de cualquier activo.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Colors.grey.shade600,
+                                  color: appColors.textMuted,
                                   fontSize: 13,
                                 ),
                               ),
@@ -439,7 +451,7 @@ class _AssetTemplateCatalogDialogState
                                     'Molde: ${item.sourceAssetCode}',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.grey.shade600,
+                                      color: appColors.textMuted,
                                     ),
                                   ),
                                 ],
@@ -668,6 +680,8 @@ class _InstantiateTemplateFormDialogState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
     final areaVm = context.watch<AreaListViewModel>();
     final areas = areaVm.state.areas;
 
@@ -677,12 +691,12 @@ class _InstantiateTemplateFormDialogState
       icon: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: context.appColors.infoContainer,
+          color: appColors.infoContainer,
           borderRadius: AppRadius.allMd,
         ),
         child: Icon(
           Icons.add_business,
-          color: theme.colorScheme.primary,
+          color: primary,
           size: 24,
         ),
       ),
@@ -695,7 +709,7 @@ class _InstantiateTemplateFormDialogState
           ),
           Text(
             widget.template.name,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 12, color: appColors.textMuted),
           ),
         ],
       ),
@@ -709,13 +723,13 @@ class _InstantiateTemplateFormDialogState
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: context.appColors.neutralSurface,
+                color: appColors.neutralSurface,
                 borderRadius: AppRadius.allSm,
-                border: Border.all(color: context.appColors.neutralBorder),
+                border: Border.all(color: appColors.neutralBorder),
               ),
               child: Text(
                 'Se generarán ${widget.template.totalNodes} componentes jerárquicos automáticamente en el área seleccionada.',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                style: TextStyle(fontSize: 12, color: appColors.textSecondary),
               ),
             ),
             const SizedBox(height: 16),
@@ -737,15 +751,15 @@ class _InstantiateTemplateFormDialogState
                   vertical: 14,
                 ),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade400),
+                  border: Border.all(color: appColors.borderStrong),
                   borderRadius: AppRadius.allMd,
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.location_on_outlined,
                       size: 20,
-                      color: Color(0xFF0055A5),
+                      color: primary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -759,12 +773,12 @@ class _InstantiateTemplateFormDialogState
                               ? FontWeight.w600
                               : FontWeight.normal,
                           color: _selectedAreaId != null
-                              ? Colors.black87
-                              : Colors.grey.shade600,
+                              ? appColors.textPrimary
+                              : appColors.textMuted,
                         ),
                       ),
                     ),
-                    const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                    Icon(Icons.arrow_drop_down, color: appColors.textMuted),
                   ],
                 ),
               ),
@@ -869,17 +883,14 @@ class _InstantiateTemplateFormDialogState
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF0055A5),
-          ),
           onPressed: _isProcessing ? null : _submit,
           icon: _isProcessing
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: theme.colorScheme.onPrimary,
                   ),
                 )
               : const Icon(Icons.check, size: 18),

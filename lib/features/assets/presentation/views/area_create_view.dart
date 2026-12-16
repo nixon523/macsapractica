@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
@@ -73,13 +74,14 @@ class _AreaFormState extends State<_AreaForm> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final appColors = context.appColors;
     final vm = context.watch<AreaCreateEditViewModel>();
     final currentPreview = vm.previewId ?? 'A...';
 
     final isMobile = MediaQuery.sizeOf(context).width < 500;
 
     return Scaffold(
-      backgroundColor: colors.surfaceContainerLowest,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Nueva Área / Centro de Costo'),
         centerTitle: false,
@@ -98,11 +100,9 @@ class _AreaFormState extends State<_AreaForm> {
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.allLg,
-                  side: BorderSide(
-                    color: colors.outlineVariant.withValues(alpha: 0.6),
-                  ),
+                  side: BorderSide(color: appColors.neutralBorder),
                 ),
-                color: colors.surface,
+                color: appColors.surfaceCard,
                 child: Padding(
                   padding: EdgeInsets.all(isMobile ? 16 : 28),
                   child: Form(
@@ -209,15 +209,15 @@ class _AreaFormState extends State<_AreaForm> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFDCFCE7),
+                                  color: appColors.successContainer,
                                   borderRadius: AppRadius.allSm,
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Automático',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF15803D),
+                                    color: appColors.success,
                                   ),
                                 ),
                               ),
@@ -240,7 +240,7 @@ class _AreaFormState extends State<_AreaForm> {
                               size: 20,
                             ),
                             filled: true,
-                            fillColor: colors.surfaceContainerLowest,
+                            fillColor: appColors.neutralSurface,
                             border: OutlineInputBorder(
                               borderRadius: AppRadius.allMd,
                             ),
@@ -272,7 +272,7 @@ class _AreaFormState extends State<_AreaForm> {
                             helperText:
                                 'Se formateará automáticamente como CC-XX.',
                             filled: true,
-                            fillColor: colors.surfaceContainerLowest,
+                            fillColor: appColors.neutralSurface,
                             border: OutlineInputBorder(
                               borderRadius: AppRadius.allMd,
                             ),
@@ -291,26 +291,26 @@ class _AreaFormState extends State<_AreaForm> {
                             margin: const EdgeInsets.only(bottom: 16),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEE2E2),
+                              color: appColors.dangerContainer,
                               borderRadius: AppRadius.allMd,
                               border: Border.all(
-                                color: const Color(0xFFF87171),
+                                color: appColors.danger.withValues(alpha: 0.4),
                               ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.error_outline,
                                   size: 20,
-                                  color: Color(0xFFDC2626),
+                                  color: appColors.danger,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     vm.errorMessage,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: Color(0xFFB91C1C),
+                                      color: appColors.onDangerContainer,
                                     ),
                                   ),
                                 ),
@@ -347,12 +347,12 @@ class _AreaFormState extends State<_AreaForm> {
                               child: FilledButton.icon(
                                 onPressed: vm.isLoading ? null : _onSave,
                                 icon: vm.isLoading
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         height: 18,
                                         width: 18,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white,
+                                          color: colors.onPrimary,
                                         ),
                                       )
                                     : const Icon(Icons.check, size: 18),

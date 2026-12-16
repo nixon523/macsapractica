@@ -118,16 +118,17 @@ class _SidebarWidgetState extends State<SidebarWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
     return SizedBox(
       width: widget.isExpanded ? 285 : 72,
       child: ColoredBox(
-        color: AppTheme.sidebarBackground,
+        color: appColors.sidebarBackground,
         child: Column(
           children: [
             _buildHeader(),
-            const Divider(color: AppTheme.sidebarSelected, height: 1),
+            Divider(color: appColors.sidebarSelected, height: 1),
             Expanded(child: _buildMenuItems()),
-            const Divider(color: AppTheme.sidebarSelected, height: 1),
+            Divider(color: appColors.sidebarSelected, height: 1),
             _buildFooter(context),
           ],
         ),
@@ -213,6 +214,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
         padding: const EdgeInsets.symmetric(vertical: 6),
         itemCount: widget.groups!.length,
         itemBuilder: (context, groupIdx) {
+          final appColors = context.appColors;
           final group = widget.groups![groupIdx];
           final isCollapsed = _effectiveCollapsedGroupIds.contains(group.id);
           final hasItems = group.items.isNotEmpty;
@@ -224,9 +226,15 @@ class _SidebarWidgetState extends State<SidebarWidget> {
             children: [
               if (groupIdx > 0) ...[
                 if (!widget.isExpanded)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: Divider(color: AppTheme.sidebarSelected, height: 1),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Divider(
+                      color: appColors.sidebarSelected,
+                      height: 1,
+                    ),
                   ),
               ],
               if (widget.isExpanded) ...[
@@ -243,12 +251,12 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                       decoration: BoxDecoration(
                         color: isCollapsed
                             ? Colors.transparent
-                            : AppTheme.sidebarHover,
+                            : appColors.sidebarHover,
                         borderRadius: AppRadius.allMd,
                         border: Border.all(
                           color: isCollapsed
                               ? Colors.transparent
-                              : AppTheme.sidebarSelected,
+                              : appColors.sidebarSelected,
                           width: 1,
                         ),
                       ),
@@ -340,6 +348,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
   }
 
   Widget _buildItemTile(SidebarItem item, int index) {
+    final appColors = context.appColors;
     final isSelected = index == widget.selectedIndex;
 
     return Padding(
@@ -356,7 +365,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
               horizontal: widget.isExpanded ? 12 : 0,
             ),
             decoration: BoxDecoration(
-              color: isSelected ? AppTheme.sidebarSelected : Colors.transparent,
+              color: isSelected ? appColors.sidebarSelected : Colors.transparent,
               borderRadius: AppRadius.allMd,
             ),
             child: widget.isExpanded
@@ -553,7 +562,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
   Widget _buildUserAvatar(String displayName) {
     return CircleAvatar(
       radius: 16,
-      backgroundColor: AppTheme.sidebarSelected,
+      backgroundColor: context.appColors.sidebarSelected,
       child: Text(
         displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
         style: const TextStyle(
@@ -736,12 +745,12 @@ class _SidebarWidgetState extends State<SidebarWidget> {
                         }
                       },
                 icon: authVm.isProcessing
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 16,
                         width: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Theme.of(ctx).colorScheme.onPrimary,
                         ),
                       )
                     : const Icon(Icons.save),
@@ -755,6 +764,7 @@ class _SidebarWidgetState extends State<SidebarWidget> {
   }
 
   Widget _buildDetailRow(String label, String value) {
+    final appColors = context.appColors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -762,12 +772,20 @@ class _SidebarWidgetState extends State<SidebarWidget> {
         children: [
           Text(
             label,
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
+              color: appColors.textMuted,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: appColors.textPrimary,
+            ),
           ),
         ],
       ),

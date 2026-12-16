@@ -139,24 +139,24 @@ class WorkOrderReportPdfBuilder {
 
     final columnWidths = isPortrait
         ? const <int, pw.TableColumnWidth>{
-            0: pw.FixedColumnWidth(48),
+            0: pw.FixedColumnWidth(58),
             1: pw.FlexColumnWidth(2.0),
-            2: pw.FlexColumnWidth(1.2),
-            3: pw.FlexColumnWidth(1.2),
-            4: pw.FixedColumnWidth(40),
-            5: pw.FixedColumnWidth(46),
+            2: pw.FlexColumnWidth(1.1),
+            3: pw.FlexColumnWidth(1.1),
+            4: pw.FixedColumnWidth(44),
+            5: pw.FixedColumnWidth(60),
             6: pw.FlexColumnWidth(1.3),
             7: pw.FixedColumnWidth(45),
             8: pw.FixedColumnWidth(45),
-            9: pw.FlexColumnWidth(2.2),
+            9: pw.FlexColumnWidth(2.1),
           }
         : const <int, pw.TableColumnWidth>{
-            0: pw.FixedColumnWidth(65),
+            0: pw.FixedColumnWidth(68),
             1: pw.FlexColumnWidth(2.2),
             2: pw.FlexColumnWidth(1.4),
             3: pw.FlexColumnWidth(1.3),
-            4: pw.FixedColumnWidth(48),
-            5: pw.FixedColumnWidth(55),
+            4: pw.FixedColumnWidth(50),
+            5: pw.FixedColumnWidth(68),
             6: pw.FlexColumnWidth(1.4),
             7: pw.FixedColumnWidth(55),
             8: pw.FixedColumnWidth(55),
@@ -168,6 +168,7 @@ class WorkOrderReportPdfBuilder {
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfReportStyle.borderColor, width: 0.5),
+      defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
       columnWidths: columnWidths,
       children: [
         // Fila Encabezado con Azul Corporativo y texto blanco (repetible en páginas 2+)
@@ -223,11 +224,12 @@ class WorkOrderReportPdfBuilder {
             children: [
               // Folio
               pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                 child: pw.Text(
                   PdfReportStyle.clean(o.displayCorrelative),
+                  maxLines: 1,
                   style: pw.TextStyle(
-                    fontSize: cellFontSize + 0.5,
+                    fontSize: cellFontSize,
                     fontWeight: pw.FontWeight.bold,
                     color: PdfReportStyle.darkBlue,
                   ),
@@ -271,12 +273,12 @@ class WorkOrderReportPdfBuilder {
               ),
               // Prioridad
               pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                 child: _buildPriorityChip(o.priority),
               ),
               // Estado
               pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                 child: _buildStatusChip(o.status),
               ),
               // Responsable
@@ -326,12 +328,12 @@ class WorkOrderReportPdfBuilder {
     final (label, color) = switch (status) {
       WorkOrderStatus.pending => ('Pendiente', PdfReportStyle.amber),
       WorkOrderStatus.inProgress => ('En Curso', PdfReportStyle.primaryBlue),
-      WorkOrderStatus.paused => ('Pausada', const PdfColor(0.90, 0.40, 0.0)),
-      WorkOrderStatus.reviewPending => ('Por Validar', PdfReportStyle.purple),
+      WorkOrderStatus.paused => ('Pausada', PdfReportStyle.amber),
+      WorkOrderStatus.reviewPending => ('Por Validar', PdfReportStyle.primaryBlue),
       WorkOrderStatus.completed => ('Completada', PdfReportStyle.emerald),
       WorkOrderStatus.cancelled => ('Cancelada', PdfReportStyle.slate),
       WorkOrderStatus.unfulfilled => ('Incumplida', PdfReportStyle.accentRed),
-      WorkOrderStatus.rescheduled => ('Reprogramada', const PdfColor(0.01, 0.52, 0.78)),
+      WorkOrderStatus.rescheduled => ('Reprogramada', PdfReportStyle.slate),
     };
 
     return PdfReportStyle.buildStatusChip(label, color);
@@ -341,7 +343,7 @@ class WorkOrderReportPdfBuilder {
     final (label, color) = switch (priority) {
       WorkOrderPriority.high => ('Alta', PdfReportStyle.accentRed),
       WorkOrderPriority.medium => ('Media', PdfReportStyle.amber),
-      WorkOrderPriority.low => ('Baja', PdfReportStyle.emerald),
+      WorkOrderPriority.low => ('Baja', PdfReportStyle.slate),
     };
 
     return PdfReportStyle.buildStatusChip(label, color);

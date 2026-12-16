@@ -166,8 +166,8 @@ class BreakdownReportExcelBuilder {
           ? TextSanitizer.cleanDescription(rawReason)
           : '-';
 
-      final (sevBg, sevFg) = _severityChipColors(r.severity);
-      final (statusBg, statusFg) = _statusChipColors(r.status);
+      final sevFg = _severityTextColor(r.severity);
+      final statusFg = _statusTextColor(r.status);
 
       final rowData = <(CellValue, CellStyle)>[
         (
@@ -191,7 +191,7 @@ class BreakdownReportExcelBuilder {
           ExcelReportHelper.dataStyle(
             align: HorizontalAlign.Center,
             bold: true,
-            bgHex: sevBg,
+            zebra: isZebra,
             fontColorHex: sevFg,
           ),
         ),
@@ -200,7 +200,7 @@ class BreakdownReportExcelBuilder {
           ExcelReportHelper.dataStyle(
             align: HorizontalAlign.Center,
             bold: true,
-            bgHex: statusBg,
+            zebra: isZebra,
             fontColorHex: statusFg,
           ),
         ),
@@ -450,20 +450,20 @@ class BreakdownReportExcelBuilder {
     return Uint8List.fromList(fileBytes ?? []);
   }
 
-  static (String bg, String fg) _severityChipColors(BreakdownSeverity severity) {
+  static String _severityTextColor(BreakdownSeverity severity) {
     return switch (severity) {
-      BreakdownSeverity.high => ('#FEE2E2', '#991B1B'),
-      BreakdownSeverity.medium => ('#FEF3C7', '#92400E'),
-      BreakdownSeverity.low => ('#DCFCE7', '#166534'),
+      BreakdownSeverity.high => '#991B1B',
+      BreakdownSeverity.medium => '#92400E',
+      BreakdownSeverity.low => '#475569',
     };
   }
 
-  static (String bg, String fg) _statusChipColors(BreakdownReportStatus status) {
+  static String _statusTextColor(BreakdownReportStatus status) {
     return switch (status) {
-      BreakdownReportStatus.reported => ('#FEF3C7', '#92400E'),
-      BreakdownReportStatus.inWorkOrder => ('#DBEAFE', '#1E40AF'),
-      BreakdownReportStatus.resolved => ('#DCFCE7', '#166534'),
-      BreakdownReportStatus.rejected => ('#F1F5F9', '#475569'),
+      BreakdownReportStatus.reported => '#92400E',
+      BreakdownReportStatus.inWorkOrder => '#1E40AF',
+      BreakdownReportStatus.resolved => '#166534',
+      BreakdownReportStatus.rejected => '#475569',
     };
   }
 }

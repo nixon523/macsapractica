@@ -754,11 +754,11 @@ class PreventivePlanDetailDialog extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: appColors.surfaceElevated,
                       borderRadius: AppRadius.allSm,
                       border: Border.all(color: borderColor),
                     ),
-                    child: const Icon(Icons.build_outlined, size: 15, color: Color(0xFF475569)),
+                    child: Icon(Icons.build_outlined, size: 15, color: textSecondary),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

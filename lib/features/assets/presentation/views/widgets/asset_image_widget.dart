@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import '../../../../../app/di/get_it.dart';
 import '../../../../../core/network/api_client.dart';
@@ -81,7 +82,7 @@ class AssetImageWidget extends StatelessWidget {
             return Container(
               width: width,
               height: height,
-              color: fallbackBgColor ?? Colors.grey.shade100,
+              color: fallbackBgColor ?? context.appColors.surfaceElevated,
               child: const Center(
                 child: SizedBox(
                   width: 16,
@@ -103,7 +104,8 @@ class AssetImageWidget extends StatelessWidget {
     BorderRadius br, {
     bool isError = false,
   }) {
-    final color = fallbackColor ?? const Color(0xFF1E3A8A);
+    final appColors = context.appColors;
+    final color = fallbackColor ?? Theme.of(context).colorScheme.primary;
     final bgColor = fallbackBgColor ?? color.withValues(alpha: 0.1);
 
     return Container(
@@ -116,7 +118,7 @@ class AssetImageWidget extends StatelessWidget {
         size: (width != null && height != null)
             ? (width! * 0.45).clamp(14, 32)
             : 20,
-        color: isError ? Colors.grey.shade500 : color,
+        color: isError ? appColors.textMuted : color,
       ),
     );
   }

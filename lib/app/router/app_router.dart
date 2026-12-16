@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../screens/main_shell_screen.dart';
+import '../theme/app_theme.dart';
 import '../../features/auth_permissions/presentation/views/auth_view.dart';
 import '../../features/auth_permissions/presentation/views/change_temporary_password_view.dart';
 import '../../features/assets/domain/entities/asset.dart';
@@ -55,9 +56,18 @@ class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case login:
-        return _page(const AuthView(), settings);
+        return _page(
+          Theme(data: AppTheme.light, child: const AuthView()),
+          settings,
+        );
       case changeTemporaryPassword:
-        return _page(const ChangeTemporaryPasswordView(), settings);
+        return _page(
+          Theme(
+            data: AppTheme.light,
+            child: const ChangeTemporaryPasswordView(),
+          ),
+          settings,
+        );
       case main:
         return _page(const MainShellScreen(), settings);
       case assets:
@@ -90,7 +100,10 @@ class AppRouter {
         final entityId = settings.arguments as String? ?? '';
         return _page(KardexListView(entityId: entityId), settings);
       default:
-        return _page(const AuthView(), settings);
+        return _page(
+          Theme(data: AppTheme.light, child: const AuthView()),
+          settings,
+        );
     }
   }
 

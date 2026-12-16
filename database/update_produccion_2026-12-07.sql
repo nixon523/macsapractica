@@ -376,6 +376,33 @@ BEGIN
 END;
 GO
 
+IF COL_LENGTH('dbo.SesionUsuario', 'CerradoEn') IS NULL
+BEGIN
+    ALTER TABLE dbo.SesionUsuario ADD CerradoEn DATETIME2(3) NULL;
+    PRINT N'  + Columna dbo.SesionUsuario.CerradoEn agregada.';
+END;
+GO
+
+IF COL_LENGTH('dbo.SesionUsuario', 'MotivoCierre') IS NULL
+BEGIN
+    ALTER TABLE dbo.SesionUsuario ADD MotivoCierre NVARCHAR(40) NULL;
+    PRINT N'  + Columna dbo.SesionUsuario.MotivoCierre agregada.';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+      FROM sys.indexes
+     WHERE object_id = OBJECT_ID(N'dbo.SesionUsuario')
+       AND name = N'IX_SesionUsuario_CreadoEn'
+)
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_SesionUsuario_CreadoEn
+        ON dbo.SesionUsuario (CreadoEn DESC, Activa);
+    PRINT N'  + Índice IX_SesionUsuario_CreadoEn creado.';
+END;
+GO
+
 PRINT N'>> [3/8] Roles, columnas de OT (doble firma/externos), TVP y OrdenTrabajoPersonal...';
 GO
 
@@ -1430,10 +1457,21 @@ CREATE OR ALTER PROCEDURE dbo.uspSesionRegistrar
 AS
 BEGIN
     SET NOCOUNT ON;
+    DECLARE @AhoraUtc DATETIME2(3) = SYSUTCDATETIME();
+
     BEGIN TRANSACTION;
     BEGIN TRY
+        -- Cerrar sesiones previas expiradas por inactividad (> 60 min) antes de evaluar concurrencia
+        UPDATE dbo.SesionUsuario
+           SET Activa = 0,
+               CerradoEn = ISNULL(CerradoEn, UltimaActividad),
+               MotivoCierre = ISNULL(MotivoCierre, N'inactividad')
+         WHERE UsuarioId = @UsuarioId
+           AND Activa = 1
+           AND UltimaActividad < DATEADD(MINUTE, -60, @AhoraUtc);
+
         INSERT INTO dbo.SesionUsuario (UsuarioId, TokenId, IpOrigen, UserAgent, CreadoEn, UltimaActividad, Activa)
-        VALUES (@UsuarioId, @TokenId, @IpOrigen, @UserAgent, SYSUTCDATETIME(), SYSUTCDATETIME(), 1);
+        VALUES (@UsuarioId, @TokenId, @IpOrigen, @UserAgent, @AhoraUtc, @AhoraUtc, 1);
 
         ;WITH SesionesOrdenadas AS (
             SELECT SesionId,
@@ -1443,7 +1481,9 @@ BEGIN
                AND Activa = 1
         )
         UPDATE s
-           SET Activa = 0
+           SET Activa = 0,
+               CerradoEn = @AhoraUtc,
+               MotivoCierre = N'desplazada_fifo'
           FROM dbo.SesionUsuario s
           JOIN SesionesOrdenadas o ON s.SesionId = o.SesionId
          WHERE o.Fila > 2;
@@ -1464,36 +1504,234 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    DECLARE @Activa BIT = 0;
+    DECLARE @AhoraUtc        DATETIME2(3) = SYSUTCDATETIME();
+    DECLARE @Activa          BIT = 0;
+    DECLARE @UltimaActividad DATETIME2(3) = NULL;
+    DECLARE @MotivoCierre    NVARCHAR(40) = NULL;
 
-    SELECT TOP (1) @Activa = Activa
+    SELECT TOP (1)
+           @Activa = Activa,
+           @UltimaActividad = UltimaActividad,
+           @MotivoCierre = MotivoCierre
       FROM dbo.SesionUsuario
      WHERE UsuarioId = @UsuarioId
        AND TokenId = @TokenId;
 
-    IF @Activa = 1
+    -- Si superó los 60 minutos sin actividad, cerrarla automáticamente
+    IF @Activa = 1 AND @UltimaActividad IS NOT NULL AND @UltimaActividad < DATEADD(MINUTE, -60, @AhoraUtc)
     BEGIN
         UPDATE dbo.SesionUsuario
-           SET UltimaActividad = SYSUTCDATETIME()
+           SET Activa = 0,
+               CerradoEn = ISNULL(CerradoEn, @UltimaActividad),
+               MotivoCierre = N'inactividad'
+         WHERE UsuarioId = @UsuarioId
+           AND TokenId = @TokenId;
+
+        SET @Activa = 0;
+        SET @MotivoCierre = N'inactividad';
+    END
+    ELSE IF @Activa = 1
+    BEGIN
+        UPDATE dbo.SesionUsuario
+           SET UltimaActividad = @AhoraUtc
          WHERE UsuarioId = @UsuarioId
            AND TokenId = @TokenId;
     END;
 
-    SELECT ISNULL(@Activa, 0) AS Activa;
+    SELECT ISNULL(@Activa, 0) AS Activa,
+           @MotivoCierre AS MotivoCierre;
 END;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.uspSesionCerrar
-    @UsuarioId INT,
-    @TokenId   NVARCHAR(64)
+    @UsuarioId    INT,
+    @TokenId      NVARCHAR(64),
+    @MotivoCierre NVARCHAR(40) = N'logout'
 AS
 BEGIN
     SET NOCOUNT ON;
+    DECLARE @AhoraUtc DATETIME2(3) = SYSUTCDATETIME();
+
     UPDATE dbo.SesionUsuario
        SET Activa = 0,
-           UltimaActividad = SYSUTCDATETIME()
+           UltimaActividad = @AhoraUtc,
+           CerradoEn = ISNULL(CerradoEn, @AhoraUtc),
+           MotivoCierre = ISNULL(MotivoCierre, ISNULL(@MotivoCierre, N'logout'))
      WHERE UsuarioId = @UsuarioId
        AND TokenId = @TokenId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.uspSesionForzarCierre
+    @SesionId BIGINT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @AhoraUtc DATETIME2(3) = SYSUTCDATETIME();
+
+    UPDATE dbo.SesionUsuario
+       SET Activa = 0,
+           CerradoEn = @AhoraUtc,
+           MotivoCierre = N'forzada_admin'
+     WHERE SesionId = @SesionId
+       AND Activa = 1;
+
+    SELECT @@ROWCOUNT AS SesionesCerradas;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.uspSesionControlPanelObtener
+    @FechaInicio     DATETIME2(3) = NULL,
+    @FechaFin        DATETIME2(3) = NULL,
+    @LimiteHistorial INT = 250
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @AhoraUtc       DATETIME2(3) = SYSUTCDATETIME();
+    DECLARE @UmbralEnLinea  DATETIME2(3) = DATEADD(MINUTE, -3, @AhoraUtc);
+    DECLARE @UmbralExpirada DATETIME2(3) = DATEADD(MINUTE, -60, @AhoraUtc);
+
+    -- 0. Barrer cualquier sesión abierta que ya haya superado 60 minutos de inactividad
+    UPDATE dbo.SesionUsuario
+       SET Activa = 0,
+           CerradoEn = ISNULL(CerradoEn, UltimaActividad),
+           MotivoCierre = ISNULL(MotivoCierre, N'inactividad')
+     WHERE Activa = 1
+       AND UltimaActividad < @UmbralExpirada;
+
+    -- 1. Sesiones activas actualmente (En línea <= 3 min / Ausente 3..60 min)
+    SELECT s.SesionId,
+           s.UsuarioId,
+           u.NombreUsuario,
+           u.NombreCompleto,
+           u.CodigoRol,
+           r.Nombre AS NombreRol,
+           s.TokenId,
+           s.IpOrigen,
+           s.UserAgent,
+           s.CreadoEn,
+           s.UltimaActividad,
+           CASE
+               WHEN DATEDIFF(SECOND, s.UltimaActividad, @AhoraUtc) < 0 THEN 0
+               ELSE DATEDIFF(SECOND, s.UltimaActividad, @AhoraUtc)
+           END AS SegundosSinActividad,
+           CASE
+               WHEN DATEDIFF(MINUTE, s.CreadoEn, @AhoraUtc) < 1 THEN 1
+               ELSE DATEDIFF(MINUTE, s.CreadoEn, @AhoraUtc)
+           END AS MinutosConectado,
+           CASE
+               WHEN s.UltimaActividad >= @UmbralEnLinea THEN N'online'
+               ELSE N'idle'
+           END AS EstadoPresencia
+      FROM dbo.SesionUsuario s
+      INNER JOIN dbo.Usuario u ON u.UsuarioId = s.UsuarioId
+      LEFT JOIN dbo.Rol r ON r.CodigoRol = u.CodigoRol
+     WHERE s.Activa = 1
+     ORDER BY
+         CASE WHEN s.UltimaActividad >= @UmbralEnLinea THEN 0 ELSE 1 END ASC,
+         s.UltimaActividad DESC;
+
+    -- 2. Ranking de uso por usuario en el periodo filtrado
+    ;WITH SesionesPeriodo AS (
+        SELECT s.UsuarioId,
+               COUNT(*) AS TotalSesiones,
+               SUM(
+                   CASE
+                       WHEN DATEDIFF(
+                                MINUTE,
+                                s.CreadoEn,
+                                CASE WHEN s.Activa = 1 THEN @AhoraUtc ELSE ISNULL(s.CerradoEn, s.UltimaActividad) END
+                            ) < 1 THEN 1
+                       ELSE DATEDIFF(
+                                MINUTE,
+                                s.CreadoEn,
+                                CASE WHEN s.Activa = 1 THEN @AhoraUtc ELSE ISNULL(s.CerradoEn, s.UltimaActividad) END
+                            )
+                   END
+               ) AS MinutosUsoTotal,
+               MAX(s.CreadoEn) AS UltimoIngresoPeriodo
+          FROM dbo.SesionUsuario s
+         WHERE (@FechaInicio IS NULL OR s.CreadoEn >= @FechaInicio)
+           AND (@FechaFin IS NULL OR s.CreadoEn <= @FechaFin)
+         GROUP BY s.UsuarioId
+    ),
+    EstadoGlobal AS (
+        SELECT s.UsuarioId,
+               MAX(s.CreadoEn) AS UltimoIngresoHistorico,
+               MAX(s.UltimaActividad) AS UltimaActividadHistorica,
+               MAX(CASE WHEN s.Activa = 1 AND s.UltimaActividad >= @UmbralEnLinea THEN 2
+                        WHEN s.Activa = 1 THEN 1
+                        ELSE 0 END) AS NivelPresencia,
+               SUM(CASE WHEN s.Activa = 1 THEN 1 ELSE 0 END) AS SesionesActivas
+          FROM dbo.SesionUsuario s
+         GROUP BY s.UsuarioId
+    )
+    SELECT u.UsuarioId,
+           u.NombreUsuario,
+           u.NombreCompleto,
+           u.CodigoRol,
+           r.Nombre AS NombreRol,
+           u.Deshabilitado,
+           ISNULL(sp.TotalSesiones, 0) AS TotalSesiones,
+           ISNULL(sp.MinutosUsoTotal, 0) AS MinutosUsoTotal,
+           eg.UltimoIngresoHistorico AS UltimaConexion,
+           eg.UltimaActividadHistorica AS UltimaActividad,
+           ISNULL(eg.SesionesActivas, 0) AS SesionesActivas,
+           CASE ISNULL(eg.NivelPresencia, 0)
+               WHEN 2 THEN N'online'
+               WHEN 1 THEN N'idle'
+               ELSE N'offline'
+           END AS EstadoPresencia
+      FROM dbo.Usuario u
+      LEFT JOIN dbo.Rol r ON r.CodigoRol = u.CodigoRol
+      LEFT JOIN SesionesPeriodo sp ON sp.UsuarioId = u.UsuarioId
+      LEFT JOIN EstadoGlobal eg ON eg.UsuarioId = u.UsuarioId
+     WHERE u.Deshabilitado = 0 OR ISNULL(sp.TotalSesiones, 0) > 0
+     ORDER BY ISNULL(sp.MinutosUsoTotal, 0) DESC,
+              ISNULL(sp.TotalSesiones, 0) DESC,
+              ISNULL(eg.NivelPresencia, 0) DESC,
+              u.NombreCompleto ASC;
+
+    -- 3. Bitácora detallada de sesiones en el periodo filtrado
+    SELECT TOP (ISNULL(NULLIF(@LimiteHistorial, 0), 250))
+           s.SesionId,
+           s.UsuarioId,
+           u.NombreUsuario,
+           u.NombreCompleto,
+           u.CodigoRol,
+           r.Nombre AS NombreRol,
+           s.TokenId,
+           s.IpOrigen,
+           s.UserAgent,
+           s.CreadoEn,
+           s.UltimaActividad,
+           s.CerradoEn,
+           s.Activa,
+           s.MotivoCierre,
+           CASE
+               WHEN s.Activa = 1 AND s.UltimaActividad >= @UmbralEnLinea THEN N'online'
+               WHEN s.Activa = 1 THEN N'idle'
+               ELSE N'closed'
+           END AS EstadoPresencia,
+           CASE
+               WHEN DATEDIFF(
+                        MINUTE,
+                        s.CreadoEn,
+                        CASE WHEN s.Activa = 1 THEN @AhoraUtc ELSE ISNULL(s.CerradoEn, s.UltimaActividad) END
+                    ) < 1 THEN 1
+               ELSE DATEDIFF(
+                        MINUTE,
+                        s.CreadoEn,
+                        CASE WHEN s.Activa = 1 THEN @AhoraUtc ELSE ISNULL(s.CerradoEn, s.UltimaActividad) END
+                    )
+           END AS DuracionMinutos
+      FROM dbo.SesionUsuario s
+      INNER JOIN dbo.Usuario u ON u.UsuarioId = s.UsuarioId
+      LEFT JOIN dbo.Rol r ON r.CodigoRol = u.CodigoRol
+     WHERE (@FechaInicio IS NULL OR s.CreadoEn >= @FechaInicio)
+       AND (@FechaFin IS NULL OR s.CreadoEn <= @FechaFin)
+     ORDER BY s.CreadoEn DESC, s.SesionId DESC;
 END;
 GO
 
@@ -5445,6 +5683,8 @@ BEGIN
     IF OBJECT_ID('dbo.uspSesionRegistrar', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspSesionRegistrar TO [macsa_app];
     IF OBJECT_ID('dbo.uspSesionVerificar', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspSesionVerificar TO [macsa_app];
     IF OBJECT_ID('dbo.uspSesionCerrar', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspSesionCerrar TO [macsa_app];
+    IF OBJECT_ID('dbo.uspSesionForzarCierre', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspSesionForzarCierre TO [macsa_app];
+    IF OBJECT_ID('dbo.uspSesionControlPanelObtener', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspSesionControlPanelObtener TO [macsa_app];
     IF OBJECT_ID('dbo.uspReporteOperacionRegistrar', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspReporteOperacionRegistrar TO [macsa_app];
     IF OBJECT_ID('dbo.uspReporteOperacionMetricas', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspReporteOperacionMetricas TO [macsa_app];
     IF OBJECT_ID('dbo.uspReporteOperacionObtenerPorSemana', 'P') IS NOT NULL GRANT EXECUTE ON dbo.uspReporteOperacionObtenerPorSemana TO [macsa_app];
@@ -5504,7 +5744,7 @@ SELECT N'SPs actualizados presentes' AS Verificacion,
        COUNT(*) AS TotalSPsPresentes
   FROM sys.procedures
  WHERE schema_id = SCHEMA_ID('dbo')
-   AND name IN ('uspAtributoCatalogoListar', 'uspAtributoCatalogoCrear', 'uspAtributoCatalogoActualizar', 'uspUnidadMedidaListar', 'uspMarcaListar', 'uspMarcaCrear', 'uspMarcaActualizar', 'uspPlantillaActivoListar', 'uspPlantillaActivoEliminar', 'uspReporteMantenimientosPorCentroCosto', 'uspReporteMantenimientosPorCentroCostoDetalle', 'uspLoginRegistrarFallo', 'uspSesionRegistrar', 'uspSesionVerificar', 'uspSesionCerrar', 'uspReporteOperacionRegistrar', 'uspReporteOperacionMetricas', 'uspReporteOperacionObtenerPorSemana', 'uspEquipoProcesoListarPorArea', 'uspOrdenTrabajoCrear', 'uspOrdenTrabajoActualizarDetalles', 'uspOrdenTrabajoActualizarEstado', 'uspOrdenTrabajoObtenerTodas', 'uspOrdenTrabajoObtenerAbiertas', 'uspDashboardProductividadPersonal', 'uspDashboardObtenerEstadisticas', 'uspActivoCrear', 'uspActivoActualizar', 'uspActivoAlternarEstado', 'uspActivoTraspasar', 'uspActivoClonarArbol', 'uspAtributoCatalogoEliminar', 'uspUnidadMedidaCrear', 'uspUnidadMedidaActualizar', 'uspUnidadMedidaEliminar', 'uspMarcaEliminar', 'uspPlanPreventivoCrear', 'uspPlanPreventivoObtenerTodos', 'uspGenerarOrdenTrabajoPreventivaMes', 'uspPlantillaActivoGuardarDesdeActivo', 'uspPlantillaActivoObtenerDetalle', 'uspPlantillaActivoInstanciar', 'uspReporteAveriaVincularOrdenTrabajo', 'uspEmpleadoCrear', 'uspEmpleadoActualizar', 'uspUsuarioObtenerParaLogin', 'uspUsuarioObtenerTodos', 'uspUsuarioObtenerPorId', 'uspUsuarioCrear', 'uspUsuarioActualizar', 'uspCatalogosObtener', 'uspSolicitudBajaCrear', 'uspSolicitudBajaObtenerPendientes', 'uspSolicitudBajaObtenerTodas', 'uspSolicitudBajaObtenerPendientePorActivo', 'uspSolicitudBajaAprobar', 'uspSolicitudBajaRechazar');
+   AND name IN ('uspAtributoCatalogoListar', 'uspAtributoCatalogoCrear', 'uspAtributoCatalogoActualizar', 'uspUnidadMedidaListar', 'uspMarcaListar', 'uspMarcaCrear', 'uspMarcaActualizar', 'uspPlantillaActivoListar', 'uspPlantillaActivoEliminar', 'uspReporteMantenimientosPorCentroCosto', 'uspReporteMantenimientosPorCentroCostoDetalle', 'uspLoginRegistrarFallo', 'uspSesionRegistrar', 'uspSesionVerificar', 'uspSesionCerrar', 'uspSesionForzarCierre', 'uspSesionControlPanelObtener', 'uspReporteOperacionRegistrar', 'uspReporteOperacionMetricas', 'uspReporteOperacionObtenerPorSemana', 'uspEquipoProcesoListarPorArea', 'uspOrdenTrabajoCrear', 'uspOrdenTrabajoActualizarDetalles', 'uspOrdenTrabajoActualizarEstado', 'uspOrdenTrabajoObtenerTodas', 'uspOrdenTrabajoObtenerAbiertas', 'uspDashboardProductividadPersonal', 'uspDashboardObtenerEstadisticas', 'uspActivoCrear', 'uspActivoActualizar', 'uspActivoAlternarEstado', 'uspActivoTraspasar', 'uspActivoClonarArbol', 'uspAtributoCatalogoEliminar', 'uspUnidadMedidaCrear', 'uspUnidadMedidaActualizar', 'uspUnidadMedidaEliminar', 'uspMarcaEliminar', 'uspPlanPreventivoCrear', 'uspPlanPreventivoObtenerTodos', 'uspGenerarOrdenTrabajoPreventivaMes', 'uspPlantillaActivoGuardarDesdeActivo', 'uspPlantillaActivoObtenerDetalle', 'uspPlantillaActivoInstanciar', 'uspReporteAveriaVincularOrdenTrabajo', 'uspEmpleadoCrear', 'uspEmpleadoActualizar', 'uspUsuarioObtenerParaLogin', 'uspUsuarioObtenerTodos', 'uspUsuarioObtenerPorId', 'uspUsuarioCrear', 'uspUsuarioActualizar', 'uspCatalogosObtener', 'uspSolicitudBajaCrear', 'uspSolicitudBajaObtenerPendientes', 'uspSolicitudBajaObtenerTodas', 'uspSolicitudBajaObtenerPendientePorActivo', 'uspSolicitudBajaAprobar', 'uspSolicitudBajaRechazar');
 GO
 
 PRINT N'>> ACTUALIZACIÓN CONSOLIDADA 2026-12-07 COMPLETADA CON ÉXITO.';

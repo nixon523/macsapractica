@@ -6,6 +6,7 @@ import '../../features/assets/presentation/viewmodels/asset_transfer_viewmodel.d
 import '../../features/assets/presentation/viewmodels/area_list_viewmodel.dart';
 import '../../features/assets/presentation/viewmodels/attribute_catalog_viewmodel.dart';
 import '../../features/auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
+import '../../features/auth_permissions/presentation/viewmodels/session_control_viewmodel.dart';
 import '../../features/auth_permissions/presentation/viewmodels/user_list_viewmodel.dart';
 import '../../features/auth_permissions/presentation/viewmodels/password_reset_alerts_viewmodel.dart';
 import '../../features/breakdown_reports/presentation/viewmodels/breakdown_alerts_viewmodel.dart';
@@ -19,9 +20,13 @@ import '../../features/work_orders/presentation/viewmodels/work_order_list_viewm
 import '../../features/work_orders/presentation/viewmodels/work_order_alerts_viewmodel.dart';
 import '../../features/employees/presentation/viewmodels/employee_list_viewmodel.dart';
 import '../../features/app_update/presentation/viewmodels/app_update_viewmodel.dart';
+import '../theme/theme_viewmodel.dart';
 import 'get_it.dart';
 
 final List<SingleChildWidget> appProviders = [
+  ChangeNotifierProvider<ThemeViewModel>(
+    create: (_) => getIt<ThemeViewModel>(),
+  ),
   ChangeNotifierProvider<AppUpdateViewModel>(
     create: (_) => getIt<AppUpdateViewModel>(),
   ),
@@ -51,6 +56,9 @@ final List<SingleChildWidget> appProviders = [
   ),
   ChangeNotifierProvider<UserListViewModel>(
     create: (_) => getIt<UserListViewModel>(),
+  ),
+  ChangeNotifierProvider<SessionControlViewModel>(
+    create: (_) => getIt<SessionControlViewModel>(),
   ),
   ChangeNotifierProvider<MyReportsViewModel>(
     create: (_) => getIt<MyReportsViewModel>(),

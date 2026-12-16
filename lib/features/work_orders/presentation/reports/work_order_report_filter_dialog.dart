@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/widgets/app_feedback.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../../../core/utils/universal_file_saver.dart';
@@ -368,13 +369,12 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final matchingCount = _filteredOrders.length;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: circularBorderRadius(16)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      backgroundColor: appColors.surfaceCard,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680, maxHeight: 720),
@@ -382,7 +382,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Cabecera del diálogo
-            _buildDialogHeader(isDark),
+            _buildDialogHeader(),
 
             // Contenido desplazable con filtros
             Expanded(
@@ -392,60 +392,60 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Sección 1: Periodo / Fechas
-                    _buildSectionTitle('1. Periodo y Rango de Fechas', Icons.date_range_rounded, isDark),
+                    _buildSectionTitle('1. Periodo y Rango de Fechas', Icons.date_range_rounded),
                     const SizedBox(height: 10),
-                    _buildDatePresetsRow(isDark),
+                    _buildDatePresetsRow(),
                     const SizedBox(height: 10),
-                    _buildDateRangeDisplay(isDark),
+                    _buildDateRangeDisplay(),
 
                     const SizedBox(height: 20),
 
                     // Sección 2: Área y Filtros Operativos
-                    _buildSectionTitle('2. Alcance Operativo (Área y Tipo)', Icons.tune_rounded, isDark),
+                    _buildSectionTitle('2. Alcance Operativo (Área y Tipo)', Icons.tune_rounded),
                     const SizedBox(height: 10),
-                    _buildAreaSelectorRow(isDark),
+                    _buildAreaSelectorRow(),
                     const SizedBox(height: 12),
-                    _buildWorkTypeSelectorRow(isDark),
+                    _buildWorkTypeSelectorRow(),
 
                     const SizedBox(height: 20),
 
                     // Sección 3: Estado y Prioridad
-                    _buildSectionTitle('3. Estado y Prioridad', Icons.filter_alt_rounded, isDark),
+                    _buildSectionTitle('3. Estado y Prioridad', Icons.filter_alt_rounded),
                     const SizedBox(height: 10),
-                    _buildStatusChips(isDark),
+                    _buildStatusChips(),
                     const SizedBox(height: 10),
-                    _buildPriorityChips(isDark),
+                    _buildPriorityChips(),
 
                     const SizedBox(height: 20),
 
                     // Sección 4: Búsqueda rápida
-                    _buildSearchBox(isDark),
+                    _buildSearchBox(),
                   ],
                 ),
               ),
             ),
 
             // Pie de página con contador y acciones de descarga
-            _buildDialogFooter(isDark, matchingCount),
+            _buildDialogFooter(matchingCount),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDialogHeader(bool isDark) {
+  Widget _buildDialogHeader() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0055A5),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: const BoxDecoration(
+        color: Color(0xFF0055A5),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(Icons.assessment_rounded, color: Colors.white, size: 22),
@@ -480,10 +480,13 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
     );
   }
 
-  Widget _buildSectionTitle(String title, IconData icon, bool isDark) {
+  Widget _buildSectionTitle(String title, IconData icon) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+
     return Row(
       children: [
-        Icon(icon, size: 16, color: const Color(0xFF0055A5)),
+        Icon(icon, size: 16, color: theme.colorScheme.primary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -491,7 +494,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white70 : const Color(0xFF1E293B),
+              color: appColors.textPrimary,
               letterSpacing: 0.2,
             ),
           ),
@@ -500,7 +503,8 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
     );
   }
 
-  Widget _buildDatePresetsRow(bool isDark) {
+  Widget _buildDatePresetsRow() {
+    final appColors = context.appColors;
     final presets = [
       ('hoy', 'Hoy'),
       ('ayer', 'Ayer'),
@@ -520,75 +524,91 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           selected: isSelected,
           onSelected: (_) => _applyDatePreset(p.$1),
           selectedColor: const Color(0xFF0055A5),
+          checkmarkColor: Colors.white,
           labelStyle: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+            color: isSelected ? Colors.white : appColors.textPrimary,
           ),
         );
       }).toList(),
     );
   }
 
-  Widget _buildDateRangeDisplay(bool isDark) {
+  Widget _buildDateRangeDisplay() {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
+
     return InkWell(
       onTap: _pickCustomDateRange,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+          color: appColors.surfaceElevated,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: _datePreset == 'personalizado' ? const Color(0xFF0055A5) : Colors.transparent,
+            color: _datePreset == 'personalizado' ? primary : Colors.transparent,
             width: 1.5,
           ),
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_month_outlined, size: 18, color: Color(0xFF0055A5)),
+            Icon(Icons.calendar_month_outlined, size: 18, color: primary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Rango Seleccionado: $_dateRangeLabel',
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: appColors.textPrimary,
+                ),
               ),
             ),
-            const Text(
+            Text(
               'Personalizar',
-              style: TextStyle(fontSize: 12, color: Color(0xFF0055A5), fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF0055A5)),
+            Icon(Icons.chevron_right_rounded, size: 16, color: primary),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildAreaSelectorRow(bool isDark) {
+  Widget _buildAreaSelectorRow() {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+
     return InkWell(
       onTap: _selectArea,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+          color: appColors.neutralSurface,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: appColors.borderStrong),
         ),
         child: Row(
           children: [
-            const Icon(Icons.apartment_rounded, size: 18, color: Color(0xFF0055A5)),
+            Icon(Icons.apartment_rounded, size: 18, color: theme.colorScheme.primary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Área Destino', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  Text('Área Destino', style: TextStyle(fontSize: 11, color: appColors.textMuted)),
                   Text(
                     _selectedAreaName ?? 'Todas las Áreas de Planta',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: appColors.textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -603,14 +623,15 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
                 }),
               )
             else
-              const Icon(Icons.search_rounded, size: 18, color: Colors.grey),
+              Icon(Icons.search_rounded, size: 18, color: appColors.textMuted),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildWorkTypeSelectorRow(bool isDark) {
+  Widget _buildWorkTypeSelectorRow() {
+    final appColors = context.appColors;
     final types = [
       ('todos', 'Todos los Tipos'),
       ('preventive', 'Preventivo'),
@@ -623,7 +644,7 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Tipo / Clasificación de OT:', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+        Text('Tipo / Clasificación de OT:', style: TextStyle(fontSize: 11.5, color: appColors.textMuted)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -635,10 +656,11 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
               selected: isSelected,
               onSelected: (_) => setState(() => _selectedWorkType = t.$1),
               selectedColor: const Color(0xFF0055A5),
+              checkmarkColor: Colors.white,
               labelStyle: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                color: isSelected ? Colors.white : appColors.textPrimary,
               ),
             );
           }).toList(),
@@ -647,7 +669,8 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
     );
   }
 
-  Widget _buildStatusChips(bool isDark) {
+  Widget _buildStatusChips() {
+    final appColors = context.appColors;
     final statuses = [
       (null, 'Todos los Estados'),
       (WorkOrderStatus.pending, 'Pendiente'),
@@ -667,17 +690,19 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           selected: isSelected,
           onSelected: (_) => setState(() => _selectedStatus = s.$1),
           selectedColor: const Color(0xFF0055A5),
+          checkmarkColor: Colors.white,
           labelStyle: TextStyle(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+            color: isSelected ? Colors.white : appColors.textPrimary,
           ),
         );
       }).toList(),
     );
   }
 
-  Widget _buildPriorityChips(bool isDark) {
+  Widget _buildPriorityChips() {
+    final appColors = context.appColors;
     final priorities = [
       (null, 'Todas las Prioridades'),
       (WorkOrderPriority.high, 'Alta'),
@@ -695,17 +720,20 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
           selected: isSelected,
           onSelected: (_) => setState(() => _selectedPriority = p.$1),
           selectedColor: const Color(0xFF0055A5),
+          checkmarkColor: Colors.white,
           labelStyle: TextStyle(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+            color: isSelected ? Colors.white : appColors.textPrimary,
           ),
         );
       }).toList(),
     );
   }
 
-  Widget _buildSearchBox(bool isDark) {
+  Widget _buildSearchBox() {
+    final appColors = context.appColors;
+
     return TextField(
       controller: _searchCtrl,
       decoration: InputDecoration(
@@ -714,16 +742,23 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
         hintStyle: const TextStyle(fontSize: 12),
         isDense: true,
         filled: true,
-        fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        fillColor: appColors.neutralSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
+          borderSide: BorderSide(color: appColors.borderStrong),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: appColors.borderStrong),
         ),
       ),
     );
   }
 
-  Widget _buildDialogFooter(bool isDark, int matchingCount) {
+  Widget _buildDialogFooter(int matchingCount) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = MediaQuery.sizeOf(context).width;
@@ -737,17 +772,17 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0055A5).withValues(alpha: 0.12),
+                  color: appColors.infoContainer,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '$matchingCount orden(es) a exportar',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0055A5),
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ),
@@ -761,11 +796,11 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
 
         final excelBtn = OutlinedButton.icon(
           onPressed: _isExporting ? null : _exportExcel,
-          icon: const Icon(Icons.table_view_rounded, size: 18, color: Color(0xFF107C41)),
+          icon: Icon(Icons.table_view_rounded, size: 18, color: appColors.success),
           label: const Text('Excel (.xlsx)', maxLines: 1, overflow: TextOverflow.ellipsis),
           style: OutlinedButton.styleFrom(
-            foregroundColor: isDark ? Colors.white : Colors.black87,
-            side: const BorderSide(color: Color(0xFF107C41)),
+            foregroundColor: appColors.textPrimary,
+            side: BorderSide(color: appColors.success),
             padding: EdgeInsets.symmetric(horizontal: isNarrow ? 8 : 14, vertical: 10),
           ),
         );
@@ -784,9 +819,9 @@ class _WorkOrderReportFilterDialogState extends State<WorkOrderReportFilterDialo
         return Container(
           padding: EdgeInsets.symmetric(horizontal: isNarrow ? 16 : 24, vertical: 12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+            color: appColors.neutralSurface,
             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-            border: Border(top: BorderSide(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0))),
+            border: Border(top: BorderSide(color: appColors.neutralBorder)),
           ),
           child: isNarrow
               ? Column(

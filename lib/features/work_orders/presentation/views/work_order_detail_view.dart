@@ -230,7 +230,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
             child: const Text('Volver'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Cancelar OT'),
           ),
@@ -258,7 +261,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AppDialog(
           maxWidth: 460,
-          icon: const Icon(Icons.pause_circle_outline, color: Color(0xFFD97706)),
+          icon: Icon(Icons.pause_circle_outline, color: ctx.appColors.warning),
           title: const Text('Pausar Trabajo'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -313,7 +316,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD97706)),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 if (selectedReason == 'Otro motivo...' && customCtrl.text.trim().isEmpty) {
                   AppFeedback.showWarning(ctx, 'Por favor escribe el motivo de la pausa.');
@@ -343,7 +349,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AppDialog(
           maxWidth: 460,
-          icon: const Icon(Icons.calendar_month_outlined, color: Color(0xFF0055A5)),
+          icon: Icon(Icons.calendar_month_outlined, color: Theme.of(ctx).colorScheme.primary),
           title: const Text('Reprogramar OT'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -455,7 +461,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
       context: context,
       builder: (ctx) => AppDialog(
         maxWidth: 460,
-        icon: const Icon(Icons.assignment_return_outlined, color: Color(0xFFDC2626)),
+        icon: Icon(Icons.assignment_return_outlined, color: ctx.appColors.danger),
         title: const Text('Reabrir Orden de Trabajo'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -467,9 +473,9 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
             ),
             if (hasPartialApproval) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Nota: al reabrir la orden, las aprobaciones parciales registradas se reiniciarán para una nueva doble validación.',
-                style: TextStyle(fontSize: 12, color: Color(0xFFB45309), fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 12, color: ctx.appColors.warning, fontWeight: FontWeight.w600),
               ),
             ],
             const SizedBox(height: 12),
@@ -489,7 +495,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               if (obsCtrl.text.trim().isEmpty) {
                 AppFeedback.showWarning(ctx, 'Debes ingresar las observaciones.');
@@ -560,7 +569,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AppDialog(
+        builder: (context, setDialogState) {
+          final appColors = context.appColors;
+          final primary = Theme.of(context).colorScheme.primary;
+          return AppDialog(
           maxWidth: 520,
           title: const Text('Informe Técnico de Ejecución'),
           content: Column(
@@ -571,21 +583,21 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: appColors.neutralSurface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: appColors.neutralBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.schedule_outlined, size: 18, color: Color(0xFF475569)),
+                    Icon(Icons.schedule_outlined, size: 18, color: appColors.textSecondary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Tiempo activo calculado: ${calculatedHours.toStringAsFixed(2)} h · Personal: ${getTechCount() > 0 ? getTechCount() : 1} técnico(s)',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
+                          color: appColors.textPrimary,
                         ),
                       ),
                     ),
@@ -620,9 +632,9 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: appColors.neutralSurface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: appColors.neutralBorder),
                 ),
                 child: SwitchListTile(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -631,7 +643,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                     isCompleted
                         ? 'La orden cumplió a cabalidad con lo solicitado.'
                         : 'Hubo pendientes o no se completó totalmente.',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 11.5, color: appColors.textMuted),
                   ),
                   value: isCompleted,
                   onChanged: (val) => setDialogState(() => isCompleted = val),
@@ -651,14 +663,14 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                 ),
               ],
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Firmas del Informe Técnico',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Color(0xFF0F172A)),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: appColors.textPrimary),
               ),
               const SizedBox(height: 2),
               Text(
                 'Registra al personal ejecutor. Las firmas de Calidad / Inocuidad y Jefatura de Mantenimiento se estampan automáticamente al aprobar la orden.',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 11, color: appColors.textMuted),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -670,7 +682,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   isDense: true,
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.people_alt_outlined, size: 18, color: Color(0xFF0055A5)),
+                    icon: Icon(Icons.people_alt_outlined, size: 18, color: primary),
                     tooltip: 'Seleccionar / Modificar técnicos del catálogo',
                     onPressed: () async {
                       final empVm = context.read<EmployeeListViewModel>();
@@ -699,7 +711,7 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                                 return CheckboxListTile(
                                   value: isChecked,
                                   dense: true,
-                                  activeColor: const Color(0xFF0055A5),
+                                  activeColor: Theme.of(ctx).colorScheme.primary,
                                   title: Text(t.fullName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                                   subtitle: Text(t.position, style: const TextStyle(fontSize: 11)),
                                   onChanged: (val) {
@@ -721,7 +733,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
                               FilledButton(
-                                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0055A5),
+                                  foregroundColor: Colors.white,
+                                ),
                                 onPressed: () {
                                   setDialogState(() {
                                     mtnCtrl.text = currentTechs.join(', ');
@@ -742,16 +757,16 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               TextField(
                 controller: qualityDisplayCtrl,
                 readOnly: true,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                style: TextStyle(fontSize: 13, color: appColors.textSecondary),
                 decoration: InputDecoration(
                   labelText: 'Calidad / Inocuidad (Aprobación)',
                   hintText: 'Pendiente · Se registra al aprobar Calidad',
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: BorderSide(color: appColors.neutralBorder),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   isDense: true,
@@ -761,16 +776,16 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               TextField(
                 controller: mtnHeadDisplayCtrl,
                 readOnly: true,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                style: TextStyle(fontSize: 13, color: appColors.textSecondary),
                 decoration: InputDecoration(
                   labelText: 'Jefatura de Mantenimiento (Aprobación)',
                   hintText: 'Pendiente · Se registra al aprobar Mantenimiento',
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: BorderSide(color: appColors.neutralBorder),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   isDense: true,
@@ -784,7 +799,10 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0055A5)),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0055A5),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 if (workDoneCtrl.text.trim().isEmpty) {
                   AppFeedback.showWarning(
@@ -805,7 +823,8 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
               child: const Text('Enviar Informe a Revisión'),
             ),
           ],
-        ),
+        );
+        },
       ),
     );
 
@@ -887,15 +906,16 @@ class _WorkOrderDetailViewState extends State<WorkOrderDetailView> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
+                              color: context.appColors.surfaceElevated,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
+                            child: Text(
                               'REG.GMC-MTN-001',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'monospace',
+                                color: context.appColors.textSecondary,
                               ),
                             ),
                           ),
@@ -1009,42 +1029,45 @@ class _WorkOrderDetail extends StatelessWidget {
   void _showImageDialog(BuildContext context, String imageUrl) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            InteractiveViewer(
-              clipBehavior: Clip.none,
-              minScale: 0.5,
-              maxScale: 4.0,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  color: Colors.black87,
-                  constraints: const BoxConstraints(maxWidth: 800, maxHeight: 600),
-                  child: AssetImageWidget(
-                    imageData: imageUrl,
-                    fit: BoxFit.contain,
+      builder: (ctx) {
+        final appColors = ctx.appColors;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(16),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              InteractiveViewer(
+                clipBehavior: Clip.none,
+                minScale: 0.5,
+                maxScale: 4.0,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    color: appColors.surfaceCard,
+                    constraints: const BoxConstraints(maxWidth: 800, maxHeight: 600),
+                    child: AssetImageWidget(
+                      imageData: imageUrl,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 10,
-              right: 10,
-              child: CircleAvatar(
-                backgroundColor: Colors.black54,
-                child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.of(ctx).pop(),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: CircleAvatar(
+                  backgroundColor: appColors.surfaceElevated,
+                  child: IconButton(
+                    icon: Icon(Icons.close, color: appColors.textPrimary),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1056,15 +1079,15 @@ class _WorkOrderDetail extends StatelessWidget {
     final statusColor = switch (order.status) {
       WorkOrderStatus.pending => appColors.warning,
       WorkOrderStatus.inProgress => primary,
-      WorkOrderStatus.paused => const Color(0xFF475569),
+      WorkOrderStatus.paused => appColors.textSecondary,
       WorkOrderStatus.reviewPending => primary,
       WorkOrderStatus.completed => appColors.success,
-      WorkOrderStatus.cancelled => const Color(0xFF64748B),
+      WorkOrderStatus.cancelled => appColors.textMuted,
       WorkOrderStatus.unfulfilled => appColors.danger,
-      WorkOrderStatus.rescheduled => const Color(0xFF475569),
+      WorkOrderStatus.rescheduled => appColors.textSecondary,
     };
     final priorityColor = switch (order.priority) {
-      WorkOrderPriority.low => const Color(0xFF475569),
+      WorkOrderPriority.low => appColors.textSecondary,
       WorkOrderPriority.medium => appColors.warning,
       WorkOrderPriority.high => appColors.danger,
     };
@@ -1085,9 +1108,9 @@ class _WorkOrderDetail extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
+            color: appColors.surfaceCard,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey.shade300, width: 0.8),
+            border: Border.all(color: appColors.neutralBorder, width: 0.8),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1119,10 +1142,11 @@ class _WorkOrderDetail extends StatelessWidget {
                           children: [
                             Text(
                               order.displayCorrelative,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'monospace',
+                                color: appColors.textPrimary,
                               ),
                             ),
                             _Tag(
@@ -1145,24 +1169,24 @@ class _WorkOrderDetail extends StatelessWidget {
                                 label: order.preventiveScheduleId != null && order.preventiveScheduleId!.isNotEmpty
                                     ? 'Preventivo: ${order.preventiveScheduleId}'
                                     : 'Mantenimiento Preventivo',
-                                color: const Color(0xFF0055A5),
+                                color: primary,
                               )
                             else
                               _Tag(
                                 label: order.reportId != null && order.reportId!.isNotEmpty
                                     ? 'Avería #${order.reportId}'
                                     : 'Mantenimiento Correctivo',
-                                color: const Color(0xFFD97706),
+                                color: appColors.warning,
                               ),
                             if (order.esPersonalExterno)
-                              const _Tag(
+                              _Tag(
                                 label: 'Personal Externo (Contratista)',
-                                color: Color(0xFF475569),
+                                color: appColors.textSecondary,
                               ),
                             if (order.createdAt != null)
                               Text(
                                 'Emitida: ${order.createdAt!.day.toString().padLeft(2, '0')}/${order.createdAt!.month.toString().padLeft(2, '0')}/${order.createdAt!.year}',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                style: TextStyle(fontSize: 12, color: appColors.textMuted),
                               ),
                           ],
                         ),
@@ -1188,9 +1212,9 @@ class _WorkOrderDetail extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.05),
+                      color: appColors.infoContainer,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFF0055A5).withValues(alpha: 0.25)),
+                      border: Border.all(color: primary.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       children: [
@@ -1212,17 +1236,17 @@ class _WorkOrderDetail extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.photo_camera_outlined, size: 15, color: Color(0xFF0055A5)),
+                                  Icon(Icons.photo_camera_outlined, size: 15, color: primary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
                                       order.reportId != null && order.reportId!.isNotEmpty
                                           ? 'Evidencia de Avería #${order.reportId}'
                                           : 'Evidencia Fotográfica de la Falla',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF0055A5),
+                                        color: primary,
                                       ),
                                     ),
                                   ),
@@ -1231,13 +1255,13 @@ class _WorkOrderDetail extends StatelessWidget {
                               const SizedBox(height: 3),
                               Text(
                                 'Fotografía capturada al reportar la incidencia. Toca para examinar en detalle.',
-                                style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                style: TextStyle(fontSize: 11, color: appColors.textMuted),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(Icons.zoom_in, color: Color(0xFF0055A5), size: 22),
+                        Icon(Icons.zoom_in, color: primary, size: 22),
                       ],
                     ),
                   ),
@@ -1272,9 +1296,10 @@ class _WorkOrderDetail extends StatelessWidget {
         // Tarjeta de Materiales y Refacciones
         Card(
           elevation: 0,
+          color: appColors.surfaceCard,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
-            side: BorderSide(color: Colors.grey.shade300, width: 0.8),
+            side: BorderSide(color: appColors.neutralBorder, width: 0.8),
           ),
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -1285,10 +1310,10 @@ class _WorkOrderDetail extends StatelessWidget {
                   children: [
                     Icon(Icons.inventory_2_outlined, size: 18, color: theme.colorScheme.primary),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Materiales, Refacciones y Herramientas',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: appColors.textPrimary),
                       ),
                     ),
                   ],
@@ -1299,13 +1324,13 @@ class _WorkOrderDetail extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
+                      color: appColors.neutralSurface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: appColors.neutralBorder),
                     ),
                     child: Text(
                       'Sin materiales ni refacciones registrados en esta orden.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 12, color: appColors.textMuted),
                     ),
                   )
                 else
@@ -1316,7 +1341,7 @@ class _WorkOrderDetail extends StatelessWidget {
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          border: idx > 0 ? Border(top: BorderSide(color: Colors.grey.shade200)) : null,
+                          border: idx > 0 ? Border(top: BorderSide(color: appColors.neutralBorder)) : null,
                         ),
                         child: Row(
                           children: [
@@ -1334,16 +1359,16 @@ class _WorkOrderDetail extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Expanded(child: Text(mat.description, style: const TextStyle(fontSize: 13))),
+                            Expanded(child: Text(mat.description, style: TextStyle(fontSize: 13, color: appColors.textPrimary))),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
+                                color: appColors.surfaceElevated,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '${mat.quantity} ${mat.unit}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: appColors.textPrimary),
                               ),
                             ),
                           ],
@@ -1364,22 +1389,22 @@ class _WorkOrderDetail extends StatelessWidget {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
-              side: const BorderSide(color: Color(0xFF86EFAC), width: 1.2),
+              side: BorderSide(color: appColors.success.withValues(alpha: 0.4), width: 1.2),
             ),
-            color: const Color(0xFFF0FDF4),
+            color: appColors.successContainer,
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF16A34A), size: 20),
-                      SizedBox(width: 8),
+                      Icon(Icons.assignment_turned_in_outlined, color: appColors.success, size: 20),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Informe de Mantenimiento Ejecutado',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF14532D)),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: appColors.onSuccessContainer),
                         ),
                       ),
                     ],
@@ -1397,10 +1422,8 @@ class _WorkOrderDetail extends StatelessWidget {
                     _InfoTile(
                       icon: Icons.timer_outlined,
                       label: 'Tiempo Real Invertido',
-                      value: '${order.actualHours} horas' +
-                          (order.minutosPausaAcumulados > 0
-                              ? ' (${order.minutosPausaAcumulados} min pausados)'
-                              : ''),
+                      value:
+                          '${order.actualHours} horas${order.minutosPausaAcumulados > 0 ? ' (${order.minutosPausaAcumulados} min pausados)' : ''}',
                     ),
                   if (order.fechaInicioReal != null)
                     _InfoTile(
@@ -1465,6 +1488,7 @@ class _WorkOrderDetail extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF0055A5),
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
                 onPressed: isProcessing ? null : onStart,
@@ -1500,7 +1524,7 @@ class _WorkOrderDetail extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 38),
               child: TextButton.icon(
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFDC2626),
+                  foregroundColor: appColors.danger,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 ),
                 onPressed: isProcessing ? null : onCancel,
@@ -1540,7 +1564,7 @@ class _WorkOrderDetail extends StatelessWidget {
                         order.fechaInicioReal != null
                             ? 'Iniciado: ${_formatDateTime(order.fechaInicioReal)}${order.minutosPausaAcumulados > 0 ? ' (${order.minutosPausaAcumulados} min pausados)' : ''}'
                             : 'El contador de tiempo está corriendo.',
-                        style: const TextStyle(color: Color(0xFF334155), fontSize: 12),
+                        style: TextStyle(color: appColors.textSecondary, fontSize: 12),
                       ),
                     ],
                   ),
@@ -1554,6 +1578,7 @@ class _WorkOrderDetail extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: appColors.success,
+                  foregroundColor: appColors.onSuccess,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
                 onPressed: isProcessing ? null : onFinishReport,
@@ -1574,7 +1599,8 @@ class _WorkOrderDetail extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 42),
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFE65100),
+                          foregroundColor: appColors.warning,
+                          side: BorderSide(color: appColors.warning.withValues(alpha: 0.5)),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: isProcessing ? null : onPause,
@@ -1606,32 +1632,32 @@ class _WorkOrderDetail extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
+              color: appColors.warningContainer,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFDBA74)),
+              border: Border.all(color: appColors.warning.withValues(alpha: 0.4)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.pause_circle_filled, color: Color(0xFFC2410C), size: 24),
+                Icon(Icons.pause_circle_filled, color: appColors.warning, size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Trabajo Pausado',
-                        style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFC2410C), fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.w600, color: appColors.warning, fontSize: 13),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Motivo: ${order.motivoPausa ?? "Sin motivo especificado"}',
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: appColors.onWarningContainer),
                       ),
                       if (order.fechaUltimaPausa != null)
                         Text(
                           'Pausado desde: ${_formatDateTime(order.fechaUltimaPausa)}',
-                          style: TextStyle(color: Colors.grey.shade700, fontSize: 11.5),
+                          style: TextStyle(color: appColors.textSecondary, fontSize: 11.5),
                         ),
                     ],
                   ),
@@ -1645,6 +1671,7 @@ class _WorkOrderDetail extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF0055A5),
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
                 onPressed: isProcessing ? null : onResume,
@@ -1679,9 +1706,9 @@ class _WorkOrderDetail extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: appColors.surfaceCard,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: appColors.neutralBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1692,35 +1719,35 @@ class _WorkOrderDetail extends StatelessWidget {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'Aprobaciones para Cierre',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F172A),
+                        color: appColors.textPrimary,
                         fontSize: 13.5,
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: appColors.surfaceElevated,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '${order.approvalCount}/2 completadas',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
+                          color: appColors.textSecondary,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Se requiere la validación de Calidad / Inocuidad y de Jefatura de Mantenimiento en cualquier orden para cerrar la OT.',
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 12, height: 1.35),
+                  style: TextStyle(color: appColors.textMuted, fontSize: 12, height: 1.35),
                 ),
                 const SizedBox(height: 12),
                 _ApprovalStepTile(
@@ -1748,6 +1775,7 @@ class _WorkOrderDetail extends StatelessWidget {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF0055A5),
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         ),
                         onPressed: isProcessing ? null : onApproveQuality,
@@ -1767,6 +1795,7 @@ class _WorkOrderDetail extends StatelessWidget {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF0055A5),
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         ),
                         onPressed: isProcessing ? null : onApproveMaintenance,
@@ -1790,8 +1819,8 @@ class _WorkOrderDetail extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 42),
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF334155),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor: appColors.textSecondary,
+                          side: BorderSide(color: appColors.borderStrong),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: isProcessing ? null : onReopen,
@@ -1804,8 +1833,8 @@ class _WorkOrderDetail extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 42),
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF334155),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor: appColors.textSecondary,
+                          side: BorderSide(color: appColors.borderStrong),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: isProcessing ? null : onFinishReport,
@@ -1842,7 +1871,7 @@ class _WorkOrderDetail extends StatelessWidget {
                       if (order.scheduledDate != null)
                         Text(
                           'Nueva Fecha: ${_formatDateTime(order.scheduledDate)}',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: appColors.textPrimary),
                         ),
                     ],
                   ),
@@ -1856,6 +1885,7 @@ class _WorkOrderDetail extends StatelessWidget {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF0055A5),
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
                 onPressed: isProcessing ? null : onStart,
@@ -1890,32 +1920,32 @@ class _WorkOrderDetail extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
+              color: appColors.successContainer,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF86EFAC)),
+              border: Border.all(color: appColors.success.withValues(alpha: 0.4)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.verified, color: Color(0xFF16A34A), size: 24),
+                Icon(Icons.verified, color: appColors.success, size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Orden de Trabajo Aprobada y Cerrada',
-                        style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF14532D), fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.w600, color: appColors.onSuccessContainer, fontSize: 13),
                       ),
                       if (order.aprobadoPorNombreUsuario != null)
                         Text(
                           'Mantenimiento: ${order.aprobadoPorNombreUsuario}${order.aprobadoEn != null ? " (${_formatDateTime(order.aprobadoEn)})" : ""}',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF15803D)),
+                          style: TextStyle(fontSize: 12, color: appColors.success),
                         ),
                       if (order.aprobadoCalidadPorNombreUsuario != null)
                         Text(
                           'Calidad: ${order.aprobadoCalidadPorNombreUsuario}${order.aprobadoCalidadEn != null ? " (${_formatDateTime(order.aprobadoCalidadEn)})" : ""}',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF15803D)),
+                          style: TextStyle(fontSize: 12, color: appColors.success),
                         ),
                     ],
                   ),
@@ -1944,19 +1974,22 @@ class _ApprovalStepTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: appColors.neutralSurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: appColors.neutralBorder),
       ),
       child: Row(
         children: [
           Icon(
             approved ? Icons.check_circle : Icons.radio_button_unchecked,
             size: 17,
-            color: approved ? const Color(0xFF0055A5) : const Color(0xFF94A3B8),
+            color: approved ? primary : appColors.textMuted,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1965,10 +1998,10 @@ class _ApprovalStepTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F172A),
+                    color: appColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -1978,7 +2011,7 @@ class _ApprovalStepTile extends StatelessWidget {
                       : 'Pendiente de firma',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: approved ? const Color(0xFF334155) : const Color(0xFF64748B),
+                    color: approved ? appColors.textSecondary : appColors.textMuted,
                   ),
                 ),
               ],
@@ -1990,7 +2023,7 @@ class _ApprovalStepTile extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: approved ? const Color(0xFF0055A5) : const Color(0xFF94A3B8),
+              color: approved ? primary : appColors.textMuted,
             ),
           ),
         ],
@@ -2053,6 +2086,8 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: LayoutBuilder(
@@ -2063,7 +2098,7 @@ class _InfoTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, size: 16, color: Colors.grey.shade600),
+                    Icon(icon, size: 16, color: appColors.textMuted),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -2071,7 +2106,7 @@ class _InfoTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade700,
+                          color: appColors.textSecondary,
                         ),
                       ),
                     ),
@@ -2081,7 +2116,11 @@ class _InfoTile extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 24, top: 2),
                   child: Text(
                     value,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: appColors.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -2091,19 +2130,23 @@ class _InfoTile extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 16, color: Colors.grey.shade600),
+              Icon(icon, size: 16, color: appColors.textMuted),
               const SizedBox(width: 8),
               SizedBox(
                 width: 140,
                 child: Text(
                   label,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: appColors.textSecondary),
                 ),
               ),
               Expanded(
                 child: Text(
                   value,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: appColors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -2139,10 +2182,11 @@ class _Tag extends StatelessWidget {
 
 String _formatDateTime(DateTime? dt) {
   if (dt == null) return '';
-  final d = dt.day.toString().padLeft(2, '0');
-  final m = dt.month.toString().padLeft(2, '0');
-  final y = dt.year;
-  final hh = dt.hour.toString().padLeft(2, '0');
-  final mm = dt.minute.toString().padLeft(2, '0');
+  final local = dt.toLocal();
+  final d = local.day.toString().padLeft(2, '0');
+  final m = local.month.toString().padLeft(2, '0');
+  final y = local.year;
+  final hh = local.hour.toString().padLeft(2, '0');
+  final mm = local.minute.toString().padLeft(2, '0');
   return '$d/$m/$y $hh:$mm';
 }

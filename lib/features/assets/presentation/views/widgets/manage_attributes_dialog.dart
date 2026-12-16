@@ -61,6 +61,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
   Widget build(BuildContext context) {
     final vm = context.watch<AttributeCatalogViewModel>();
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final media = MediaQuery.of(context);
     final width = responsiveDialogWidth(context, 620);
     final isMobile = media.size.width < 500;
@@ -70,8 +71,13 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
     );
 
     return Dialog(
+      backgroundColor: appColors.surfaceCard,
+      surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -94,7 +100,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      color: appColors.infoContainer,
                       borderRadius: AppRadius.allMd,
                     ),
                     child: Icon(
@@ -104,12 +110,13 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Catálogo de Atributos, Unidades y Marcas',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
+                        color: appColors.textPrimary,
                       ),
                     ),
                   ),
@@ -254,7 +261,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 query.isEmpty
                     ? 'No hay atributos técnicos registrados.'
                     : 'No se encontraron atributos para "$query".',
-                style: const TextStyle(color: Colors.grey),
+                style: TextStyle(color: context.appColors.textMuted),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -299,9 +306,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                           attr.description!.isNotEmpty)
                         attr.description!,
                     ].join(' • '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: Colors.black54,
+                      color: context.appColors.textMuted,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -322,10 +329,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                         onPressed: () => _openAttributeForm(attr),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline,
                           size: 18,
-                          color: Colors.red,
+                          color: context.appColors.danger,
                         ),
                         tooltip: 'Eliminar del catálogo',
                         visualDensity: isMobile
@@ -378,7 +385,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 query.isEmpty
                     ? 'No hay unidades de medida registradas.'
                     : 'No se encontraron unidades para "$query".',
-                style: const TextStyle(color: Colors.grey),
+                style: TextStyle(color: context.appColors.textMuted),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -390,6 +397,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (ctx, index) {
                 final unit = filtered[index];
+                final appColors = context.appColors;
                 return ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.symmetric(
@@ -404,11 +412,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
+                      color: appColors.surfaceElevated,
                       borderRadius: AppRadius.allSm,
-                      border: Border.all(color: Colors.black12),
+                      border: Border.all(color: appColors.neutralBorder),
                     ),
                     child: Text(
                       unit.code,
@@ -443,10 +449,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                         onPressed: () => _openUnitForm(unit),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline,
                           size: 18,
-                          color: Colors.red,
+                          color: appColors.danger,
                         ),
                         tooltip: 'Eliminar unidad',
                         visualDensity: isMobile
@@ -597,7 +603,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: ctx.appColors.danger,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Eliminar'),
           ),
@@ -706,7 +714,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: ctx.appColors.danger,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Eliminar'),
           ),
@@ -754,7 +764,7 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                 query.isEmpty
                     ? 'No hay marcas registradas en el catálogo.'
                     : 'No se encontraron marcas para "$query".',
-                style: const TextStyle(color: Colors.grey),
+                style: TextStyle(color: context.appColors.textMuted),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -800,9 +810,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                   subtitle: subtitleParts.isNotEmpty
                       ? Text(
                           subtitleParts.join(' • '),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.black54,
+                            color: context.appColors.textMuted,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -824,10 +834,10 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
                         onPressed: () => _openBrandForm(brand),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline,
                           size: 18,
-                          color: Colors.red,
+                          color: context.appColors.danger,
                         ),
                         tooltip: 'Eliminar del catálogo',
                         visualDensity: isMobile
@@ -938,7 +948,9 @@ class _ManageAttributesDialogState extends State<ManageAttributesDialog>
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: ctx.appColors.danger,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Eliminar'),
           ),

@@ -7,6 +7,9 @@ abstract final class ApiEndpoints {
   static const String passwordResetRequests = '/autenticacion/solicitudes-reinicio-password';
   static String resolvePasswordReset(dynamic id) =>
       '/autenticacion/solicitudes-reinicio-password/$id/resolver';
+  static const String userSessions = '/autenticacion/sesiones';
+  static String forceCloseSession(dynamic id) =>
+      '/autenticacion/sesiones/$id/cerrar';
   static const String androidVersion = '/app/version-android';
   static const String downloadApk = '/app/descargar-apk';
 

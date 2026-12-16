@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 
 import '../../../domain/entities/dashboard_analytics.dart';
@@ -23,6 +24,7 @@ class DashboardInteractiveChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
     final points = viewModel.chartPoints;
     final selectedIndex = viewModel.selectedChartPointIndex;
     final activePoint = (selectedIndex != null && selectedIndex < points.length)
@@ -31,9 +33,9 @@ class DashboardInteractiveChart extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appColors.surfaceCard,
         borderRadius: AppRadius.allMd,
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: appColors.neutralBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -47,7 +49,7 @@ class DashboardInteractiveChart extends StatelessWidget {
         children: [
           // 1. Cabecera con Título y Selector de Periodo
           _buildHeader(context),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          Divider(height: 1, thickness: 1, color: appColors.neutralBorder),
 
           // 2. Barra de Leyenda Interactiva y KPIs de Resumen
           _buildLegendAndSummaryBar(context),
@@ -60,7 +62,7 @@ class DashboardInteractiveChart extends StatelessWidget {
 
           // 4. Detalle / Tooltip Interactivo del Punto Seleccionado
           if (activePoint != null) ...[
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+            Divider(height: 1, thickness: 1, color: appColors.neutralBorder),
             _buildInteractiveDetailCard(context, activePoint),
           ],
         ],
@@ -70,6 +72,8 @@ class DashboardInteractiveChart extends StatelessWidget {
 
   /// Encabezado con título, filtro de tipo OT y selectores de periodo
   Widget _buildHeader(BuildContext context) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
     final subtitle = switch (viewModel.workOrderFilter) {
       DashboardWorkOrderFilter.corrective =>
         'Balance 1:1 · Averías vs OTs Correctivas (cierre real)',
@@ -96,13 +100,13 @@ class DashboardInteractiveChart extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
                       borderRadius: AppRadius.allSm,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.bar_chart_rounded,
                       size: 18,
-                      color: Color(0xFF0055A5),
+                      color: theme.colorScheme.primary,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -110,20 +114,20 @@ class DashboardInteractiveChart extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Balance Operativo y Flujo de Mantenimiento',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: appColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF64748B),
+                            color: appColors.textMuted,
                           ),
                         ),
                       ],
@@ -136,9 +140,9 @@ class DashboardInteractiveChart extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: appColors.surfaceElevated,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: appColors.neutralBorder),
                 ),
                 child: Wrap(
                   spacing: 2,
@@ -176,7 +180,7 @@ class DashboardInteractiveChart extends StatelessWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.white : Colors.transparent,
+                          color: isSelected ? appColors.surfaceCard : Colors.transparent,
                           borderRadius: AppRadius.allSm,
                           boxShadow: isSelected
                               ? [
@@ -197,8 +201,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                                 Icons.date_range_outlined,
                                 size: 12,
                                 color: isSelected
-                                    ? const Color(0xFF0055A5)
-                                    : const Color(0xFF64748B),
+                                    ? theme.colorScheme.primary
+                                    : appColors.textMuted,
                               ),
                               const SizedBox(width: 3),
                             ],
@@ -210,8 +214,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                                     ? FontWeight.bold
                                     : FontWeight.w500,
                                 color: isSelected
-                                    ? const Color(0xFF0F172A)
-                                    : const Color(0xFF64748B),
+                                    ? appColors.textPrimary
+                                    : appColors.textMuted,
                               ),
                             ),
                           ],
@@ -246,13 +250,13 @@ class DashboardInteractiveChart extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: active
-                            ? const Color(0xFF0055A5)
-                            : const Color(0xFFF1F5F9),
+                            ? theme.colorScheme.primary
+                            : appColors.surfaceElevated,
                         borderRadius: AppRadius.allMd,
                         border: Border.all(
                           color: active
-                              ? const Color(0xFF0055A5)
-                              : const Color(0xFFE2E8F0),
+                              ? theme.colorScheme.primary
+                              : appColors.neutralBorder,
                         ),
                       ),
                       child: Text(
@@ -262,8 +266,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                           fontWeight:
                               active ? FontWeight.w600 : FontWeight.w500,
                           color: active
-                              ? Colors.white
-                              : const Color(0xFF475569),
+                              ? theme.colorScheme.onPrimary
+                              : appColors.textSecondary,
                         ),
                       ),
                     ),
@@ -272,10 +276,10 @@ class DashboardInteractiveChart extends StatelessWidget {
               ),
               Text(
                 viewModel.activePeriodDescription,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
+                  color: appColors.textSecondary,
                 ),
               ),
             ],
@@ -287,22 +291,23 @@ class DashboardInteractiveChart extends StatelessWidget {
 
   /// Leyenda interactiva que permite ocultar o mostrar series
   Widget _buildLegendAndSummaryBar(BuildContext context) {
+    final appColors = context.appColors;
     final rate = viewModel.overallResolutionRate;
     final rateText =
         rate != null ? 'Efectividad: ${rate.toStringAsFixed(0)}%' : 'Efectividad: —';
     final rateColor = rate == null
-        ? const Color(0xFF64748B)
+        ? appColors.textMuted
         : (rate >= 70
-            ? const Color(0xFF15803D)
-            : (rate >= 40 ? const Color(0xFFB45309) : const Color(0xFFDC2626)));
+            ? appColors.success
+            : (rate >= 40 ? appColors.warning : appColors.danger));
     final rateBg = rate == null
-        ? const Color(0xFFF1F5F9)
+        ? appColors.surfaceElevated
         : (rate >= 70
-            ? const Color(0xFFF0FDF4)
-            : (rate >= 40 ? const Color(0xFFFFFBEB) : const Color(0xFFFEF2F2)));
+            ? appColors.successContainer
+            : (rate >= 40 ? appColors.warningContainer : appColors.dangerContainer));
 
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: appColors.neutralSurface,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -318,23 +323,26 @@ class DashboardInteractiveChart extends StatelessWidget {
               if (viewModel.workOrderFilter !=
                   DashboardWorkOrderFilter.preventive)
                 _buildSeriesToggle(
+                  appColors: appColors,
                   label: 'Averías',
                   count: viewModel.totalAveriasInPeriod,
-                  color: const Color(0xFFDC2626),
+                  color: appColors.danger,
                   isActive: viewModel.showAveriasSeries,
                   onTap: viewModel.toggleAveriasSeries,
                 ),
               _buildSeriesToggle(
+                appColors: appColors,
                 label: 'OTs Abiertas',
                 count: viewModel.totalPendingInPeriod,
-                color: const Color(0xFFB45309),
+                color: appColors.warning,
                 isActive: viewModel.showPendingSeries,
                 onTap: viewModel.togglePendingSeries,
               ),
               _buildSeriesToggle(
+                appColors: appColors,
                 label: 'OTs Completadas',
                 count: viewModel.totalCompletedInPeriod,
-                color: const Color(0xFF15803D),
+                color: appColors.success,
                 isActive: viewModel.showCompletedSeries,
                 onTap: viewModel.toggleCompletedSeries,
               ),
@@ -348,18 +356,18 @@ class DashboardInteractiveChart extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: appColors.dangerContainer,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(
-                        color: const Color(0xFFDC2626).withValues(alpha: 0.3),
+                        color: appColors.danger.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Text(
                       'Sin OT: ${viewModel.totalUnassignedBreakdownsInPeriod}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFDC2626),
+                        color: appColors.danger,
                       ),
                     ),
                   ),
@@ -371,16 +379,16 @@ class DashboardInteractiveChart extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: appColors.surfaceElevated,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: appColors.borderStrong),
                     ),
                     child: Text(
                       'Canceladas: ${viewModel.totalCancelledInPeriod}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+                        color: appColors.textSecondary,
                       ),
                     ),
                   ),
@@ -425,6 +433,7 @@ class DashboardInteractiveChart extends StatelessWidget {
 
   /// Toggle interactivo para encender/apagar una serie
   Widget _buildSeriesToggle({
+    required AppColors appColors,
     required String label,
     required int count,
     required Color color,
@@ -446,7 +455,7 @@ class DashboardInteractiveChart extends StatelessWidget {
                 color: isActive ? color : color.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(2),
                 border: Border.all(
-                  color: isActive ? color : const Color(0xFF94A3B8),
+                  color: isActive ? color : appColors.textMuted,
                   width: 1,
                 ),
               ),
@@ -458,8 +467,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
                 color: isActive
-                    ? const Color(0xFF334155)
-                    : const Color(0xFF94A3B8),
+                    ? appColors.textSecondary
+                    : appColors.textMuted,
               ),
             ),
             Text(
@@ -467,7 +476,7 @@ class DashboardInteractiveChart extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.bold,
-                color: isActive ? color : const Color(0xFF94A3B8),
+                color: isActive ? color : appColors.textMuted,
               ),
             ),
           ],
@@ -482,13 +491,16 @@ class DashboardInteractiveChart extends StatelessWidget {
     List<DashboardChartPoint> points,
     int? selectedIndex,
   ) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
+
     if (points.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 180,
         child: Center(
           child: Text(
             'No hay datos registrados para este periodo.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            style: TextStyle(fontSize: 12, color: appColors.textMuted),
           ),
         ),
       );
@@ -538,9 +550,9 @@ class DashboardInteractiveChart extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _buildGridLine('$maxValue'),
-                          _buildGridLine('${(maxValue / 2).ceil()}'),
-                          _buildGridLine('0'),
+                          _buildGridLine(appColors, '$maxValue'),
+                          _buildGridLine(appColors, '${(maxValue / 2).ceil()}'),
+                          _buildGridLine(appColors, '0'),
                         ],
                       ),
                     ),
@@ -558,18 +570,18 @@ class DashboardInteractiveChart extends StatelessWidget {
                             child: InkWell(
                               onTap: () => viewModel.selectChartPoint(index),
                               borderRadius: AppRadius.allSm,
-                              hoverColor: const Color(0xFFF8FAFC),
+                              hoverColor: appColors.surfaceElevated.withValues(alpha: 0.5),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 2),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFF0055A5).withValues(alpha: 0.08)
+                                      ? theme.colorScheme.primary.withValues(alpha: 0.10)
                                       : Colors.transparent,
                                   borderRadius: AppRadius.allSm,
                                   border: isSelected
                                       ? Border.all(
-                                          color: const Color(0xFF0055A5)
-                                              .withValues(alpha: 0.3),
+                                          color: theme.colorScheme.primary
+                                              .withValues(alpha: 0.35),
                                         )
                                       : null,
                                 ),
@@ -583,7 +595,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                                         value: point.averiasCount,
                                         maxValue: maxValue,
                                         maxHeight: chartHeight - 16,
-                                        color: const Color(0xFFDC2626),
+                                        color: appColors.danger,
+                                        emptyColor: appColors.neutralBorder,
                                       ),
 
                                     // Barra 2: OTs Pendientes
@@ -592,7 +605,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                                         value: point.pendingWorkOrdersCount,
                                         maxValue: maxValue,
                                         maxHeight: chartHeight - 16,
-                                        color: const Color(0xFFB45309),
+                                        color: appColors.warning,
+                                        emptyColor: appColors.neutralBorder,
                                       ),
 
                                     // Barra 3: OTs Completadas
@@ -601,7 +615,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                                         value: point.completedWorkOrdersCount,
                                         maxValue: maxValue,
                                         maxHeight: chartHeight - 16,
-                                        color: const Color(0xFF15803D),
+                                        color: appColors.success,
+                                        emptyColor: appColors.neutralBorder,
                                       ),
                                   ],
                                 ),
@@ -633,8 +648,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                         fontWeight:
                             isSelected ? FontWeight.bold : FontWeight.w500,
                         color: isSelected
-                            ? const Color(0xFF0055A5)
-                            : const Color(0xFF64748B),
+                            ? theme.colorScheme.primary
+                            : appColors.textMuted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -658,23 +673,23 @@ class DashboardInteractiveChart extends StatelessWidget {
   }
 
   /// Línea horizontal de referencia
-  Widget _buildGridLine(String label) {
+  Widget _buildGridLine(AppColors appColors, String label) {
     return Row(
       children: [
         SizedBox(
           width: 22,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 9, color: Color(0xFFCBD5E1)),
+            style: TextStyle(fontSize: 9, color: appColors.textMuted),
             textAlign: TextAlign.right,
           ),
         ),
         const SizedBox(width: 6),
-        const Expanded(
+        Expanded(
           child: Divider(
             height: 1,
             thickness: 0.8,
-            color: Color(0xFFF1F5F9),
+            color: appColors.neutralBorder,
           ),
         ),
       ],
@@ -687,6 +702,7 @@ class DashboardInteractiveChart extends StatelessWidget {
     required int maxValue,
     required double maxHeight,
     required Color color,
+    required Color emptyColor,
   }) {
     final barHeight = value > 0 ? (value / maxValue) * maxHeight : 2.0;
 
@@ -700,7 +716,7 @@ class DashboardInteractiveChart extends StatelessWidget {
           width: 6.5,
           height: barHeight.clamp(2.0, maxHeight),
           decoration: BoxDecoration(
-            color: value > 0 ? color : const Color(0xFFE2E8F0),
+            color: value > 0 ? color : emptyColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
           ),
         ),
@@ -713,6 +729,8 @@ class DashboardInteractiveChart extends StatelessWidget {
     BuildContext context,
     DashboardChartPoint point,
   ) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
     final rate = point.resolutionRate;
     final hasActivity = point.hasWorkload;
     final isGood = rate != null && rate >= 70.0;
@@ -720,8 +738,8 @@ class DashboardInteractiveChart extends StatelessWidget {
         ? 'Efectividad: ${rate.toStringAsFixed(0)}%'
         : 'Efectividad: —';
     final rateColor = rate == null
-        ? const Color(0xFF64748B)
-        : (isGood ? const Color(0xFF15803D) : const Color(0xFFB45309));
+        ? appColors.textMuted
+        : (isGood ? appColors.success : appColors.warning);
 
     final openDetails = <String>[
       if (point.waitingWorkOrdersCount > 0)
@@ -738,7 +756,7 @@ class DashboardInteractiveChart extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(12),
-      color: const Color(0xFFF8FAFC),
+      color: appColors.neutralSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -751,8 +769,8 @@ class DashboardInteractiveChart extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF0055A5),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -761,10 +779,10 @@ class DashboardInteractiveChart extends StatelessWidget {
                       child: Text(
                         'Detalle del corte: ${point.label} (${point.sublabel})',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: appColors.textPrimary,
                         ),
                       ),
                     ),
@@ -792,7 +810,7 @@ class DashboardInteractiveChart extends StatelessWidget {
                 _buildMetricChip(
                   label: 'Averías Reportadas',
                   value: '${point.averiasCount}',
-                  color: const Color(0xFFDC2626),
+                  color: appColors.danger,
                 ),
               if (point.unassignedBreakdownsCount > 0 &&
                   viewModel.workOrderFilter !=
@@ -800,23 +818,23 @@ class DashboardInteractiveChart extends StatelessWidget {
                 _buildMetricChip(
                   label: 'Sin OT Asignada',
                   value: '${point.unassignedBreakdownsCount}',
-                  color: const Color(0xFFDC2626),
+                  color: appColors.danger,
                 ),
               _buildMetricChip(
                 label: 'OTs Abiertas',
                 value: '${point.pendingWorkOrdersCount}',
-                color: const Color(0xFFB45309),
+                color: appColors.warning,
               ),
               _buildMetricChip(
                 label: 'OTs Completadas (cierre)',
                 value: '${point.completedWorkOrdersCount}',
-                color: const Color(0xFF15803D),
+                color: appColors.success,
               ),
               if (point.cancelledWorkOrdersCount > 0)
                 _buildMetricChip(
                   label: 'Canceladas',
                   value: '${point.cancelledWorkOrdersCount}',
-                  color: const Color(0xFF64748B),
+                  color: appColors.textMuted,
                 ),
             ],
           ),
@@ -825,9 +843,9 @@ class DashboardInteractiveChart extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Desglose abiertas: ${openDetails.join(' · ')}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: Color(0xFFB45309),
+                color: appColors.warning,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -845,10 +863,10 @@ class DashboardInteractiveChart extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               color: !hasActivity
-                  ? const Color(0xFF64748B)
+                  ? appColors.textMuted
                   : (isGood
-                      ? const Color(0xFF15803D)
-                      : const Color(0xFFB45309)),
+                      ? appColors.success
+                      : appColors.warning),
             ),
           ),
         ],

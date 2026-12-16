@@ -885,7 +885,7 @@ class _MaintenanceAnalyticsDashboardViewState
           ),
 
           // Detalle interactivo del mes seleccionado
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, thickness: 1, color: context.appColors.neutralBorder),
           _buildMonthDetailCallout(selectedMonth, isDark),
         ],
       ),
@@ -899,16 +899,16 @@ class _MaintenanceAnalyticsDashboardViewState
           width: 50,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 9, color: Color(0xFFCBD5E1)),
+            style: TextStyle(fontSize: 9, color: context.appColors.textMuted),
             textAlign: TextAlign.right,
           ),
         ),
         const SizedBox(width: 8),
-        const Expanded(
+        Expanded(
           child: Divider(
             height: 1,
             thickness: 0.8,
-            color: Color(0xFFF1F5F9),
+            color: context.appColors.neutralBorder,
           ),
         ),
       ],
@@ -1038,23 +1038,23 @@ class _MaintenanceAnalyticsDashboardViewState
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          Divider(height: 1, thickness: 1, color: context.appColors.neutralBorder),
 
           // Tabla
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
               headingRowColor: WidgetStateProperty.all(
-                isDark ? const Color(0xFF334155) : const Color(0xFFF8FAFC),
+                context.appColors.neutralSurface,
               ),
-              headingTextStyle: const TextStyle(
+              headingTextStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: context.appColors.textMuted,
               ),
-              dataTextStyle: const TextStyle(
+              dataTextStyle: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF1E293B),
+                color: context.appColors.textPrimary,
               ),
               horizontalMargin: 16,
               columnSpacing: 24,
@@ -1106,15 +1106,15 @@ class _MaintenanceAnalyticsDashboardViewState
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF2F2),
+                                color: context.appColors.dangerContainer,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 '${s.averiasCriticas} crít.',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFDC2626),
+                                  color: context.appColors.danger,
                                 ),
                               ),
                             ),
@@ -1165,19 +1165,20 @@ class _MaintenanceAnalyticsDashboardViewState
   }
 
   Widget _buildRiskLevelBadge(SeasonalityStat s) {
+    final appColors = context.appColors;
     if (s.totalAverias == 0) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF4),
+          color: appColors.successContainer,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: const Text(
+        child: Text(
           'Óptimo',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF15803D),
+            color: appColors.success,
           ),
         ),
       );
@@ -1187,15 +1188,15 @@ class _MaintenanceAnalyticsDashboardViewState
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: appColors.dangerContainer,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: const Text(
+        child: Text(
           'Pico Crítico',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFDC2626),
+            color: appColors.danger,
           ),
         ),
       );
@@ -1204,15 +1205,15 @@ class _MaintenanceAnalyticsDashboardViewState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: appColors.warningContainer,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Text(
+      child: Text(
         'Moderado',
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
-          color: Color(0xFFB45309),
+          color: appColors.warning,
         ),
       ),
     );

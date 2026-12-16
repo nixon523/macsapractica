@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../../../assets/presentation/views/widgets/asset_image_widget.dart';
@@ -235,10 +236,10 @@ class _MyReportsViewState extends State<MyReportsView> {
                 child: switch (vm.viewState) {
                   MyReportsViewState.initial ||
                   MyReportsViewState.loading =>
-                    const Center(
+                    Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Color(0xFF0055A5),
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   MyReportsViewState.error => Center(
@@ -522,7 +523,7 @@ class _MyReportsViewState extends State<MyReportsView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF0055A5)),
+            Icon(Icons.calendar_today_outlined, size: 15, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -532,12 +533,12 @@ class _MyReportsViewState extends State<MyReportsView> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: context.appColors.textPrimary,
                 ),
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF94A3B8)),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: context.appColors.textMuted),
           ],
         ),
       ),
@@ -546,12 +547,14 @@ class _MyReportsViewState extends State<MyReportsView> {
 
   PopupMenuItem<String> _buildPopupItem(String value, String text, IconData icon) {
     final isSelected = _selectedPreset == value;
+    final primary = Theme.of(context).colorScheme.primary;
+    final muted = context.appColors.textMuted;
 
     return PopupMenuItem<String>(
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: isSelected ? const Color(0xFF0055A5) : const Color(0xFF64748B)),
+          Icon(icon, size: 16, color: isSelected ? primary : muted),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -559,12 +562,12 @@ class _MyReportsViewState extends State<MyReportsView> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF0055A5) : null,
+                color: isSelected ? primary : null,
               ),
             ),
           ),
           if (isSelected)
-            const Icon(Icons.check_rounded, size: 16, color: Color(0xFF0055A5)),
+            Icon(Icons.check_rounded, size: 16, color: primary),
         ],
       ),
     );
@@ -708,36 +711,38 @@ class _CleanMyReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
     final (sevColor, sevText) = switch (report.severity) {
-      BreakdownSeverity.low => (const Color(0xFF475569), 'Baja'),
-      BreakdownSeverity.medium => (const Color(0xFFB45309), 'Media'),
-      BreakdownSeverity.high => (const Color(0xFFDC2626), 'Alta / Urgente'),
+      BreakdownSeverity.low => (appColors.textSecondary, 'Baja'),
+      BreakdownSeverity.medium => (appColors.warning, 'Media'),
+      BreakdownSeverity.high => (appColors.danger, 'Alta / Urgente'),
     };
 
     final (statusText, statusColor, statusBg) = switch (report.status) {
       BreakdownReportStatus.reported => (
           'En Revisión',
-          const Color(0xFFB45309),
-          const Color(0xFFFFFBEB),
+          appColors.warning,
+          appColors.warningContainer,
         ),
       BreakdownReportStatus.inWorkOrder => (
           report.workOrderId != null ? 'OT Asignada: ${report.workOrderId}' : 'En Orden de Trabajo',
-          const Color(0xFF0055A5),
-          const Color(0xFFEFF6FF),
+          primary,
+          appColors.infoContainer,
         ),
       BreakdownReportStatus.resolved => (
           'Resuelta',
-          const Color(0xFF15803D),
-          const Color(0xFFF0FDF4),
+          appColors.success,
+          appColors.successContainer,
         ),
       BreakdownReportStatus.rejected => (
           'Rechazada',
-          const Color(0xFF64748B),
-          const Color(0xFFF8FAFC),
+          appColors.textMuted,
+          appColors.neutralSurface,
         ),
     };
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final cardBg = appColors.surfaceCard;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -981,7 +986,7 @@ class _CleanMyReportCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 10),
-                              const Flexible(
+                              Flexible(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
@@ -989,8 +994,8 @@ class _CleanMyReportCard extends StatelessWidget {
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.photo_camera_outlined, size: 14, color: Color(0xFF0055A5)),
-                                        SizedBox(width: 4),
+                                        Icon(Icons.photo_camera_outlined, size: 14, color: primary),
+                                        const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
                                             'Fotografía de Avería',
@@ -999,24 +1004,24 @@ class _CleanMyReportCard extends StatelessWidget {
                                             style: TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF0055A5),
+                                              color: primary,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    SizedBox(height: 2),
+                                    const SizedBox(height: 2),
                                     Text(
                                       'Toca para inspeccionar en pantalla completa',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                      style: TextStyle(fontSize: 10.5, color: appColors.textMuted),
                                     ),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Icon(Icons.zoom_in, size: 16, color: Color(0xFF0055A5)),
+                              Icon(Icons.zoom_in, size: 16, color: primary),
                             ],
                           ),
                         ),
@@ -1060,24 +1065,24 @@ class _CleanMyReportCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                color: appColors.infoContainer,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.assignment_outlined, size: 12, color: Color(0xFF0055A5)),
+                                  Icon(Icons.assignment_outlined, size: 12, color: primary),
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
                                       'OT: ${report.workOrderId}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: 'monospace',
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF0055A5),
+                                        color: primary,
                                       ),
                                     ),
                                   ),

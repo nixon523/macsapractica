@@ -62,6 +62,27 @@ class WorkOrderModel extends WorkOrder {
       return null;
     }
 
+    DateTime? parseUtcDate(dynamic d) {
+      if (d == null) return null;
+      if (d is DateTime) return d.toLocal();
+      try {
+        final dynamic res = (d as dynamic).toDate();
+        if (res is DateTime) return res.toLocal();
+      } catch (_) {
+        if (d is String) {
+          final str = d.trim();
+          if (str.isEmpty) return null;
+          final hasOffset =
+              str.endsWith('Z') ||
+              str.endsWith('z') ||
+              RegExp(r'[+-]\d{2}:\d{2}$').hasMatch(str);
+          final normalized = hasOffset ? str : '${str.replaceFirst(' ', 'T')}Z';
+          return DateTime.tryParse(normalized)?.toLocal();
+        }
+      }
+      return null;
+    }
+
     final id = docId ??
         (map['correlativeNumber'] ??
                 map['WorkOrderNumber'] ??
@@ -250,18 +271,18 @@ class WorkOrderModel extends WorkOrder {
           ?.toString(),
       createdByUserId: (map['createdByUserId'] ?? map['CreatedByUserId'])?.toString(),
       createdByUserName: (map['createdByUserName'] ?? map['CreatedByUserName'])?.toString(),
-      createdAt: parseDate(map['createdAt'] ?? map['CreatedAt']),
-      fechaInicioReal: parseDate(map['fechaInicioReal'] ?? map['FechaInicioReal']),
-      fechaFinReal: parseDate(map['fechaFinReal'] ?? map['FechaFinReal']),
+      createdAt: parseUtcDate(map['createdAt'] ?? map['CreatedAt']),
+      fechaInicioReal: parseUtcDate(map['fechaInicioReal'] ?? map['FechaInicioReal']),
+      fechaFinReal: parseUtcDate(map['fechaFinReal'] ?? map['FechaFinReal']),
       minutosPausaAcumulados: (map['minutosPausaAcumulados'] ?? map['MinutosPausaAcumulados'] as num?)?.toInt() ?? 0,
-      fechaUltimaPausa: parseDate(map['fechaUltimaPausa'] ?? map['FechaUltimaPausa']),
+      fechaUltimaPausa: parseUtcDate(map['fechaUltimaPausa'] ?? map['FechaUltimaPausa']),
       motivoPausa: (map['motivoPausa'] ?? map['MotivoPausa'])?.toString(),
       aprobadoPorUsuarioId: (map['aprobadoPorUsuarioId'] ?? map['AprobadoPorUsuarioId'] as num?)?.toInt(),
       aprobadoPorNombreUsuario: (map['aprobadoPorNombreUsuario'] ?? map['AprobadoPorNombreUsuario'])?.toString(),
-      aprobadoEn: parseDate(map['aprobadoEn'] ?? map['AprobadoEn']),
+      aprobadoEn: parseUtcDate(map['aprobadoEn'] ?? map['AprobadoEn']),
       aprobadoCalidadPorUsuarioId: (map['aprobadoCalidadPorUsuarioId'] ?? map['AprobadoCalidadPorUsuarioId'] as num?)?.toInt(),
       aprobadoCalidadPorNombreUsuario: (map['aprobadoCalidadPorNombreUsuario'] ?? map['AprobadoCalidadPorNombreUsuario'])?.toString(),
-      aprobadoCalidadEn: parseDate(map['aprobadoCalidadEn'] ?? map['AprobadoCalidadEn']),
+      aprobadoCalidadEn: parseUtcDate(map['aprobadoCalidadEn'] ?? map['AprobadoCalidadEn']),
       esPersonalExterno: isExternal,
       assignedEmployeeIds: empIds,
     );

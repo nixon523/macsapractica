@@ -1,5 +1,6 @@
 import '../entities/app_user.dart';
 import '../entities/user_role.dart';
+import '../entities/user_session_overview.dart';
 
 abstract class AuthRepository {
   Future<AppUser?> login({required String username, required String password});
@@ -57,4 +58,14 @@ abstract class AuthRepository {
     required String username,
     String? details,
   });
+
+  /// Obtiene el panel de control de sesiones (en línea, ranking de uso e historial).
+  Future<SessionControlOverview> getSessionControlOverview({
+    DateTime? startDate,
+    DateTime? endDate,
+    int limit = 250,
+  });
+
+  /// Cierra remotamente una sesión activa por parte de un administrador.
+  Future<bool> forceCloseSession(int sessionId);
 }

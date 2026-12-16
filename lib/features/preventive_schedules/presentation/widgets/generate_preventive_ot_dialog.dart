@@ -267,16 +267,16 @@ class _GeneratePreventiveOtDialogState
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.event_note, size: 18, color: Color(0xFF475569)),
-                              SizedBox(width: 8),
+                              Icon(Icons.event_note, size: 18, color: appColors.textSecondary),
+                              const SizedBox(width: 8),
                               Text(
                                 'Periodo Objetivo:',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: Color(0xFF334155),
+                                  color: appColors.textPrimary,
                                 ),
                               ),
                             ],
@@ -295,14 +295,14 @@ class _GeneratePreventiveOtDialogState
 
                     return Row(
                       children: [
-                        const Icon(Icons.event_note, size: 20, color: Color(0xFF475569)),
+                        Icon(Icons.event_note, size: 20, color: appColors.textSecondary),
                         const SizedBox(width: 10),
-                        const Text(
+                        Text(
                           'Periodo Objetivo:',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: Color(0xFF334155),
+                            color: appColors.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -324,10 +324,10 @@ class _GeneratePreventiveOtDialogState
                   Expanded(
                     child: Text(
                       'Tareas a Realizar en este Periodo (${includedActs.isNotEmpty ? includedActs.length : (canGenerate ? 1 : 0)}):',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
-                        color: Color(0xFF1F2937),
+                        color: appColors.textPrimary,
                       ),
                     ),
                   ),
@@ -361,16 +361,16 @@ class _GeneratePreventiveOtDialogState
                               children: [
                                 Text(
                                   '${act.childAssetName} (${act.childAssetId})',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1F2937),
+                                    color: appColors.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   act.description,
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                                  style: TextStyle(fontSize: 11.5, color: appColors.textSecondary),
                                 ),
                                 const SizedBox(height: 4),
                                 Wrap(
@@ -439,24 +439,24 @@ class _GeneratePreventiveOtDialogState
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Icon(Icons.do_not_disturb_on_outlined, color: Color(0xFF64748B), size: 17),
+                    Icon(Icons.do_not_disturb_on_outlined, color: appColors.textMuted, size: 17),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'Tareas Excluidas para este Periodo (${excludedActs.length}):',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 12.5,
-                          color: Color(0xFF475569),
+                          color: appColors.textSecondary,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Estas tareas tienen frecuencias mayores (trimestral, semestral, anual) y no corresponden a este mes:',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 11, color: appColors.textMuted),
                 ),
                 const SizedBox(height: 6),
                 ...excludedActs.map((act) {
@@ -477,9 +477,9 @@ class _GeneratePreventiveOtDialogState
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 1),
-                                child: Icon(Icons.schedule, size: 15, color: Color(0xFF64748B)),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Icon(Icons.schedule, size: 15, color: appColors.textMuted),
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -488,7 +488,7 @@ class _GeneratePreventiveOtDialogState
                                   children: [
                                     Text(
                                       '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                                      style: TextStyle(fontSize: 11, color: appColors.textSecondary),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -501,12 +501,12 @@ class _GeneratePreventiveOtDialogState
                           )
                         : Row(
                             children: [
-                              const Icon(Icons.schedule, size: 15, color: Color(0xFF64748B)),
+                              Icon(Icons.schedule, size: 15, color: appColors.textMuted),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   '[${act.childAssetId}] ${act.childAssetName}: ${act.description}',
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                                  style: TextStyle(fontSize: 11, color: appColors.textSecondary),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -521,9 +521,9 @@ class _GeneratePreventiveOtDialogState
               // Sección 3: Materiales Consolidados
               if (includedMaterials.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Materiales y Repuestos Consolidados:',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFF334155)),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: appColors.textPrimary),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -547,14 +547,14 @@ class _GeneratePreventiveOtDialogState
                   borderRadius: AppRadius.allMd,
                   border: Border.all(color: appColors.neutralBorder),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.lock_clock, size: 18, color: Color(0xFF475569)),
-                    SizedBox(width: 8),
+                    Icon(Icons.lock_clock, size: 18, color: appColors.textSecondary),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'La Orden de Trabajo se creará en estado "Pendiente" y asignará automáticamente el tipo Preventivo Programado.',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                        style: TextStyle(fontSize: 11, color: appColors.textSecondary),
                       ),
                     ),
                   ],

@@ -1023,17 +1023,17 @@ class _CleanPreventiveCardState extends State<_CleanPreventiveCard> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: appColors.surfaceElevated,
                                     borderRadius: AppRadius.allSm,
                                     border: Border.all(color: appColors.neutralBorder),
                                   ),
                                   child: Text(
                                     schedule.id,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'monospace',
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF1F2937),
+                                      color: appColors.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -2029,10 +2029,10 @@ class _CreatePreventivePlanDialogState
                                     children: [
                                       Icon(Icons.public, size: 18, color: primary),
                                       const SizedBox(width: 8),
-                                      const Flexible(
+                                      Flexible(
                                         child: Text(
                                           'Plan Transversal (Multiactivo entre Áreas)',
-                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: appColors.textPrimary),
                                         ),
                                       ),
                                     ],
@@ -2645,7 +2645,7 @@ class _CreatePreventivePlanDialogState
                                                     style: TextStyle(
                                                       fontSize: 13,
                                                       fontWeight: FontWeight.bold,
-                                                      color: draft.isSelected ? const Color(0xFF1F2937) : const Color(0xFF94A3B8),
+                                                      color: draft.isSelected ? appColors.textPrimary : appColors.textMuted,
                                                     ),
                                                   ),
                                                 ),
@@ -2855,12 +2855,12 @@ class _CreatePreventivePlanDialogState
                                                   runSpacing: 4,
                                                   children: act.materials.map((m) {
                                                     return Chip(
-                                                      backgroundColor: const Color(0xFFF1F5F9),
+                                                      backgroundColor: appColors.surfaceElevated,
                                                       side: BorderSide(color: appColors.neutralBorder),
                                                       shape: const RoundedRectangleBorder(borderRadius: AppRadius.allSm),
                                                       label: Text(
                                                         '${m.quantity} ${m.unit} - ${m.name}',
-                                                        style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                                                        style: TextStyle(fontSize: 11, color: appColors.textSecondary),
                                                       ),
                                                       onDeleted: () => setState(() => act.materials.remove(m)),
                                                     );
@@ -2978,10 +2978,10 @@ class _CreatePreventivePlanDialogState
                                 runSpacing: 4,
                                 children: _materials.map((m) {
                                   return Chip(
-                                    backgroundColor: const Color(0xFFF1F5F9),
+                                    backgroundColor: appColors.surfaceElevated,
                                     side: BorderSide(color: appColors.neutralBorder),
                                     shape: const RoundedRectangleBorder(borderRadius: AppRadius.allSm),
-                                    label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                                    label: Text('${m.quantity} ${m.unit} - ${m.name}', style: TextStyle(fontSize: 11, color: appColors.textSecondary)),
                                     onDeleted: () => setState(() => _materials.remove(m)),
                                   );
                                 }).toList(),
@@ -3229,14 +3229,14 @@ class _AmendPreventivePlanDialogState
                     borderRadius: AppRadius.allMd,
                     border: Border.all(color: appColors.neutralBorder),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.lock_outline, size: 18, color: Color(0xFF475569)),
-                      SizedBox(width: 8),
+                      Icon(Icons.lock_outline, size: 18, color: appColors.textSecondary),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Política de Integridad: Este plan preventivo solo puede ser alterado con autorización de Gerencia.',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: appColors.textPrimary),
                         ),
                       ),
                     ],
@@ -3411,10 +3411,10 @@ class _AmendPreventivePlanDialogState
                     runSpacing: 2,
                     children: _materials.map((m) {
                       return Chip(
-                        backgroundColor: const Color(0xFFF1F5F9),
+                        backgroundColor: appColors.surfaceElevated,
                         side: BorderSide(color: appColors.neutralBorder),
                         shape: const RoundedRectangleBorder(borderRadius: AppRadius.allSm),
-                        label: Text('${m.quantity} ${m.unit} - ${m.name}', style: const TextStyle(fontSize: 10, color: Color(0xFF475569))),
+                        label: Text('${m.quantity} ${m.unit} - ${m.name}', style: TextStyle(fontSize: 10, color: appColors.textSecondary)),
                         onDeleted: () => setState(() => _materials.remove(m)),
                       );
                     }).toList(),
@@ -3548,7 +3548,7 @@ class _AuthorizeStatusChangeDialogState
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isPausing ? appColors.onWarningContainer : const Color(0xFF334155),
+                        color: isPausing ? appColors.onWarningContainer : appColors.textPrimary,
                       ),
                     ),
                   ),

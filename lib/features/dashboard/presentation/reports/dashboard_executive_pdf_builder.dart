@@ -655,10 +655,10 @@ class DashboardExecutivePdfBuilder {
               7: pw.FixedColumnWidth(28),
               8: pw.FixedColumnWidth(28),
               9: pw.FixedColumnWidth(30),
-              10: pw.FixedColumnWidth(48),
+              10: pw.FixedColumnWidth(58),
             }
           : const {
-              0: pw.FixedColumnWidth(58),
+              0: pw.FixedColumnWidth(62),
               1: pw.FlexColumnWidth(2.3),
               2: pw.FixedColumnWidth(46),
               3: pw.FlexColumnWidth(1.5),
@@ -668,7 +668,7 @@ class DashboardExecutivePdfBuilder {
               7: pw.FixedColumnWidth(34),
               8: pw.FixedColumnWidth(34),
               9: pw.FixedColumnWidth(36),
-              10: pw.FixedColumnWidth(56),
+              10: pw.FixedColumnWidth(66),
             },
       children: [
         pw.TableRow(
@@ -709,17 +709,11 @@ class DashboardExecutivePdfBuilder {
                 fontSize: fontSize,
                 align: pw.TextAlign.left,
               ),
-              pw.Padding(
-                padding: _tightPadding,
-                child: pw.Center(
-                  child: PdfReportStyle.buildStatusChip(
-                    item.isProcessEquipment ? 'Proceso' : 'General',
-                    item.isProcessEquipment
-                        ? PdfReportStyle.accentRed
-                        : PdfReportStyle.slate,
-                    fontSize: isPortrait ? 5.6 : 6.0,
-                  ),
-                ),
+              _textCell(
+                item.isProcessEquipment ? 'Proceso' : 'General',
+                fontSize: fontSize,
+                bold: item.isProcessEquipment,
+                align: pw.TextAlign.center,
               ),
               _textCell(
                 wo.esPersonalExterno

@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import '../../core/audio/notification_sound.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/session_manager.dart';
+import '../theme/theme_viewmodel.dart';
 import '../../core/notifications/local_notification_service.dart';
 import '../../core/notifications/notification_queue.dart';
 import '../../features/app_update/data/datasources/app_update_remote_datasource.dart';
@@ -72,8 +73,11 @@ import '../../features/auth_permissions/domain/usecases/request_password_reset_u
 import '../../features/auth_permissions/domain/usecases/reset_password_temporary_usecase.dart';
 import '../../features/auth_permissions/domain/usecases/toggle_user_disabled_usecase.dart';
 import '../../features/auth_permissions/domain/usecases/update_user_usecase.dart';
+import '../../features/auth_permissions/domain/usecases/get_session_control_overview_usecase.dart';
+import '../../features/auth_permissions/domain/usecases/force_close_session_usecase.dart';
 import '../../features/auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../features/auth_permissions/presentation/viewmodels/password_reset_alerts_viewmodel.dart';
+import '../../features/auth_permissions/presentation/viewmodels/session_control_viewmodel.dart';
 import '../../features/auth_permissions/presentation/viewmodels/user_list_viewmodel.dart';
 import '../../features/breakdown_reports/data/datasources/breakdown_report_remote_datasource.dart';
 import '../../features/breakdown_reports/data/repositories/breakdown_report_repository_impl.dart';
@@ -150,6 +154,9 @@ Future<void> configureDependencies() async {
   }
   getIt.registerLazySingleton<SessionManager>(
     () => SessionManager.instance,
+  );
+  getIt.registerLazySingleton<ThemeViewModel>(
+    () => ThemeViewModel(),
   );
   getIt.registerLazySingleton<ApiClient>(
     () => ApiClient(
@@ -359,6 +366,12 @@ Future<void> configureDependencies() async {
     () => RequestPasswordResetUseCase(getIt<AuthRepository>()),
   );
   getIt.registerLazySingleton(
+    () => GetSessionControlOverviewUseCase(getIt<AuthRepository>()),
+  );
+  getIt.registerLazySingleton(
+    () => ForceCloseSessionUseCase(getIt<AuthRepository>()),
+  );
+  getIt.registerLazySingleton(
     () => FindAssetBySerialUseCase(getIt<AssetRepository>()),
   );
   getIt.registerLazySingleton(
@@ -431,6 +444,12 @@ Future<void> configureDependencies() async {
       loginUseCase: getIt<LoginUseCase>(),
       changePasswordUseCase: getIt<ChangePasswordUseCase>(),
       requestPasswordResetUseCase: getIt<RequestPasswordResetUseCase>(),
+    ),
+  );
+  getIt.registerLazySingleton<SessionControlViewModel>(
+    () => SessionControlViewModel(
+      getOverviewUseCase: getIt<GetSessionControlOverviewUseCase>(),
+      forceCloseSessionUseCase: getIt<ForceCloseSessionUseCase>(),
     ),
   );
   getIt.registerFactory<AssetListViewModel>(

@@ -270,18 +270,14 @@ class AssetAreaInventoryPdfBuilder {
                   ),
                 ),
               ),
-              pw.Padding(
-                padding:
-                    const pw.EdgeInsets.symmetric(horizontal: 2.5, vertical: 2.5),
-                child: pw.Center(
-                  child: PdfReportStyle.buildStatusChip(
-                    a.esEquipoProceso ? 'SÍ' : 'NO',
-                    a.esEquipoProceso
-                        ? PdfReportStyle.primaryBlue
-                        : PdfReportStyle.slate,
-                    fontSize: isPortrait ? 5.6 : 6.1,
-                  ),
-                ),
+              _cell(
+                a.esEquipoProceso ? 'Sí' : 'No',
+                bold: a.esEquipoProceso,
+                fontSize: cellFontSize,
+                color: a.esEquipoProceso
+                    ? PdfReportStyle.darkBlue
+                    : PdfReportStyle.slate,
+                align: pw.TextAlign.center,
               ),
               _cell(
                 '${a.availabilityPercentage.toStringAsFixed(1)}%',

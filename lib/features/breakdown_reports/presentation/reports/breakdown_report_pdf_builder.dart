@@ -145,23 +145,23 @@ class BreakdownReportPdfBuilder {
 
     final columnWidths = isPortrait
         ? const <int, pw.TableColumnWidth>{
-            0: pw.FixedColumnWidth(48),
+            0: pw.FixedColumnWidth(54),
             1: pw.FlexColumnWidth(2.0),
             2: pw.FlexColumnWidth(1.1),
-            3: pw.FixedColumnWidth(42),
-            4: pw.FixedColumnWidth(48),
+            3: pw.FixedColumnWidth(46),
+            4: pw.FixedColumnWidth(56),
             5: pw.FlexColumnWidth(1.3),
             6: pw.FixedColumnWidth(50),
-            7: pw.FixedColumnWidth(50),
+            7: pw.FixedColumnWidth(52),
             8: pw.FlexColumnWidth(1.3),
-            9: pw.FlexColumnWidth(2.4),
+            9: pw.FlexColumnWidth(2.3),
           }
         : const <int, pw.TableColumnWidth>{
-            0: pw.FixedColumnWidth(65),
+            0: pw.FixedColumnWidth(66),
             1: pw.FlexColumnWidth(2.0),
             2: pw.FlexColumnWidth(1.2),
-            3: pw.FixedColumnWidth(50),
-            4: pw.FixedColumnWidth(55),
+            3: pw.FixedColumnWidth(52),
+            4: pw.FixedColumnWidth(62),
             5: pw.FlexColumnWidth(1.4),
             6: pw.FixedColumnWidth(58),
             7: pw.FixedColumnWidth(58),
@@ -174,6 +174,7 @@ class BreakdownReportPdfBuilder {
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfReportStyle.borderColor, width: 0.5),
+      defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
       columnWidths: columnWidths,
       children: [
         // Fila Encabezado con Azul Corporativo sólido y texto blanco (repetible en páginas 2+)
@@ -353,7 +354,7 @@ class BreakdownReportPdfBuilder {
     final (label, color) = switch (severity) {
       BreakdownSeverity.high => ('Alta', PdfReportStyle.accentRed),
       BreakdownSeverity.medium => ('Media', PdfReportStyle.amber),
-      BreakdownSeverity.low => ('Baja', PdfReportStyle.emerald),
+      BreakdownSeverity.low => ('Baja', PdfReportStyle.slate),
     };
 
     return PdfReportStyle.buildStatusChip(

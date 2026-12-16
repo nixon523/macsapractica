@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 
@@ -34,6 +35,8 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
     final media = MediaQuery.of(context);
     final screenWidth = media.size.width;
     final width = math.min(screenWidth * 0.92, maxWidth);
@@ -47,7 +50,12 @@ class AppDialog extends StatelessWidget {
         : content;
 
     return Dialog(
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+      backgroundColor: appColors.surfaceCard,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.xl,
@@ -73,7 +81,9 @@ class AppDialog extends StatelessWidget {
                     if (title != null)
                       Expanded(
                         child: DefaultTextStyle.merge(
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: appColors.textPrimary,
+                          ),
                           child: title!,
                         ),
                       ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
@@ -393,13 +394,14 @@ class _AssetListViewState extends State<AssetListView> {
   }
 
   Widget _buildCreateActionsRow({required bool isNarrow}) {
+    final appColors = context.appColors;
     final templateBtn = OutlinedButton.icon(
       onPressed: _openTemplateCatalog,
       icon: const Icon(Icons.auto_awesome_motion_outlined, size: 18),
       label: const Text('Desde Plantilla'),
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF334155),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        foregroundColor: appColors.textSecondary,
+        side: BorderSide(color: appColors.neutralBorder),
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -600,30 +602,40 @@ class _AssetListViewState extends State<AssetListView> {
   }
 
   Widget _buildStatusAndTreeChips({required bool scrollable}) {
-    final statuses = <(AssetStatus?, String, IconData, Color)>[
-      (null, 'Todos', Icons.all_inbox_outlined, const Color(0xFF1E293B)),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final appColors = context.appColors;
+
+    final statuses = <(AssetStatus?, String, IconData, Color, Color)>[
+      (
+        null,
+        'Todos',
+        Icons.all_inbox_outlined,
+        appColors.textPrimary,
+        appColors.surfaceCard,
+      ),
       (
         AssetStatus.active,
         'Activos',
         Icons.check_circle_outline,
-        const Color(0xFF15803D),
+        appColors.success,
+        appColors.onSuccess,
       ),
       (
         AssetStatus.inactive,
         'Inactivos',
         Icons.pause_circle_outline,
-        const Color(0xFFB45309),
+        appColors.warning,
+        appColors.onWarning,
       ),
       (
         AssetStatus.transferredDeactivated,
         'Transferidos',
         Icons.swap_horiz_outlined,
-        const Color(0xFF64748B),
+        appColors.textMuted,
+        appColors.surfaceCard,
       ),
     ];
-
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     final chips = <Widget>[
       ...statuses.map((item) {
@@ -632,7 +644,7 @@ class _AssetListViewState extends State<AssetListView> {
           avatar: Icon(
             item.$3,
             size: 16,
-            color: isSelected ? Colors.white : item.$4,
+            color: isSelected ? item.$5 : item.$4,
           ),
           label: Text(item.$2),
           selected: isSelected,
@@ -648,11 +660,11 @@ class _AssetListViewState extends State<AssetListView> {
             }
           },
           selectedColor: item.$4,
-          backgroundColor: colors.surfaceContainerLow,
+          backgroundColor: appColors.neutralSurface,
           labelStyle: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : colors.onSurface,
+            color: isSelected ? item.$5 : appColors.textPrimary,
           ),
           showCheckmark: false,
           padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -665,17 +677,17 @@ class _AssetListViewState extends State<AssetListView> {
         avatar: Icon(
           Icons.account_tree_outlined,
           size: 16,
-          color: _showFullTree ? Colors.white : colors.primary,
+          color: _showFullTree ? colors.onPrimary : colors.primary,
         ),
         label: const Text('Árbol Jerárquico'),
         selected: _showFullTree,
         onSelected: (_) => _toggleFullTree(),
         selectedColor: colors.primary,
-        backgroundColor: colors.surfaceContainerLow,
+        backgroundColor: appColors.neutralSurface,
         labelStyle: TextStyle(
           fontSize: 12,
           fontWeight: _showFullTree ? FontWeight.w600 : FontWeight.normal,
-          color: _showFullTree ? Colors.white : colors.onSurface,
+          color: _showFullTree ? colors.onPrimary : appColors.textPrimary,
         ),
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -704,6 +716,7 @@ class _AssetListViewState extends State<AssetListView> {
   Widget _buildSummaryBar(List<Asset> assets) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final appColors = context.appColors;
     final total = assets.length;
     final active = assets.where((a) => a.isActive).length;
 
@@ -737,15 +750,15 @@ class _AssetListViewState extends State<AssetListView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: appColors.successContainer,
                   borderRadius: AppRadius.allSm,
                 ),
                 child: Text(
                   '$active operativo(s)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF15803D),
+                    color: appColors.success,
                   ),
                 ),
               ),

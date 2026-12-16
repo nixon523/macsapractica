@@ -31,8 +31,8 @@ class AppBadge extends StatelessWidget {
     final c = context.appColors;
     final (bg, fg, border) = switch (tone) {
       AppBadgeTone.neutral => (
-          const Color(0xFFF1F5F9),
-          const Color(0xFF475569),
+          c.surfaceElevated,
+          c.textSecondary,
           c.neutralBorder,
         ),
       AppBadgeTone.primary => (

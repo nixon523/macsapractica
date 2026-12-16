@@ -235,6 +235,7 @@ class _ReportForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final vm = context.watch<ReportBreakdownViewModel>();
     final isDark = theme.brightness == Brightness.dark;
 
@@ -248,13 +249,13 @@ class _ReportForm extends StatelessWidget {
 
     final isAssetBlocked = selectedAsset != null && vm.isAssetPending(selectedAsset.id);
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-    final secondaryText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final cardBg = appColors.surfaceCard;
+    final borderColor = appColors.neutralBorder;
+    final secondaryText = appColors.textMuted;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
@@ -308,7 +309,7 @@ class _ReportForm extends StatelessWidget {
                                     fontSize: isMobile ? 16.5 : 18,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: -0.3,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                    color: appColors.textPrimary,
                                   ),
                                 ),
                                 const AppBadge(
@@ -363,18 +364,18 @@ class _ReportForm extends StatelessWidget {
                       title: 'Ubicación y Equipo Afectado',
                       subtitle: 'Selecciona o busca el área operativa y el activo que presenta la anomalía.',
                       theme: theme,
-                      isDark: isDark,
+                      appColors: appColors,
                     ),
                     const SizedBox(height: 18),
 
                     // Campo de Área con Buscador Integrado
-                    const Text(
+                    Text(
                       'ÁREA OPERATIVA DE UBICACIÓN *',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: Color(0xFF475569),
+                        color: appColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -392,13 +393,13 @@ class _ReportForm extends StatelessWidget {
                     const SizedBox(height: 20),
 
                     // Campo de Activo / Equipo Afectado
-                    const Text(
+                    Text(
                       'ACTIVO O EQUIPO AFECTADO *',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: Color(0xFF475569),
+                        color: appColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -407,7 +408,7 @@ class _ReportForm extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                          color: appColors.neutralSurface,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: borderColor),
                         ),
@@ -454,15 +455,15 @@ class _ReportForm extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
+                          color: appColors.warningContainer,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
+                          border: Border.all(color: appColors.warning.withValues(alpha: 0.4)),
                         ),
-                        child: const Text(
+                        child: Text(
                           'No se encontraron equipos o activos operativos registrados en esta área.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF92400E),
+                            color: appColors.onWarningContainer,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -485,26 +486,26 @@ class _ReportForm extends StatelessWidget {
                         return Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
+                            color: appColors.warningContainer,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFF59E0B)),
+                            border: Border.all(color: appColors.warning),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Avería activa en este activo (Folio #${pendingReport?.id ?? ""})',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
-                                  color: Color(0xFF92400E),
+                                  color: appColors.onWarningContainer,
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 'Este equipo ya cuenta con un reporte de avería en estado "${pendingReport?.statusLabel ?? "Reportada"}". '
                                 'Por norma operativa, no se puede generar un reporte duplicado del mismo equipo hasta que el actual sea resuelto o rechazado.',
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF78350F), height: 1.3),
+                                style: TextStyle(fontSize: 12, color: appColors.onWarningContainer, height: 1.3),
                               ),
                             ],
                           ),
@@ -524,7 +525,7 @@ class _ReportForm extends StatelessWidget {
                       title: 'Criticidad y Nivel de Severidad',
                       subtitle: 'Evalúa el impacto inmediato de la falla sobre la producción o seguridad.',
                       theme: theme,
-                      isDark: isDark,
+                      appColors: appColors,
                     ),
                     const SizedBox(height: 16),
 
@@ -595,7 +596,7 @@ class _ReportForm extends StatelessWidget {
                       title: 'Descripción del Evento o Anomalía',
                       subtitle: 'Detalla las observaciones y comportamiento anómalo detectado en la máquina.',
                       theme: theme,
-                      isDark: isDark,
+                      appColors: appColors,
                     ),
                     const SizedBox(height: 14),
 
@@ -605,13 +606,13 @@ class _ReportForm extends StatelessWidget {
                       maxLines: 4,
                       minLines: 3,
                       onChanged: vm.setDescription,
-                      style: const TextStyle(fontSize: 13.5),
+                      style: TextStyle(fontSize: 13.5, color: appColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'Describe la falla con el mayor detalle posible: ruidos atípicos, vibraciones, mensajes o alarmas en pantalla, fugas de aceite o agua, componentes trabados, humo...',
                         hintStyle: TextStyle(fontSize: 12.5, color: secondaryText.withValues(alpha: 0.8)),
                         alignLabelWithHint: true,
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                        fillColor: appColors.neutralSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(color: borderColor),
@@ -645,7 +646,7 @@ class _ReportForm extends StatelessWidget {
                       title: 'Evidencia Fotográfica (Opcional)',
                       subtitle: 'Adjunta una fotografía clara de la avería, fuga o daño mecánico para agilizar la revisión.',
                       theme: theme,
-                      isDark: isDark,
+                      appColors: appColors,
                     ),
                     const SizedBox(height: 14),
 
@@ -712,8 +713,9 @@ class _ReportForm extends StatelessWidget {
     required String title,
     required String subtitle,
     required ThemeData theme,
-    required bool isDark,
+    required AppColors appColors,
   }) {
+    final primary = theme.colorScheme.primary;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -722,19 +724,19 @@ class _ReportForm extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+            color: primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+              color: primary.withValues(alpha: 0.25),
               width: 0.8,
             ),
           ),
           child: Text(
             stepNumber,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF0055A5),
+              color: primary,
               letterSpacing: -0.5,
             ),
           ),
@@ -750,7 +752,7 @@ class _ReportForm extends StatelessWidget {
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: appColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -758,7 +760,7 @@ class _ReportForm extends StatelessWidget {
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  color: appColors.textMuted,
                 ),
               ),
             ],
@@ -779,13 +781,15 @@ class _ReportForm extends StatelessWidget {
     required VoidCallback onTapSearch,
   }) {
     final hasArea = selectedArea != null;
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        color: isDark ? appColors.neutralSurface : appColors.surfaceCard,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: hasArea ? const Color(0xFF0055A5).withValues(alpha: 0.6) : borderColor,
+          color: hasArea ? primary.withValues(alpha: 0.6) : borderColor,
           width: hasArea ? 1.2 : 1,
         ),
       ),
@@ -803,9 +807,9 @@ class _ReportForm extends StatelessWidget {
                   onPressed: vm.isLoadingAreas ? null : onTapSearch,
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF0055A5),
+                    foregroundColor: primary,
                     side: BorderSide(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.3),
+                      color: primary.withValues(alpha: 0.3),
                       width: 0.9,
                     ),
                     shape: RoundedRectangleBorder(
@@ -829,7 +833,7 @@ class _ReportForm extends StatelessWidget {
                               : 'Buscar o seleccionar área operativa...',
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF64748B).withValues(alpha: 0.8),
+                            color: appColors.textMuted.withValues(alpha: 0.8),
                           ),
                         ),
                       ),
@@ -837,20 +841,20 @@ class _ReportForm extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                          color: primary.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                            color: primary.withValues(alpha: 0.25),
                             width: 0.8,
                           ),
                         ),
                         child: Text(
                           selectedArea.id,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'monospace',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0055A5),
+                            color: primary,
                           ),
                         ),
                       ),
@@ -861,9 +865,10 @@ class _ReportForm extends StatelessWidget {
                           children: [
                             Text(
                               selectedArea.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
+                                color: appColors.textPrimary,
                               ),
                               maxLines: isNarrow ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
@@ -871,9 +876,9 @@ class _ReportForm extends StatelessWidget {
                             if (selectedArea.costCenter.isNotEmpty)
                               Text(
                                 'Centro de Costos: ${selectedArea.costCenter}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFF64748B),
+                                  color: appColors.textMuted,
                                 ),
                               ),
                           ],
@@ -921,13 +926,15 @@ class _ReportForm extends StatelessWidget {
   }) {
     final hasAsset = selectedAsset != null;
     final hasSerial = hasAsset && selectedAsset.serial != null && selectedAsset.serial!.isNotEmpty;
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        color: isDark ? appColors.neutralSurface : appColors.surfaceCard,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: hasAsset ? const Color(0xFF0055A5).withValues(alpha: 0.6) : borderColor,
+          color: hasAsset ? primary.withValues(alpha: 0.6) : borderColor,
           width: hasAsset ? 1.2 : 1,
         ),
       ),
@@ -945,9 +952,9 @@ class _ReportForm extends StatelessWidget {
                   onPressed: onTapSearch,
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF0055A5),
+                    foregroundColor: primary,
                     side: BorderSide(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.3),
+                      color: primary.withValues(alpha: 0.3),
                       width: 0.9,
                     ),
                     shape: RoundedRectangleBorder(
@@ -969,7 +976,7 @@ class _ReportForm extends StatelessWidget {
                           'Buscar o seleccionar equipo (${vm.assets.length} disponibles)...',
                           style: TextStyle(
                             fontSize: 13,
-                            color: const Color(0xFF64748B).withValues(alpha: 0.8),
+                            color: appColors.textMuted.withValues(alpha: 0.8),
                           ),
                         ),
                       ),
@@ -977,20 +984,20 @@ class _ReportForm extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                          color: primary.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                            color: primary.withValues(alpha: 0.25),
                             width: 0.8,
                           ),
                         ),
                         child: Text(
                           selectedAsset.id,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'monospace',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0055A5),
+                            color: primary,
                           ),
                         ),
                       ),
@@ -1001,9 +1008,10 @@ class _ReportForm extends StatelessWidget {
                           children: [
                             Text(
                               selectedAsset.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
+                                color: appColors.textPrimary,
                               ),
                               maxLines: isNarrow ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
@@ -1011,9 +1019,9 @@ class _ReportForm extends StatelessWidget {
                             if (hasSerial)
                               Text(
                                 'Serie: ${selectedAsset.serial!}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFF64748B),
+                                  color: appColors.textMuted,
                                 ),
                               ),
                           ],
@@ -1090,7 +1098,8 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
     final cleanQuery = _clean(_query);
 
     final filtered = widget.areas.where((a) {
@@ -1107,7 +1116,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      backgroundColor: appColors.surfaceCard,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 600),
@@ -1120,17 +1129,17 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                      color: primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.business_outlined,
-                      color: Color(0xFF0055A5),
+                      color: primary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1140,11 +1149,12 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
+                            color: appColors.textPrimary,
                           ),
                         ),
                         Text(
                           'Filtra por código (ej. A003) o por nombre de área',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11.5, color: appColors.textMuted),
                         ),
                       ],
                     ),
@@ -1166,7 +1176,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                 onChanged: (val) => setState(() => _query = val),
                 decoration: InputDecoration(
                   hintText: 'Escribe el código o nombre del área...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: TextStyle(fontSize: 13, color: appColors.textMuted),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -1178,17 +1188,23 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                         )
                       : null,
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                      color: appColors.borderStrong,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: appColors.borderStrong,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFF0055A5), width: 1.5),
+                    borderSide: BorderSide(color: primary, width: 1.5),
                   ),
                 ),
               ),
@@ -1201,10 +1217,10 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                 children: [
                   Text(
                     'Mostrando ${filtered.length} de ${widget.areas.length} áreas operativas',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
+                      color: appColors.textMuted,
                     ),
                   ),
                 ],
@@ -1220,12 +1236,12 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.search_off_rounded, size: 40, color: Colors.grey.shade400),
+                            Icon(Icons.search_off_rounded, size: 40, color: appColors.textMuted),
                             const SizedBox(height: 10),
                             Text(
                               'No se encontraron áreas coincidentes con "$_query"',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              style: TextStyle(fontSize: 13, color: appColors.textMuted),
                             ),
                           ],
                         ),
@@ -1241,7 +1257,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
 
                         return Material(
                           color: isSelected
-                              ? const Color(0xFF0055A5).withValues(alpha: 0.07)
+                              ? appColors.infoContainer
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(6),
                           child: ListTile(
@@ -1252,8 +1268,8 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? const Color(0xFF0055A5)
-                                    : const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                    ? primary
+                                    : primary.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -1262,7 +1278,7 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                                   fontFamily: 'monospace',
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: isSelected ? Colors.white : const Color(0xFF0055A5),
+                                  color: isSelected ? theme.colorScheme.onPrimary : primary,
                                 ),
                               ),
                             ),
@@ -1271,19 +1287,20 @@ class _AreaSearchDialogState extends State<_AreaSearchDialog> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                color: appColors.textPrimary,
                               ),
                             ),
                             subtitle: area.costCenter.isNotEmpty
                                 ? Text(
                                     'CC: ${area.costCenter}',
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                    style: TextStyle(fontSize: 11, color: appColors.textMuted),
                                   )
                                 : null,
                             trailing: isSelected
-                                ? const Icon(Icons.check_circle_rounded,
-                                    color: Color(0xFF0055A5), size: 18)
-                                : const Icon(Icons.chevron_right_rounded,
-                                    color: Color(0xFFCBD5E1), size: 18),
+                                ? Icon(Icons.check_circle_rounded,
+                                    color: primary, size: 18)
+                                : Icon(Icons.chevron_right_rounded,
+                                    color: appColors.borderStrong, size: 18),
                             onTap: () {
                               widget.onAreaSelected(area);
                               Navigator.of(context).pop();
@@ -1342,7 +1359,8 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
     final cleanQuery = _clean(_query);
 
     final filtered = widget.assets.where((a) {
@@ -1359,7 +1377,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      backgroundColor: appColors.surfaceCard,
       insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 600),
@@ -1372,17 +1390,17 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                      color: primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.settings_suggest_outlined,
-                      color: Color(0xFF0055A5),
+                      color: primary,
                       size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1392,11 +1410,12 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
+                            color: appColors.textPrimary,
                           ),
                         ),
                         Text(
                           'Filtra por código de activo, nombre de equipo o serie',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 11.5, color: appColors.textMuted),
                         ),
                       ],
                     ),
@@ -1418,7 +1437,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                 onChanged: (val) => setState(() => _query = val),
                 decoration: InputDecoration(
                   hintText: 'Escribe el código o nombre del equipo...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: TextStyle(fontSize: 13, color: appColors.textMuted),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -1430,17 +1449,23 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                         )
                       : null,
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                      color: appColors.borderStrong,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(
+                      color: appColors.borderStrong,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFF0055A5), width: 1.5),
+                    borderSide: BorderSide(color: primary, width: 1.5),
                   ),
                 ),
               ),
@@ -1453,10 +1478,10 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                 children: [
                   Text(
                     'Mostrando ${filtered.length} de ${widget.assets.length} equipos disponibles',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
+                      color: appColors.textMuted,
                     ),
                   ),
                 ],
@@ -1472,12 +1497,12 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.search_off_rounded, size: 40, color: Colors.grey.shade400),
+                            Icon(Icons.search_off_rounded, size: 40, color: appColors.textMuted),
                             const SizedBox(height: 10),
                             Text(
                               'No se encontraron equipos coincidentes con "$_query"',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              style: TextStyle(fontSize: 13, color: appColors.textMuted),
                             ),
                           ],
                         ),
@@ -1498,21 +1523,21 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                 margin: isMobile ? EdgeInsets.zero : const EdgeInsets.only(right: 6),
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF3C7),
+                                  color: appColors.warningContainer,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFF59E0B)),
+                                  border: Border.all(color: appColors.warning),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFB45309)),
+                                    Icon(Icons.warning_amber_rounded, size: 12, color: appColors.warning),
                                     const SizedBox(width: 3),
                                     Text(
                                       'Avería #${openReport.id}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF92400E),
+                                        color: appColors.onWarningContainer,
                                       ),
                                     ),
                                   ],
@@ -1521,7 +1546,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
 
                         return Material(
                           color: isSelected
-                              ? const Color(0xFF0055A5).withValues(alpha: 0.07)
+                              ? appColors.infoContainer
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(6),
                           child: ListTile(
@@ -1532,8 +1557,8 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? const Color(0xFF0055A5)
-                                    : const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                    ? primary
+                                    : primary.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -1542,7 +1567,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                   fontFamily: 'monospace',
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: isSelected ? Colors.white : const Color(0xFF0055A5),
+                                  color: isSelected ? theme.colorScheme.onPrimary : primary,
                                 ),
                               ),
                             ),
@@ -1551,6 +1576,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                color: appColors.textPrimary,
                               ),
                             ),
                             subtitle: (hasSerial || (isMobile && warningBadge != null))
@@ -1564,7 +1590,7 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                                         if (hasSerial)
                                           Text(
                                             'Serie: ${asset.serial!}',
-                                            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                            style: TextStyle(fontSize: 11, color: appColors.textMuted),
                                           ),
                                         if (isMobile && warningBadge != null) warningBadge,
                                       ],
@@ -1576,11 +1602,11 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                               children: [
                                 if (!isMobile && warningBadge != null) warningBadge,
                                 if (isSelected)
-                                  const Icon(Icons.check_circle_rounded,
-                                      color: Color(0xFF0055A5), size: 18)
+                                  Icon(Icons.check_circle_rounded,
+                                      color: primary, size: 18)
                                 else
-                                  const Icon(Icons.chevron_right_rounded,
-                                      color: Color(0xFFCBD5E1), size: 18),
+                                  Icon(Icons.chevron_right_rounded,
+                                      color: appColors.borderStrong, size: 18),
                               ],
                             ),
                             onTap: () {
@@ -1626,8 +1652,8 @@ class _SeverityExecutiveCard extends StatelessWidget {
     final primary = theme.colorScheme.primary;
     final (badgeBg, badgeFg) = switch (severity) {
       BreakdownSeverity.low => (
-          const Color(0xFFF1F5F9),
-          const Color(0xFF475569),
+          appColors.surfaceElevated,
+          appColors.textSecondary,
         ),
       BreakdownSeverity.medium => (
           appColors.warningContainer,
@@ -1649,13 +1675,13 @@ class _SeverityExecutiveCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: isSelected
-                ? primary.withValues(alpha: isDark ? 0.12 : 0.04)
-                : (isDark ? const Color(0xFF0F172A) : Colors.white),
+                ? appColors.infoContainer
+                : (isDark ? appColors.neutralSurface : appColors.surfaceCard),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
                   ? primary
-                  : (isDark ? const Color(0xFF334155) : appColors.neutralBorder),
+                  : appColors.neutralBorder,
               width: isSelected ? 1.5 : 1,
             ),
           ),
@@ -1683,7 +1709,7 @@ class _SeverityExecutiveCard extends StatelessWidget {
                   Icon(
                     isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                     size: 16,
-                    color: isSelected ? primary : const Color(0xFF94A3B8),
+                    color: isSelected ? primary : appColors.textMuted,
                   ),
                 ],
               ),
@@ -1693,7 +1719,7 @@ class _SeverityExecutiveCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : const Color(0xFF1F2937),
+                  color: appColors.textPrimary,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1703,7 +1729,7 @@ class _SeverityExecutiveCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.35,
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  color: appColors.textMuted,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -1740,27 +1766,31 @@ class _BreakdownImageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
+
     if (processing) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 24),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+          color: appColors.neutralSurface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: borderColor),
         ),
-        child: const Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
               width: 24,
               height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0055A5)),
+              child: CircularProgressIndicator(strokeWidth: 2, color: primary),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Text(
               'Procesando y optimizando imagen...',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: appColors.textPrimary),
             ),
           ],
         ),
@@ -1774,7 +1804,7 @@ class _BreakdownImageSelector extends StatelessWidget {
     if (hasImage) {
       return Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+          color: appColors.neutralSurface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: borderColor),
         ),
@@ -1803,7 +1833,7 @@ class _BreakdownImageSelector extends StatelessWidget {
                     icon: const Icon(Icons.camera_alt_outlined, size: 16),
                     label: const Text('Tomar otra'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0055A5),
+                      foregroundColor: primary,
                       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -1813,7 +1843,7 @@ class _BreakdownImageSelector extends StatelessWidget {
                     icon: const Icon(Icons.photo_library_outlined, size: 16),
                     label: const Text('Cambiar desde Galería'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0055A5),
+                      foregroundColor: primary,
                       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -1824,7 +1854,7 @@ class _BreakdownImageSelector extends StatelessWidget {
                     icon: const Icon(Icons.swap_horiz, size: 16),
                     label: const Text('Cambiar fotografía'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0055A5),
+                      foregroundColor: primary,
                       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -1832,10 +1862,10 @@ class _BreakdownImageSelector extends StatelessWidget {
                 ],
                 TextButton.icon(
                   onPressed: onRemove,
-                  icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFDC2626)),
-                  label: const Text(
+                  icon: Icon(Icons.delete_outline, size: 16, color: appColors.danger),
+                  label: Text(
                     'Quitar fotografía',
-                    style: TextStyle(color: Color(0xFFDC2626), fontSize: 12),
+                    style: TextStyle(color: appColors.danger, fontSize: 12),
                   ),
                 ),
               ],
@@ -1849,17 +1879,17 @@ class _BreakdownImageSelector extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        color: appColors.neutralSurface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor),
       ),
       child: Column(
         children: [
-          Icon(Icons.add_a_photo_outlined, size: 36, color: Colors.blueGrey.shade400),
+          Icon(Icons.add_a_photo_outlined, size: 36, color: appColors.textMuted),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             '¿Deseas adjuntar una foto del daño o anomalía?',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: appColors.textPrimary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
@@ -1867,7 +1897,7 @@ class _BreakdownImageSelector extends StatelessWidget {
             'Una imagen facilita el diagnóstico técnico y la asignación del repuesto adecuado (opcional).',
             style: TextStyle(
               fontSize: 11.5,
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+              color: appColors.textMuted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -1883,8 +1913,8 @@ class _BreakdownImageSelector extends StatelessWidget {
                   icon: const Icon(Icons.photo_camera_outlined, size: 18),
                   label: const Text('Tomar Foto'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0055A5),
-                    side: const BorderSide(color: Color(0xFF0055A5)),
+                    foregroundColor: primary,
+                    side: BorderSide(color: primary),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
@@ -1894,8 +1924,8 @@ class _BreakdownImageSelector extends StatelessWidget {
                   icon: const Icon(Icons.image_outlined, size: 18),
                   label: const Text('Subir desde Galería'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0055A5),
-                    side: const BorderSide(color: Color(0xFF0055A5)),
+                    foregroundColor: primary,
+                    side: BorderSide(color: primary),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
@@ -1908,8 +1938,8 @@ class _BreakdownImageSelector extends StatelessWidget {
               icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
               label: const Text('Seleccionar o subir fotografía'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF0055A5),
-                side: const BorderSide(color: Color(0xFF0055A5)),
+                foregroundColor: primary,
+                side: BorderSide(color: primary),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
               ),
@@ -1917,7 +1947,7 @@ class _BreakdownImageSelector extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'En computadora selecciona el archivo de imagen (.jpg, .png) de tu equipo o captura.',
-              style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 11, color: appColors.textMuted),
               textAlign: TextAlign.center,
             ),
           ],

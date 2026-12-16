@@ -13,6 +13,7 @@ import '../../features/work_orders/presentation/views/work_order_list_view.dart'
 import '../../features/preventive_schedules/presentation/views/preventive_schedule_list_view.dart';
 import '../../features/kardex/presentation/views/kardex_list_view.dart';
 import '../../features/auth_permissions/presentation/views/user_list_view.dart';
+import '../../features/auth_permissions/presentation/views/session_control_view.dart';
 import '../../features/asset_deletion/presentation/views/deletion_requests_view.dart';
 import '../../features/employees/presentation/views/employee_list_view.dart';
 import '../../features/breakdown_reports/presentation/views/report_breakdown_view.dart';
@@ -38,7 +39,8 @@ import '../router/app_router.dart';
 import '../theme/app_breakpoints.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_feedback.dart';
-import '../theme/app_theme.dart';
+import '../widgets/welcome_clock_header.dart';
+import '../theme/theme_viewmodel.dart';
 import 'sidebar_widget.dart';
 
 enum _ShellSection {
@@ -55,6 +57,7 @@ enum _ShellSection {
   deletionRequests,
   employees,
   users,
+  sessionControl,
 }
 
 class MainShellScreen extends StatefulWidget {
@@ -270,7 +273,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       activeIcon: Icons.event_repeat,
       label: 'Mantenimiento Preventivo',
     ),
-    _ShellSection.maintenanceAnalytics: const SidebarItem(
+    _ShellSection.maintenanceAnalytics: SidebarItem(
       icon: Icons.insights_outlined,
       activeIcon: Icons.insights,
       label: 'Analítica y Reportería',
@@ -315,6 +318,11 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       activeIcon: Icons.people,
       label: 'Usuarios',
     ),
+    _ShellSection.sessionControl: SidebarItem(
+      icon: Icons.devices_outlined,
+      activeIcon: Icons.devices,
+      label: 'Control de Sesiones',
+    ),
   };
 
   static List<_ShellSection> _sectionsFor(AppUser user) {
@@ -333,6 +341,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         _ShellSection.deletionRequests,
         _ShellSection.employees,
         _ShellSection.users,
+        _ShellSection.sessionControl,
       ];
     }
 
@@ -392,6 +401,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     }
     if (user.hasPermission(AppPermissions.userManage)) {
       sections.add(_ShellSection.users);
+      sections.add(_ShellSection.sessionControl);
     }
 
     // Salvaguarda: si no tiene ninguna sección visible, agregar al menos 'Mis Reportes'
@@ -409,6 +419,22 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       return 'Hola, ${user.displayName ?? user.username}';
     }
     return _sectionToItem[section]?.label ?? 'Grupo Macsa';
+  }
+
+  /// Encabezado superior persistente: muestra bienvenida en Dashboard o el título
+  /// del módulo activo en los demás apartados, manteniendo siempre visibles la hora,
+  /// la fecha y el indicador de sol/luna.
+  Widget _buildAppBarTitle(
+    int index,
+    AppUser user,
+    List<_ShellSection> sections,
+  ) {
+    final isDashboard =
+        index < sections.length && sections[index] == _ShellSection.dashboard;
+    return WelcomeClockHeader(
+      fullName: user.displayName ?? user.username,
+      sectionTitle: isDashboard ? null : _getTitle(index, user, sections),
+    );
   }
 
   Widget _buildContent(_ShellSection section, List<_ShellSection> sections) {
@@ -445,6 +471,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       _ShellSection.deletionRequests => const DeletionRequestsView(),
       _ShellSection.employees => const EmployeeListView(),
       _ShellSection.users => const UserListView(),
+      _ShellSection.sessionControl => const SessionControlView(),
     };
   }
 
@@ -779,6 +806,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
           _ShellSection.deletionRequests,
           _ShellSection.employees,
           _ShellSection.users,
+          _ShellSection.sessionControl,
         ],
       ),
     ];
@@ -857,19 +885,39 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       onLogout: onLogout,
     );
 
+    final themeVm = Provider.of<ThemeViewModel?>(context);
+    final isDark =
+        themeVm?.isDarkMode ?? (Theme.of(context).brightness == Brightness.dark);
+
+    final themeToggleButton = Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: IconButton(
+        key: const ValueKey('appbar_theme_toggle'),
+        tooltip: isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
+        onPressed: () {
+          if (themeVm != null) {
+            themeVm.toggleTheme();
+          } else if (getIt.isRegistered<ThemeViewModel>()) {
+            getIt<ThemeViewModel>().toggleTheme();
+          }
+        },
+        icon: Icon(
+          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          size: 21,
+        ),
+      ),
+    );
+
     final mainScaffold = isMobile
         ? Scaffold(
             appBar: AppBar(
-              title: Text(
-                _getTitle(safeIndex, user, sections),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              title: _buildAppBarTitle(safeIndex, user, sections),
+              actions: [themeToggleButton],
               // En móvil el AppBar muestra el ícono de menú automáticamente.
             ),
             drawer: Drawer(
               width: 285,
-              backgroundColor: AppTheme.sidebarBackground,
+              backgroundColor: context.appColors.sidebarBackground,
               shape: const RoundedRectangleBorder(),
               child: sidebar,
             ),
@@ -888,8 +936,9 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
           )
         : Scaffold(
             appBar: AppBar(
-              title: Text(_getTitle(safeIndex, user, sections)),
+              title: _buildAppBarTitle(safeIndex, user, sections),
               automaticallyImplyLeading: false,
+              actions: [themeToggleButton],
             ),
             body: Row(
               children: [

@@ -183,8 +183,8 @@ class WorkOrderExcelBuilder {
           ? TextSanitizer.cleanDescription(rawWorkDone)
           : '-';
 
-      final (priorityBg, priorityFg) = _priorityChipColors(o.priority);
-      final (statusBg, statusFg) = _statusChipColors(o.status);
+      final priorityFg = _priorityTextColor(o.priority);
+      final statusFg = _statusTextColor(o.status);
 
       final rowData = <(CellValue, CellStyle)>[
         (
@@ -216,7 +216,7 @@ class WorkOrderExcelBuilder {
           ExcelReportHelper.dataStyle(
             align: HorizontalAlign.Center,
             bold: true,
-            bgHex: priorityBg,
+            zebra: isZebra,
             fontColorHex: priorityFg,
           ),
         ),
@@ -225,7 +225,7 @@ class WorkOrderExcelBuilder {
           ExcelReportHelper.dataStyle(
             align: HorizontalAlign.Center,
             bold: true,
-            bgHex: statusBg,
+            zebra: isZebra,
             fontColorHex: statusFg,
           ),
         ),
@@ -487,24 +487,24 @@ class WorkOrderExcelBuilder {
     return Uint8List.fromList(fileBytes ?? []);
   }
 
-  static (String bg, String fg) _priorityChipColors(WorkOrderPriority priority) {
+  static String _priorityTextColor(WorkOrderPriority priority) {
     return switch (priority) {
-      WorkOrderPriority.high => ('#FEE2E2', '#991B1B'),
-      WorkOrderPriority.medium => ('#FEF3C7', '#92400E'),
-      WorkOrderPriority.low => ('#DCFCE7', '#166534'),
+      WorkOrderPriority.high => '#991B1B',
+      WorkOrderPriority.medium => '#92400E',
+      WorkOrderPriority.low => '#475569',
     };
   }
 
-  static (String bg, String fg) _statusChipColors(WorkOrderStatus status) {
+  static String _statusTextColor(WorkOrderStatus status) {
     return switch (status) {
-      WorkOrderStatus.pending => ('#FEF3C7', '#92400E'),
-      WorkOrderStatus.inProgress => ('#DBEAFE', '#1E40AF'),
-      WorkOrderStatus.paused => ('#FFEDD5', '#9A3412'),
-      WorkOrderStatus.reviewPending => ('#EDE9FE', '#5B21B6'),
-      WorkOrderStatus.completed => ('#DCFCE7', '#166534'),
-      WorkOrderStatus.cancelled => ('#F1F5F9', '#475569'),
-      WorkOrderStatus.unfulfilled => ('#FEE2E2', '#991B1B'),
-      WorkOrderStatus.rescheduled => ('#E0F2FE', '#075985'),
+      WorkOrderStatus.pending => '#92400E',
+      WorkOrderStatus.inProgress => '#1E40AF',
+      WorkOrderStatus.paused => '#92400E',
+      WorkOrderStatus.reviewPending => '#1E3A8A',
+      WorkOrderStatus.completed => '#166534',
+      WorkOrderStatus.cancelled => '#475569',
+      WorkOrderStatus.unfulfilled => '#991B1B',
+      WorkOrderStatus.rescheduled => '#475569',
     };
   }
 }

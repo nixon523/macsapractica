@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
@@ -410,7 +411,7 @@ class _KardexListViewState extends State<KardexListView> {
       final isSelected = _selectedModule == m.$1;
       final theme = Theme.of(context);
       final colors = theme.colorScheme;
-      final chipColor = m.$1 == null ? const Color(0xFF1E293B) : colors.primary;
+      final chipColor = colors.primary;
 
       return FilterChip(
         avatar: Icon(
@@ -714,6 +715,7 @@ class _KardexLogTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final moduleColor = _getModuleColor(log.module);
     final moduleIcon = _getModuleIcon(log.module);
     final moduleLabel = _getModuleLabel(log.module);
@@ -727,7 +729,7 @@ class _KardexLogTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.allMd,
-        side: BorderSide(color: Colors.grey.shade300, width: 0.8),
+        side: BorderSide(color: appColors.neutralBorder, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
@@ -833,7 +835,7 @@ class _KardexLogTile extends StatelessWidget {
                             Icon(
                               Icons.person_outline,
                               size: 14,
-                              color: Colors.grey.shade600,
+                              color: appColors.textMuted,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -843,7 +845,7 @@ class _KardexLogTile extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade700,
+                                color: appColors.textSecondary,
                               ),
                             ),
                           ],
@@ -857,14 +859,14 @@ class _KardexLogTile extends StatelessWidget {
                               Icon(
                                 Icons.access_time,
                                 size: 13,
-                                color: Colors.grey.shade500,
+                                color: appColors.textMuted,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 timeFormatted,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.grey.shade600,
+                                  color: appColors.textMuted,
                                 ),
                               ),
                             ],

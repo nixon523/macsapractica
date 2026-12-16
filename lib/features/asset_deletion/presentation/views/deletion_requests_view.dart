@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
@@ -623,24 +624,25 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
     required int pendingCount,
     required bool scrollable,
   }) {
+    final appColors = context.appColors;
     final categories = <(_DeletionFilterTab, String, IconData, Color)>[
       (
         _DeletionFilterTab.pending,
         'Pendientes ($pendingCount)',
         Icons.hourglass_top_outlined,
-        const Color(0xFFC2410C),
+        appColors.warning,
       ),
       (
         _DeletionFilterTab.resolved,
         'Resueltas',
         Icons.done_all_outlined,
-        const Color(0xFF15803D),
+        appColors.success,
       ),
       (
         _DeletionFilterTab.all,
         'Todas',
         Icons.all_inbox_outlined,
-        const Color(0xFF1E293B),
+        appColors.textPrimary,
       ),
     ];
 
@@ -727,15 +729,15 @@ class _DeletionRequestsContentState extends State<_DeletionRequestsContent> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEDD5),
+                    color: context.appColors.warningContainer,
                     borderRadius: AppRadius.allSm,
                   ),
                   child: Text(
                     '$pendingCount pendiente(s)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFC2410C),
+                      color: context.appColors.warning,
                     ),
                   ),
                 ),
@@ -798,20 +800,21 @@ class _ModernDeletionRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final (statusColor, statusBg, statusLabel) = switch (request.status) {
       DeletionRequestStatus.pending => (
-        const Color(0xFFC2410C),
-        const Color(0xFFFFEDD5),
+        appColors.warning,
+        appColors.warningContainer,
         'Pendiente de Aprobación',
       ),
       DeletionRequestStatus.approved => (
-        const Color(0xFF15803D),
-        const Color(0xFFDCFCE7),
+        appColors.success,
+        appColors.successContainer,
         'Baja Aprobada',
       ),
       DeletionRequestStatus.rejected => (
-        const Color(0xFFDC2626),
-        const Color(0xFFFEE2E2),
+        appColors.danger,
+        appColors.dangerContainer,
         'Baja Rechazada',
       ),
     };
@@ -844,7 +847,7 @@ class _ModernDeletionRequestCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.allMd,
-        side: BorderSide(color: Colors.grey.shade300, width: 0.8),
+        side: BorderSide(color: appColors.neutralBorder, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
@@ -972,14 +975,14 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: appColors.surfaceElevated,
                           borderRadius: AppRadius.allSm,
                         ),
                         child: Text(
                           'Decisión de Gerencia: ${request.decisionReason}',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: Colors.grey.shade800,
+                            color: appColors.textSecondary,
                             fontStyle: FontStyle.italic,
                           ),
                         ),
@@ -1006,14 +1009,14 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                                 Icon(
                                   Icons.account_tree_outlined,
                                   size: 14,
-                                  color: Colors.grey.shade600,
+                                  color: appColors.textMuted,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   'Subárbol: ${request.subtreeCount} activo(s)',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: Colors.grey.shade700,
+                                    color: appColors.textSecondary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -1025,14 +1028,14 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                                 Icon(
                                   Icons.person_outline,
                                   size: 14,
-                                  color: Colors.grey.shade600,
+                                  color: appColors.textMuted,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   request.requestedByUserName,
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: Colors.grey.shade700,
+                                    color: appColors.textSecondary,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1046,14 +1049,14 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                                   Icon(
                                     Icons.access_time,
                                     size: 13,
-                                    color: Colors.grey.shade500,
+                                    color: appColors.textMuted,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     requestedDateStr,
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.grey.shade600,
+                                      color: appColors.textMuted,
                                     ),
                                   ),
                                 ],
@@ -1069,9 +1072,9 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                             children: [
                               OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFDC2626),
-                                  side: const BorderSide(
-                                    color: Color(0xFFFCA5A5),
+                                  foregroundColor: appColors.danger,
+                                  side: BorderSide(
+                                    color: appColors.danger.withValues(alpha: 0.5),
                                   ),
                                   visualDensity: VisualDensity.compact,
                                   padding: const EdgeInsets.symmetric(
@@ -1087,7 +1090,8 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                               ),
                               FilledButton.icon(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF15803D),
+                                  backgroundColor: appColors.success,
+                                  foregroundColor: appColors.onSuccess,
                                   visualDensity: VisualDensity.compact,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,

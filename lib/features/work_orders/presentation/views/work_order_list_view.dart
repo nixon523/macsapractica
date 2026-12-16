@@ -222,12 +222,12 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
     final canPrint = authVm.hasPermission('work_order.print');
     final vm = context.watch<WorkOrderListViewModel>();
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
     final filteredOrders = _filterOrders(vm.workOrders);
     final isAssetDetail = widget.assetId != null && widget.assetId!.isNotEmpty;
 
-    final bgMain = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final bgMain = theme.scaffoldBackgroundColor;
+    final borderColor = appColors.neutralBorder;
 
     final bodyContent = LayoutBuilder(
       builder: (context, constraints) {
@@ -238,7 +238,6 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
             if (!isAssetDetail)
               _buildCleanHeader(
                 isMobile: isMobile,
-                isDark: isDark,
                 borderColor: borderColor,
                 canCreate: canCreate,
                 canPrint: canPrint,
@@ -249,7 +248,6 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
               child: _buildBody(
                 vm,
                 filteredOrders,
-                isDark,
                 borderColor,
                 isMobile,
                 canCreate: canCreate,
@@ -313,14 +311,16 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
   /// Encabezado moderno, despejado y consistente
   Widget _buildCleanHeader({
     required bool isMobile,
-    required bool isDark,
     required Color borderColor,
     required bool canCreate,
     required bool canPrint,
     required bool isLoading,
     required int currentCount,
   }) {
-    final headerBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
+    final headerBg = appColors.surfaceCard;
 
     return Container(
       decoration: BoxDecoration(
@@ -343,7 +343,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: _buildSearchField(isDark, borderColor)),
+                          Expanded(child: _buildSearchField(borderColor)),
                           const SizedBox(width: 6),
                           IconButton.filledTonal(
                             icon: const Icon(Icons.refresh_rounded, size: 20),
@@ -366,24 +366,24 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          Expanded(child: _buildDateMenuButton(isDark, borderColor)),
+                          Expanded(child: _buildDateMenuButton(borderColor)),
                           const SizedBox(width: 8),
-                          Expanded(child: _buildTypeMenuButton(isDark, borderColor)),
+                          Expanded(child: _buildTypeMenuButton(borderColor)),
                         ],
                       ),
                     ],
                   )
                 : Row(
                     children: [
-                      Expanded(child: _buildSearchField(isDark, borderColor)),
+                      Expanded(child: _buildSearchField(borderColor)),
                       const SizedBox(width: 10),
-                      _buildDateMenuButton(isDark, borderColor),
+                      _buildDateMenuButton(borderColor),
                       const SizedBox(width: 8),
-                      _buildTypeMenuButton(isDark, borderColor),
+                      _buildTypeMenuButton(borderColor),
                       const SizedBox(width: 8),
                       IconButton.outlined(
                         style: IconButton.styleFrom(
-                          foregroundColor: const Color(0xFF0055A5),
+                          foregroundColor: primary,
                           side: BorderSide(color: borderColor),
                           minimumSize: const Size(40, 40),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -396,8 +396,8 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF0055A5),
-                            side: const BorderSide(color: Color(0xFF0055A5)),
+                            foregroundColor: primary,
+                            side: BorderSide(color: primary),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -442,32 +442,26 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 _buildCleanTab(
                   filter: _WorkOrderFilter.all,
                   label: 'Todas',
-                  isDark: isDark,
                 ),
                 _buildCleanTab(
                   filter: _WorkOrderFilter.pending,
                   label: 'Pendientes',
-                  isDark: isDark,
                 ),
                 _buildCleanTab(
                   filter: _WorkOrderFilter.inProgress,
                   label: 'En Progreso',
-                  isDark: isDark,
                 ),
                 _buildCleanTab(
                   filter: _WorkOrderFilter.reviewPending,
                   label: 'Por Validar',
-                  isDark: isDark,
                 ),
                 _buildCleanTab(
                   filter: _WorkOrderFilter.completed,
                   label: 'Completadas',
-                  isDark: isDark,
                 ),
                 _buildCleanTab(
                   filter: _WorkOrderFilter.cancelled,
                   label: 'Canceladas',
-                  isDark: isDark,
                 ),
               ],
             ),
@@ -478,24 +472,26 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
   }
 
   /// Campo de búsqueda despejado
-  Widget _buildSearchField(bool isDark, Color borderColor) {
+  Widget _buildSearchField(Color borderColor) {
+    final appColors = context.appColors;
+
     return Container(
       height: 40,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        color: appColors.neutralSurface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor, width: 0.9),
       ),
       child: TextField(
         controller: _searchCtrl,
-        style: const TextStyle(fontSize: 13),
+        style: TextStyle(fontSize: 13, color: appColors.textPrimary),
         decoration: InputDecoration(
           hintText: 'Buscar por OT, equipo, técnico o descripción…',
           hintStyle: TextStyle(
             fontSize: 12.5,
-            color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+            color: appColors.textMuted,
           ),
-          prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
+          prefixIcon: Icon(Icons.search_rounded, size: 18, color: appColors.textMuted),
           suffixIcon: _searchCtrl.text.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.clear_rounded, size: 16),
@@ -503,6 +499,9 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 )
               : null,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
       ),
@@ -510,7 +509,10 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
   }
 
   /// Menú desplegable compacto para seleccionar el periodo de tiempo
-  Widget _buildDateMenuButton(bool isDark, Color borderColor) {
+  Widget _buildDateMenuButton(Color borderColor) {
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
+
     return PopupMenuButton<String>(
       onSelected: (val) {
         if (val == 'personalizado') {
@@ -520,7 +522,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
         }
       },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: appColors.surfaceCard,
       itemBuilder: (ctx) => [
         _buildPopupItem('hoy', 'Hoy', Icons.today_outlined),
         _buildPopupItem('ayer', 'Ayer', Icons.history_toggle_off_outlined),
@@ -534,14 +536,14 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+          color: appColors.neutralSurface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: borderColor, width: 0.9),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF0055A5)),
+            Icon(Icons.calendar_today_outlined, size: 15, color: primary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -551,12 +553,12 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: appColors.textPrimary,
                 ),
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF94A3B8)),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: appColors.textMuted),
           ],
         ),
       ),
@@ -565,12 +567,14 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
 
   PopupMenuItem<String> _buildPopupItem(String value, String text, IconData icon) {
     final isSelected = _selectedPreset == value;
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return PopupMenuItem<String>(
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: isSelected ? const Color(0xFF0055A5) : const Color(0xFF64748B)),
+          Icon(icon, size: 16, color: isSelected ? primary : appColors.textMuted),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -578,20 +582,22 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF0055A5) : null,
+                color: isSelected ? primary : appColors.textPrimary,
               ),
             ),
           ),
           if (isSelected)
-            const Icon(Icons.check_rounded, size: 16, color: Color(0xFF0055A5)),
+            Icon(Icons.check_rounded, size: 16, color: primary),
         ],
       ),
     );
   }
 
   /// Menú desplegable para filtrar por Tipo de Orden de Trabajo (Preventiva vs Correctiva)
-  Widget _buildTypeMenuButton(bool isDark, Color borderColor) {
+  Widget _buildTypeMenuButton(Color borderColor) {
     final isFiltered = _typeFilter != _WorkOrderTypeFilter.all;
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return PopupMenuButton<_WorkOrderTypeFilter>(
       initialValue: _typeFilter,
@@ -600,39 +606,35 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
         setState(() => _typeFilter = val);
       },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: appColors.surfaceCard,
       itemBuilder: (ctx) => [
         _buildTypePopupItem(
           _WorkOrderTypeFilter.all,
           'Todos los tipos',
           Icons.layers_outlined,
-          const Color(0xFF0055A5),
+          primary,
         ),
         _buildTypePopupItem(
           _WorkOrderTypeFilter.preventive,
           'Preventivas (PM)',
           Icons.event_note_outlined,
-          const Color(0xFF0055A5),
+          primary,
         ),
         _buildTypePopupItem(
           _WorkOrderTypeFilter.corrective,
           'Correctivas (Averías)',
           Icons.report_problem_outlined,
-          const Color(0xFFB45309),
+          appColors.warning,
         ),
       ],
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: isFiltered
-              ? (isDark
-                  ? const Color(0xFF0055A5).withValues(alpha: 0.2)
-                  : const Color(0xFF0055A5).withValues(alpha: 0.08))
-              : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+          color: isFiltered ? appColors.infoContainer : appColors.neutralSurface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isFiltered ? const Color(0xFF0055A5) : borderColor,
+            color: isFiltered ? primary : borderColor,
             width: isFiltered ? 1.2 : 0.9,
           ),
         ),
@@ -647,9 +649,9 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
               },
               size: 15,
               color: switch (_typeFilter) {
-                _WorkOrderTypeFilter.all => const Color(0xFF0055A5),
-                _WorkOrderTypeFilter.preventive => const Color(0xFF0055A5),
-                _WorkOrderTypeFilter.corrective => const Color(0xFFB45309),
+                _WorkOrderTypeFilter.all => primary,
+                _WorkOrderTypeFilter.preventive => primary,
+                _WorkOrderTypeFilter.corrective => appColors.warning,
               },
             ),
             const SizedBox(width: 8),
@@ -664,15 +666,13 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: isFiltered ? FontWeight.w600 : FontWeight.w600,
-                  color: isFiltered
-                      ? const Color(0xFF0055A5)
-                      : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                  fontWeight: FontWeight.w600,
+                  color: isFiltered ? primary : appColors.textPrimary,
                 ),
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF94A3B8)),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: appColors.textMuted),
           ],
         ),
       ),
@@ -686,12 +686,13 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
     Color activeColor,
   ) {
     final isSelected = _typeFilter == value;
+    final appColors = context.appColors;
 
     return PopupMenuItem<_WorkOrderTypeFilter>(
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: isSelected ? activeColor : const Color(0xFF64748B)),
+          Icon(icon, size: 16, color: isSelected ? activeColor : appColors.textMuted),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -699,7 +700,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? activeColor : null,
+                color: isSelected ? activeColor : appColors.textPrimary,
               ),
             ),
           ),
@@ -714,9 +715,10 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
   Widget _buildCleanTab({
     required _WorkOrderFilter filter,
     required String label,
-    required bool isDark,
   }) {
     final isSelected = _filter == filter;
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return InkWell(
       onTap: () => _onFilterSelected(filter),
@@ -726,7 +728,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? const Color(0xFF0055A5) : Colors.transparent,
+              color: isSelected ? primary : Colors.transparent,
               width: 2.2,
             ),
           ),
@@ -739,9 +741,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected
-                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
-                    : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                color: isSelected ? appColors.textPrimary : appColors.textMuted,
               ),
             ),
           ],
@@ -753,22 +753,24 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
   Widget _buildBody(
     WorkOrderListViewModel vm,
     List<WorkOrder> orders,
-    bool isDark,
     Color borderColor,
     bool isMobile, {
     required bool canCreate,
     required bool isAssetDetail,
   }) {
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
+
     if (vm.isLoading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0055A5)),
-            SizedBox(height: 14),
+            CircularProgressIndicator(strokeWidth: 2.5, color: primary),
+            const SizedBox(height: 14),
             Text(
               'Cargando órdenes de trabajo…',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 13, color: appColors.textMuted),
             ),
           ],
         ),
@@ -782,21 +784,21 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 44, color: Color(0xFFDC2626)),
+              Icon(Icons.error_outline_rounded, size: 44, color: appColors.danger),
               const SizedBox(height: 12),
               Text(
                 'Error al consultar órdenes',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: appColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 vm.errorMessage,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12.5, color: appColors.textMuted),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
@@ -821,13 +823,13 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0055A5).withValues(alpha: 0.06),
+                  color: appColors.infoContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.assignment_outlined,
                   size: 28,
-                  color: Color(0xFF0055A5),
+                  color: primary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -841,7 +843,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                  color: appColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -854,13 +856,13 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  color: appColors.textMuted,
                 ),
               ),
               if (_typeFilter != _WorkOrderTypeFilter.all) ...[
                 const SizedBox(height: 14),
                 TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: const Color(0xFF0055A5)),
+                  style: TextButton.styleFrom(foregroundColor: primary),
                   onPressed: () => setState(() => _typeFilter = _WorkOrderTypeFilter.all),
                   icon: const Icon(Icons.layers_clear_outlined, size: 16),
                   label: const Text('Ver todos los tipos', style: TextStyle(fontSize: 12.5)),
@@ -869,7 +871,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 const SizedBox(height: 14),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF0055A5),
+                    foregroundColor: primary,
                   ),
                   onPressed: () => _applyPreset('todo'),
                   icon: const Icon(Icons.history_rounded, size: 16),
@@ -886,7 +888,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
       onRefresh: _loadData,
       child: Column(
         children: [
-          _buildSummaryBar(orders.length, isDark, borderColor),
+          _buildSummaryBar(orders.length, borderColor),
           Expanded(
             child: ListView.builder(
               padding: EdgeInsets.fromLTRB(
@@ -901,7 +903,6 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                 return _CleanWorkOrderCard(
                   order: order,
                   onTap: () => _openDetail(order),
-                  isDark: isDark,
                   borderColor: borderColor,
                   isMobile: isMobile,
                 );
@@ -913,12 +914,15 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
     );
   }
 
-  Widget _buildSummaryBar(int count, bool isDark, Color borderColor) {
+  Widget _buildSummaryBar(int count, Color borderColor) {
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9).withValues(alpha: 0.6),
+        color: appColors.neutralSurface,
         border: Border(bottom: BorderSide(color: borderColor, width: 0.8)),
       ),
       child: Wrap(
@@ -935,7 +939,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.assignment_turned_in_outlined, size: 15, color: Color(0xFF0055A5)),
+                  Icon(Icons.assignment_turned_in_outlined, size: 15, color: primary),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -945,7 +949,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                        color: appColors.textPrimary,
                       ),
                     ),
                   ),
@@ -956,13 +960,13 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
                     color: _typeFilter == _WorkOrderTypeFilter.preventive
-                        ? AppColors.light.infoContainer
-                        : AppColors.light.warningContainer,
+                        ? appColors.infoContainer
+                        : appColors.warningContainer,
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(
                       color: _typeFilter == _WorkOrderTypeFilter.preventive
-                          ? const Color(0xFF0055A5).withValues(alpha: 0.25)
-                          : AppColors.light.warning.withValues(alpha: 0.25),
+                          ? primary.withValues(alpha: 0.25)
+                          : appColors.warning.withValues(alpha: 0.25),
                       width: 0.8,
                     ),
                   ),
@@ -980,8 +984,8 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             color: _typeFilter == _WorkOrderTypeFilter.preventive
-                                ? const Color(0xFF0055A5)
-                                : AppColors.light.warning,
+                                ? primary
+                                : appColors.warning,
                           ),
                         ),
                       ),
@@ -992,8 +996,8 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
                           Icons.close_rounded,
                           size: 12,
                           color: _typeFilter == _WorkOrderTypeFilter.preventive
-                              ? const Color(0xFF0055A5)
-                              : AppColors.light.warning,
+                              ? primary
+                              : appColors.warning,
                         ),
                       ),
                     ],
@@ -1005,7 +1009,7 @@ class _WorkOrderListViewState extends State<WorkOrderListView> {
             'Orden cronológico',
             style: TextStyle(
               fontSize: 11,
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+              color: appColors.textMuted,
             ),
           ),
         ],
@@ -1019,27 +1023,29 @@ class _CleanWorkOrderCard extends StatelessWidget {
   const _CleanWorkOrderCard({
     required this.order,
     required this.onTap,
-    required this.isDark,
     required this.borderColor,
     required this.isMobile,
   });
 
   final WorkOrder order;
   final VoidCallback onTap;
-  final bool isDark;
   final Color borderColor;
   final bool isMobile;
 
-  static Color _getStatusColor(WorkOrderStatus status) {
+  static Color _getStatusColor(
+    WorkOrderStatus status,
+    AppColors appColors,
+    Color primary,
+  ) {
     return switch (status) {
-      WorkOrderStatus.pending => AppColors.light.warning,
-      WorkOrderStatus.inProgress => const Color(0xFF0055A5),
-      WorkOrderStatus.paused => const Color(0xFF475569),
-      WorkOrderStatus.reviewPending => const Color(0xFF0055A5),
-      WorkOrderStatus.completed => AppColors.light.success,
-      WorkOrderStatus.cancelled => const Color(0xFF64748B),
-      WorkOrderStatus.unfulfilled => AppColors.light.danger,
-      WorkOrderStatus.rescheduled => const Color(0xFF475569),
+      WorkOrderStatus.pending => appColors.warning,
+      WorkOrderStatus.inProgress => primary,
+      WorkOrderStatus.paused => appColors.textSecondary,
+      WorkOrderStatus.reviewPending => primary,
+      WorkOrderStatus.completed => appColors.success,
+      WorkOrderStatus.cancelled => appColors.textMuted,
+      WorkOrderStatus.unfulfilled => appColors.danger,
+      WorkOrderStatus.rescheduled => appColors.textSecondary,
     };
   }
 
@@ -1077,7 +1083,9 @@ class _CleanWorkOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = _getStatusColor(order.status);
+    final appColors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
+    final statusColor = _getStatusColor(order.status, appColors, primary);
     final statusLabel = order.status == WorkOrderStatus.reviewPending
         ? order.detailedStatusLabel
         : _getStatusLabel(order.status);
@@ -1087,12 +1095,12 @@ class _CleanWorkOrderCard extends StatelessWidget {
         : '—';
 
     final (priorityColor, priorityBg, priorityLabel) = switch (order.priority) {
-      WorkOrderPriority.low => (const Color(0xFF475569), const Color(0xFFF1F5F9), 'Baja'),
-      WorkOrderPriority.medium => (const Color(0xFFD97706), const Color(0xFFFFFBEB), 'Media'),
-      WorkOrderPriority.high => (const Color(0xFFDC2626), const Color(0xFFFEF2F2), 'Alta'),
+      WorkOrderPriority.low => (appColors.textSecondary, appColors.surfaceElevated, 'Baja'),
+      WorkOrderPriority.medium => (appColors.warning, appColors.warningContainer, 'Media'),
+      WorkOrderPriority.high => (appColors.danger, appColors.dangerContainer, 'Alta'),
     };
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final cardBg = appColors.surfaceCard;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -1117,18 +1125,18 @@ class _CleanWorkOrderCard extends StatelessWidget {
                             final otChip = Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0055A5).withValues(alpha: 0.08),
+                                color: appColors.infoContainer,
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               child: Text(
                                 order.id,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'monospace',
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0055A5),
+                                  color: primary,
                                 ),
                               ),
                             );
@@ -1145,13 +1153,13 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                 : Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF7ED),
+                                      color: appColors.warningContainer,
                                       borderRadius: BorderRadius.circular(5),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.report_problem_outlined, size: 12, color: Color(0xFFEA580C)),
+                                        Icon(Icons.report_problem_outlined, size: 12, color: appColors.warning),
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
@@ -1160,10 +1168,10 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                                 : 'Correctivo',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFFEA580C),
+                                              color: appColors.warning,
                                             ),
                                           ),
                                         ),
@@ -1192,7 +1200,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                             final statusBadge = Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                               decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.1),
+                                color: statusColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: statusColor.withValues(alpha: 0.25)),
                               ),
@@ -1274,7 +1282,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            color: appColors.textPrimary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1288,7 +1296,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.4,
-                            color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                            color: appColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -1306,21 +1314,21 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF3E8FF),
+                                        color: appColors.infoContainer,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: const Color(0xFFC084FC)),
+                                        border: Border.all(color: primary.withValues(alpha: 0.3)),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.business_center_outlined, size: 12, color: Color(0xFF6D28D9)),
-                                          SizedBox(width: 4),
+                                          Icon(Icons.business_center_outlined, size: 12, color: primary),
+                                          const SizedBox(width: 4),
                                           Text(
                                             'Externo',
                                             style: TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF6D28D9),
+                                              color: primary,
                                             ),
                                           ),
                                         ],
@@ -1333,7 +1341,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                         Icon(
                                           Icons.person_outline_rounded,
                                           size: 14,
-                                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                          color: appColors.textMuted,
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
@@ -1344,7 +1352,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                             style: TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w600,
-                                              color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155),
+                                              color: appColors.textSecondary,
                                             ),
                                           ),
                                         ),
@@ -1358,7 +1366,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                         Icon(
                                           Icons.access_time_rounded,
                                           size: 13,
-                                          color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                                          color: appColors.textMuted,
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
@@ -1368,7 +1376,7 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 11,
-                                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                              color: appColors.textMuted,
                                             ),
                                           ),
                                         ),
@@ -1386,14 +1394,14 @@ class _CleanWorkOrderCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF0055A5),
+                                    color: primary,
                                   ),
                                 ),
                                 const SizedBox(width: 2),
-                                const Icon(
+                                Icon(
                                   Icons.chevron_right_rounded,
                                   size: 16,
-                                  color: Color(0xFF0055A5),
+                                  color: primary,
                                 ),
                               ],
                             ),

@@ -38,9 +38,9 @@ class OutlinedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final effectiveBorder = borderColor ?? context.appColors.neutralBorder;
-    final effectiveBg = backgroundColor ?? theme.colorScheme.surface;
+    final appColors = context.appColors;
+    final effectiveBorder = borderColor ?? appColors.neutralBorder;
+    final effectiveBg = backgroundColor ?? appColors.surfaceCard;
 
     Widget content = Container(
       padding: padding,

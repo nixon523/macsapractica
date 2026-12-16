@@ -210,7 +210,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                   value: '${kpi.totalOrdenesTrabajo}',
                   subtitle: '${kpi.totalOTsPreventivas} PM / ${kpi.totalOTsCorrectivas} Correctivas',
                   icon: Icons.assignment_outlined,
-                  color: const Color(0xFF0055A5),
+                  color: Theme.of(context).colorScheme.primary,
                   isDark: isDark,
                 ),
                 _buildMetricCard(
@@ -219,7 +219,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                   value: '${kpi.horasTotalesTaller.toStringAsFixed(1)} h',
                   subtitle: 'Tiempo total invertido',
                   icon: Icons.timer_outlined,
-                  color: const Color(0xFF475569),
+                  color: context.appColors.textSecondary,
                   isDark: isDark,
                 ),
                 _buildMetricCard(
@@ -230,7 +230,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       : '—',
                   subtitle: 'Tiempo medio por reparación',
                   icon: Icons.handyman_outlined,
-                  color: const Color(0xFF0055A5),
+                  color: Theme.of(context).colorScheme.primary,
                   isDark: isDark,
                 ),
                 _buildMetricCard(
@@ -241,7 +241,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       : '—',
                   subtitle: 'Frecuencia promedio de avería',
                   icon: Icons.update_rounded,
-                  color: const Color(0xFF475569),
+                  color: context.appColors.textSecondary,
                   isDark: isDark,
                 ),
                 if (kpi.disponibilidadPromedioPct != null)
@@ -261,7 +261,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     value: '${kpi.oeePromedioPct!.toStringAsFixed(1)}%',
                     subtitle: 'Efectividad Operacional',
                     icon: Icons.speed_rounded,
-                    color: const Color(0xFF0055A5),
+                    color: Theme.of(context).colorScheme.primary,
                     isDark: isDark,
                   ),
               ],
@@ -274,7 +274,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.allMd,
-            side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+            side: BorderSide(color: context.appColors.neutralBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -311,7 +311,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
             width: isMobile ? 108 : 140,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
+              style: TextStyle(fontWeight: FontWeight.w600, color: context.appColors.textMuted),
             ),
           ),
           const SizedBox(width: 8),
@@ -406,7 +406,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
 
         final badgeColor = isAveria
             ? context.appColors.warning
-            : (isOtPreventiva ? const Color(0xFF0055A5) : const Color(0xFF475569));
+            : (isOtPreventiva ? Theme.of(context).colorScheme.primary : context.appColors.textSecondary);
 
         final fechaStr =
             '${item.fecha.day.toString().padLeft(2, "0")}/${item.fecha.month.toString().padLeft(2, "0")}/${item.fecha.year}';
@@ -416,7 +416,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.allMd,
-            side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+            side: BorderSide(color: context.appColors.neutralBorder),
           ),
           child: ListTile(
             leading: CircleAvatar(
@@ -445,7 +445,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                 ),
                 Text(
                   fechaStr,
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  style: TextStyle(fontSize: 11, color: context.appColors.textMuted),
                 ),
               ],
             ),
@@ -464,7 +464,7 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       item.descripcion,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 12, color: context.appColors.textMuted),
                     ),
                   ),
                 const SizedBox(height: 6),
@@ -477,11 +477,11 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.timer_outlined, size: 14, color: Colors.grey.shade500),
+                          Icon(Icons.timer_outlined, size: 14, color: context.appColors.textMuted),
                           const SizedBox(width: 4),
                           Text(
                             '${item.horasReales} h taller',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: 11, color: context.appColors.textMuted),
                           ),
                         ],
                       ),
@@ -489,13 +489,13 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.person_outline, size: 14, color: Colors.grey.shade500),
+                          Icon(Icons.person_outline, size: 14, color: context.appColors.textMuted),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               item.responsable!,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                              style: TextStyle(fontSize: 11, color: context.appColors.textMuted),
                             ),
                           ),
                         ],
@@ -526,16 +526,16 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
             side: BorderSide(
-              color: const Color(0xFF0055A5).withValues(alpha: 0.2),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
             ),
           ),
-          child: const Padding(
-            padding: EdgeInsets.all(12.0),
+          child: Padding(
+            padding: const EdgeInsets.all(12.0),
             child: Row(
               children: [
-                Icon(Icons.info_outline, color: Color(0xFF0055A5), size: 20),
-                SizedBox(width: 10),
-                Expanded(
+                Icon(Icons.info_outline, color: Theme.of(context).colorScheme.primary, size: 20),
+                const SizedBox(width: 10),
+                const Expanded(
                   child: Text(
                     'Frecuencia y ciclo de vida de componentes: te permite ajustar la periodicidad de los planes preventivos antes de que ocurra la falla.',
                     style: TextStyle(fontSize: 12),
@@ -578,14 +578,14 @@ class _AssetHistoryAnalyticsViewState extends State<AssetHistoryAnalyticsView>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: context.appColors.surfaceElevated,
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: context.appColors.neutralBorder),
                       ),
                       child: Text(
                         frecuenciaStr,
-                        style: const TextStyle(
-                          color: Color(0xFF475569),
+                        style: TextStyle(
+                          color: context.appColors.textSecondary,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),

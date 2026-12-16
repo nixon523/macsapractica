@@ -29,6 +29,7 @@ class AssetCardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final appColors = context.appColors;
     final imageData = asset.imageData;
     final depth = _depth;
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -42,23 +43,23 @@ class AssetCardWidget extends StatelessWidget {
     // Paleta sobria de nivel jerárquico (Equipo destacado en primario, subniveles neutrales)
     final (levelColor, levelBg, levelLabel) = switch (asset.level) {
       AssetLevel.equipment => (
-        const Color(0xFF0055A5),
-        const Color(0xFFEFF6FF),
+        colors.primary,
+        appColors.infoContainer,
         'Equipo',
       ),
       AssetLevel.subEquipment => (
-        const Color(0xFF475569),
-        const Color(0xFFF1F5F9),
+        appColors.textSecondary,
+        appColors.surfaceElevated,
         'Sub-equipo',
       ),
       AssetLevel.part => (
-        const Color(0xFF475569),
-        const Color(0xFFF1F5F9),
+        appColors.textSecondary,
+        appColors.surfaceElevated,
         'Parte',
       ),
       AssetLevel.subPart => (
-        const Color(0xFF475569),
-        const Color(0xFFF1F5F9),
+        appColors.textSecondary,
+        appColors.surfaceElevated,
         'Sub-parte',
       ),
     };
@@ -95,7 +96,7 @@ class AssetCardWidget extends StatelessWidget {
               child: Icon(
                 Icons.subdirectory_arrow_right_rounded,
                 size: isMobile ? 14 : 16,
-                color: Colors.grey.shade400,
+                color: appColors.textMuted,
               ),
             ),
           ],
@@ -103,14 +104,14 @@ class AssetCardWidget extends StatelessWidget {
           // Tarjeta del Activo
           Expanded(
             child: Material(
-              color: Colors.white,
+              color: appColors.surfaceCard,
               elevation: depth == 0 ? 0.5 : 0,
               shape: RoundedRectangleBorder(
                 borderRadius: AppRadius.allMd,
                 side: BorderSide(
                   color: depth == 0
-                      ? const Color(0xFFCBD5E1)
-                      : const Color(0xFFE2E8F0),
+                      ? appColors.borderStrong
+                      : appColors.neutralBorder,
                   width: depth == 0 ? 1.0 : 0.8,
                 ),
               ),
@@ -152,7 +153,7 @@ class AssetCardWidget extends StatelessWidget {
                                       fontSize: depth == 0
                                           ? 13.5
                                           : (isMobile ? 12 : 12.5),
-                                      color: const Color(0xFF0F172A),
+                                      color: appColors.textPrimary,
                                     ),
                                   ),
                                   TextSpan(
@@ -164,7 +165,7 @@ class AssetCardWidget extends StatelessWidget {
                                       fontSize: depth == 0
                                           ? 13.5
                                           : (isMobile ? 12 : 12.5),
-                                      color: const Color(0xFF1E293B),
+                                      color: appColors.textPrimary,
                                     ),
                                   ),
                                 ],
@@ -194,7 +195,7 @@ class AssetCardWidget extends StatelessWidget {
                                       brandModel,
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: Colors.grey.shade600,
+                                        color: appColors.textMuted,
                                       ),
                                     ),
                                 ],
@@ -286,7 +287,7 @@ class AssetCardWidget extends StatelessWidget {
                                 minWidth: 28,
                                 minHeight: 28,
                               ),
-                              color: Colors.grey.shade600,
+                              color: appColors.textMuted,
                             ),
                           ],
 
@@ -294,7 +295,7 @@ class AssetCardWidget extends StatelessWidget {
                           Icon(
                             Icons.chevron_right,
                             size: 16,
-                            color: Colors.grey.shade400,
+                            color: appColors.textMuted,
                           ),
                         ],
                       ),
@@ -325,7 +326,7 @@ class _StatusChip extends StatelessWidget {
         'Traspasado',
       ),
       AssetStatus.inactive => (appColors.danger, 'Inactivo'),
-      AssetStatus.deleted => (const Color(0xFF64748B), 'Eliminado'),
+      AssetStatus.deleted => (appColors.textMuted, 'Eliminado'),
     };
 
     return Container(

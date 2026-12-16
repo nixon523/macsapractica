@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
 /// Fila etiqueta / valor que se adapta al ancho disponible.
@@ -31,12 +32,19 @@ class AppInfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final effectiveLabelStyle = labelStyle ??
-        theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600);
+        theme.textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: appColors.textMuted,
+        );
 
     final labelWidget = Text(label, style: effectiveLabelStyle);
     final valueWidget = DefaultTextStyle.merge(
-      style: valueStyle ?? theme.textTheme.bodyMedium,
+      style: valueStyle ??
+          theme.textTheme.bodyMedium?.copyWith(
+            color: appColors.textPrimary,
+          ),
       child: value,
     );
 

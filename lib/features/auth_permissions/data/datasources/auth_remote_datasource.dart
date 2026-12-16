@@ -3,7 +3,9 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/session_manager.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
+import '../../domain/entities/user_session_overview.dart';
 import '../models/app_user_model.dart';
+import '../models/user_session_overview_model.dart';
 
 class AuthRemoteDataSource {
   AuthRemoteDataSource({
@@ -170,5 +172,36 @@ class AuthRemoteDataSource {
         'username': username.trim(),
       },
     );
+  }
+
+  Future<SessionControlOverview> getSessionControlOverview({
+    DateTime? startDate,
+    DateTime? endDate,
+    int limit = 250,
+  }) async {
+    final response = await _apiClient.get(
+      ApiEndpoints.userSessions,
+      queryParameters: {
+        if (startDate != null)
+          'fechaInicio': startDate.toUtc().toIso8601String(),
+        if (endDate != null) 'fechaFin': endDate.toUtc().toIso8601String(),
+        'limite': limit,
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      return SessionControlOverviewModel.fromJson(response);
+    }
+    return SessionControlOverview.empty;
+  }
+
+  Future<bool> forceCloseSession(int sessionId) async {
+    final response = await _apiClient.post(
+      ApiEndpoints.forceCloseSession(sessionId),
+      body: const <String, dynamic>{},
+    );
+    if (response is Map<String, dynamic>) {
+      return response['closed'] == true;
+    }
+    return true;
   }
 }

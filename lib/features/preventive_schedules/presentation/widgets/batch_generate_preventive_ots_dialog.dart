@@ -289,7 +289,7 @@ class _BatchGeneratePreventiveOtsDialogState
                   Expanded(
                     child: Text(
                       'Equipos que requieren mantenimiento en ${_monthNames[_selectedMonth - 1]} ($_selectedYear):',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1F2937)),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: appColors.textPrimary),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -326,7 +326,7 @@ class _BatchGeneratePreventiveOtsDialogState
                       );
                       return ListTile(
                         dense: true,
-                        leading: const Icon(Icons.precision_manufacturing_outlined, color: Color(0xFF64748B)),
+                        leading: Icon(Icons.precision_manufacturing_outlined, color: appColors.textMuted),
                         title: Text(
                           '${plan.assetId} - ${plan.assetName.isNotEmpty ? plan.assetName : plan.id}',
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
@@ -343,7 +343,7 @@ class _BatchGeneratePreventiveOtsDialogState
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
                                   '• ${acts.length} tarea(s) en componentes: ${acts.map((a) => a.childAssetName).join(", ")}',
-                                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                                  style: TextStyle(fontSize: 10.5, color: appColors.textSecondary, fontWeight: FontWeight.w600),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -391,12 +391,12 @@ class _BatchGeneratePreventiveOtsDialogState
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, size: 18, color: Color(0xFF64748B)),
+                      Icon(Icons.info_outline, size: 18, color: appColors.textMuted),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Se creará 1 Orden de Trabajo preventiva consolidada para cada uno de los ${eligiblePlans.length} equipo(s). Las actividades con frecuencias mayores quedarán excluidas automáticamente.',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                          style: TextStyle(fontSize: 11, color: appColors.textSecondary),
                         ),
                       ),
                     ],
@@ -419,7 +419,7 @@ class _BatchGeneratePreventiveOtsDialogState
                       Icon(
                         alreadyActivePlans.isNotEmpty ? Icons.info_outline : Icons.check_circle_outline,
                         size: 22,
-                        color: alreadyActivePlans.isNotEmpty ? appColors.warning : const Color(0xFF64748B),
+                        color: alreadyActivePlans.isNotEmpty ? appColors.warning : appColors.textMuted,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -429,7 +429,7 @@ class _BatchGeneratePreventiveOtsDialogState
                               : 'No hay planes preventivos con tareas pendientes para ${_monthNames[_selectedMonth - 1]} de $_selectedYear. Todos los equipos están al día para este período.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: alreadyActivePlans.isNotEmpty ? appColors.onWarningContainer : const Color(0xFF475569),
+                            color: alreadyActivePlans.isNotEmpty ? appColors.onWarningContainer : appColors.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

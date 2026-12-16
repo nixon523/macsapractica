@@ -1,7 +1,10 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
+import 'package:macsapractica/app/widgets/app_badge.dart';
 import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +13,8 @@ import '../../../../app/di/get_it.dart';
 import '../../../../app/widgets/app_form_shell.dart';
 import '../../data/datasources/asset_remote_datasource.dart';
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/asset_attribute_definition.dart';
+import '../../domain/entities/unit_of_measure.dart';
 import '../../../auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../viewmodels/asset_create_edit_viewmodel.dart';
 import '../viewmodels/attribute_catalog_viewmodel.dart';
@@ -67,6 +72,10 @@ class _AssetFormViewState extends State<AssetFormView> {
   late final TextEditingController _serialCtrl;
   late final TextEditingController _newAttrKeyCtrl;
   late final TextEditingController _newAttrValueCtrl;
+  late final TextEditingController _attrDisplayCtrl;
+  late final TextEditingController _unitDisplayCtrl;
+  int? _selectedAttributeId;
+  String _selectedUnitCode = '';
 
   late String _areaId;
   late AssetLevel _level;
@@ -94,6 +103,8 @@ class _AssetFormViewState extends State<AssetFormView> {
     _serialCtrl = TextEditingController(text: asset?.serial ?? '');
     _newAttrKeyCtrl = TextEditingController();
     _newAttrValueCtrl = TextEditingController();
+    _attrDisplayCtrl = TextEditingController();
+    _unitDisplayCtrl = TextEditingController(text: 'Sin unidad');
     _areaId = asset?.areaId ?? widget.areaId;
     _parentAssetId = asset?.parentAssetId ?? parent?.id;
     _level = _isEditing
@@ -129,6 +140,8 @@ class _AssetFormViewState extends State<AssetFormView> {
     _serialCtrl.dispose();
     _newAttrKeyCtrl.dispose();
     _newAttrValueCtrl.dispose();
+    _attrDisplayCtrl.dispose();
+    _unitDisplayCtrl.dispose();
     super.dispose();
   }
 
@@ -139,6 +152,9 @@ class _AssetFormViewState extends State<AssetFormView> {
     final asset = widget.asset;
     final user = context.read<AuthViewModel>().currentUser;
     if (user == null) return;
+
+    // Si el usuario dejó un atributo y valor escritos sin pulsar "Agregar", incorporarlo antes de guardar
+    _commitPendingAttributeIfValid();
 
     // Si se seleccionó una imagen nueva, subirla a la API antes de guardar
     if (_pendingImageBytes != null) {
@@ -188,14 +204,174 @@ class _AssetFormViewState extends State<AssetFormView> {
     }
   }
 
-  void _addAttribute() {
-    final key = _newAttrKeyCtrl.text.trim();
-    final value = _newAttrValueCtrl.text.trim();
-    if (key.isEmpty) return;
+  static const int _customAttributeOptionId = -1;
+
+  String? _resolveSelectedAttributeName(List<AssetAttributeDefinition> catalog) {
+    if (_selectedAttributeId == null) {
+      return catalog.isEmpty ? _newAttrKeyCtrl.text.trim() : null;
+    }
+    if (_selectedAttributeId == _customAttributeOptionId) {
+      return _newAttrKeyCtrl.text.trim();
+    }
+    for (final attr in catalog) {
+      if (attr.id == _selectedAttributeId) return attr.name;
+    }
+    return null;
+  }
+
+  String _composeAttributeValue(String rawValue, String unitCode) {
+    final val = rawValue.trim();
+    final unit = unitCode.trim();
+    if (val.isEmpty || unit.isEmpty) return val;
+    final lowerVal = val.toLowerCase();
+    final lowerUnit = unit.toLowerCase();
+    if (lowerVal.endsWith(' $lowerUnit') || lowerVal == lowerUnit) {
+      return val;
+    }
+    return '$val $unit';
+  }
+
+  (String, String) _splitValueAndUnit(
+    String rawStored,
+    List<UnitOfMeasure> units,
+  ) {
+    final trimmed = rawStored.trim();
+    final sortedUnits = [...units]
+      ..sort((a, b) => b.code.length.compareTo(a.code.length));
+    for (final u in sortedUnits) {
+      final code = u.code.trim();
+      if (code.isEmpty) continue;
+      if (trimmed.length > code.length &&
+          trimmed.toLowerCase().endsWith(' ${code.toLowerCase()}')) {
+        final baseVal = trimmed
+            .substring(0, trimmed.length - code.length - 1)
+            .trim();
+        return (baseVal, code);
+      }
+    }
+    return (trimmed, '');
+  }
+
+  void _commitPendingAttributeIfValid() {
+    final catalog = context.read<AttributeCatalogViewModel>().attributes;
+    final key = _resolveSelectedAttributeName(catalog)?.trim() ?? '';
+    final rawVal = _newAttrValueCtrl.text.trim();
+    if (key.isEmpty || rawVal.isEmpty) return;
+    _dynamicAttributes[key] = _composeAttributeValue(rawVal, _selectedUnitCode);
+    _newAttrKeyCtrl.clear();
+    _newAttrValueCtrl.clear();
+  }
+
+  void _onSelectCatalogAttribute(
+    int? attrId,
+    List<AssetAttributeDefinition> attributes,
+    List<UnitOfMeasure> units,
+  ) {
     setState(() {
-      _dynamicAttributes[key] = value;
+      _selectedAttributeId = attrId;
+      if (attrId == null || attrId == _customAttributeOptionId) {
+        if (attrId == _customAttributeOptionId) {
+          _selectedUnitCode = '';
+        }
+        return;
+      }
+      AssetAttributeDefinition? selected;
+      for (final a in attributes) {
+        if (a.id == attrId) {
+          selected = a;
+          break;
+        }
+      }
+      if (selected == null) return;
+
+      String nextUnit = '';
+      if (selected.defaultUnitCode != null &&
+          selected.defaultUnitCode!.trim().isNotEmpty &&
+          units.any((u) => u.code == selected!.defaultUnitCode)) {
+        nextUnit = selected.defaultUnitCode!;
+      } else if (selected.defaultUnitId != null) {
+        for (final u in units) {
+          if (u.id == selected.defaultUnitId) {
+            nextUnit = u.code;
+            break;
+          }
+        }
+      }
+
+      // Si el activo ya tiene este atributo cargado, precargar valor y unidad para facilitar edición
+      final existingVal = _dynamicAttributes[selected.name]?.toString();
+      if (existingVal != null && existingVal.trim().isNotEmpty) {
+        final (parsedVal, parsedUnit) = _splitValueAndUnit(existingVal, units);
+        _newAttrValueCtrl.text = parsedVal;
+        _selectedUnitCode = parsedUnit.isNotEmpty ? parsedUnit : nextUnit;
+      } else {
+        _selectedUnitCode = nextUnit;
+      }
+    });
+  }
+
+  void _addAttribute() {
+    final catalogVm = context.read<AttributeCatalogViewModel>();
+    final key = _resolveSelectedAttributeName(catalogVm.attributes)?.trim() ?? '';
+    final rawValue = _newAttrValueCtrl.text.trim();
+
+    if (key.isEmpty) {
+      AppFeedback.showWarning(
+        context,
+        'Selecciona un atributo del catálogo o escribe su nombre.',
+      );
+      return;
+    }
+    if (rawValue.isEmpty) {
+      AppFeedback.showWarning(
+        context,
+        'Ingresa el valor o especificación para "$key".',
+      );
+      return;
+    }
+
+    final formattedValue = _composeAttributeValue(rawValue, _selectedUnitCode);
+    setState(() {
+      _dynamicAttributes[key] = formattedValue;
       _newAttrKeyCtrl.clear();
       _newAttrValueCtrl.clear();
+      _selectedAttributeId = null;
+      _selectedUnitCode = '';
+    });
+  }
+
+  void _editAttribute(
+    String key,
+    dynamic currentValue,
+    List<AssetAttributeDefinition> attributes,
+    List<UnitOfMeasure> units,
+  ) {
+    final (parsedVal, parsedUnit) = _splitValueAndUnit(
+      currentValue?.toString() ?? '',
+      units,
+    );
+    AssetAttributeDefinition? matched;
+    for (final a in attributes) {
+      if (a.name.toLowerCase() == key.toLowerCase()) {
+        matched = a;
+        break;
+      }
+    }
+
+    setState(() {
+      if (matched != null) {
+        _selectedAttributeId = matched.id;
+        _newAttrKeyCtrl.clear();
+      } else {
+        _selectedAttributeId = attributes.isEmpty
+            ? null
+            : _customAttributeOptionId;
+        _newAttrKeyCtrl.text = key;
+      }
+      _newAttrValueCtrl.text = parsedVal;
+      _selectedUnitCode = units.any((u) => u.code == parsedUnit)
+          ? parsedUnit
+          : '';
     });
   }
 
@@ -352,62 +528,8 @@ class _AssetFormViewState extends State<AssetFormView> {
                   onPick: _pickImage,
                   onRemove: _removeImage,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Atributos dinámicos',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                if (_dynamicAttributes.isNotEmpty) ...[
-                  for (final entry in _dynamicAttributes.entries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${entry.key}: ${entry.value}',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () => _removeAttribute(entry.key),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _newAttrKeyCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Clave',
-                          hintText: 'Ej: potencia',
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _newAttrValueCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Valor',
-                          hintText: 'Ej: 150kW',
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline),
-                      onPressed: _addAttribute,
-                    ),
-                  ],
-                ),
+                const SizedBox(height: 16),
+                _buildTechnicalAttributesSection(context),
                 const SizedBox(height: 24),
                 if (vm.errorMessage.isNotEmpty)
                   Padding(
@@ -438,6 +560,410 @@ class _AssetFormViewState extends State<AssetFormView> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Sección de atributos técnicos y unidades conectada al catálogo.
+  Widget _buildTechnicalAttributesSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final catalogVm = context.watch<AttributeCatalogViewModel>();
+    final canManageCatalog = context.watch<AuthViewModel>().hasPermission(
+      'catalog.manage',
+    );
+
+    final attributes = catalogVm.attributes;
+    final units = catalogVm.units;
+
+    final validAttrId =
+        _selectedAttributeId == _customAttributeOptionId ||
+            (_selectedAttributeId != null &&
+                attributes.any((a) => a.id == _selectedAttributeId))
+        ? _selectedAttributeId
+        : null;
+    final validUnitCode = units.any((u) => u.code == _selectedUnitCode)
+        ? _selectedUnitCode
+        : '';
+    final showCustomKeyInput =
+        validAttrId == _customAttributeOptionId ||
+        (!catalogVm.isLoading && attributes.isEmpty);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    'Atributos técnicos y especificaciones',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (_dynamicAttributes.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  AppBadge(
+                    label: '${_dynamicAttributes.length}',
+                    tone: AppBadgeTone.primary,
+                    compact: true,
+                  ),
+                ],
+              ],
+            ),
+            if (canManageCatalog)
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                ),
+                onPressed: () =>
+                    ManageAttributesDialog.show(context, initialTabIndex: 0),
+                icon: const Icon(Icons.tune, size: 16),
+                label: const Text('Gestionar catálogo'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Selecciona parámetros del catálogo técnico (potencia, voltaje, presión, etc.) e indica su valor y unidad.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_dynamicAttributes.isNotEmpty) ...[
+          Container(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: AppRadius.allMd,
+              border: Border.all(color: appColors.neutralBorder),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < _dynamicAttributes.entries.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 1, color: appColors.neutralBorder),
+                  Builder(
+                    builder: (context) {
+                      final entry = _dynamicAttributes.entries.elementAt(i);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.label_outline,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    entry.key,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  AppBadge(
+                                    label: '${entry.value}',
+                                    tone: AppBadgeTone.neutral,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Editar atributo',
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              onPressed: () => _editAttribute(
+                                entry.key,
+                                entry.value,
+                                attributes,
+                                units,
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Quitar atributo',
+                              icon: Icon(
+                                Icons.delete_outline,
+                                size: 18,
+                                color: appColors.danger,
+                              ),
+                              onPressed: () => _removeAttribute(entry.key),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: appColors.neutralSurface,
+            borderRadius: AppRadius.allMd,
+            border: Border.all(color: appColors.neutralBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (catalogVm.isLoading && attributes.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Cargando catálogo de atributos y unidades...',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (catalogVm.errorMessage != null &&
+                  catalogVm.errorMessage!.isNotEmpty &&
+                  attributes.isEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: appColors.warning,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'No se pudo cargar el catálogo técnico. Puedes reintentar o ingresar el atributo manualmente.',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            catalogVm.loadAll(forceRefresh: true),
+                        child: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (attributes.isNotEmpty) ...[
+                Builder(
+                  builder: (context) {
+                    String attrDisplay = '';
+                    if (validAttrId == _customAttributeOptionId) {
+                      attrDisplay = 'Otro atributo personalizado...';
+                    } else if (validAttrId != null) {
+                      for (final attr in attributes) {
+                        if (attr.id == validAttrId) {
+                          attrDisplay = attr.displayName;
+                          break;
+                        }
+                      }
+                    }
+                    if (_attrDisplayCtrl.text != attrDisplay) {
+                      _attrDisplayCtrl.value = TextEditingValue(
+                        text: attrDisplay,
+                      );
+                    }
+
+                    return TextField(
+                      key: const ValueKey('asset_attr_catalog_dropdown'),
+                      controller: _attrDisplayCtrl,
+                      readOnly: true,
+                      mouseCursor: SystemMouseCursors.click,
+                      onTap: () async {
+                        final picked = await _AttributeSearchDialog.show(
+                          context,
+                          attributes: attributes,
+                          selectedId: validAttrId,
+                          assignedKeys: _dynamicAttributes.keys.toSet(),
+                          customOptionId: _customAttributeOptionId,
+                        );
+                        if (picked != null) {
+                          _onSelectCatalogAttribute(picked, attributes, units);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        labelText: 'Atributo del catálogo',
+                        hintText:
+                            'Buscar y seleccionar atributo (Ej: Potencia, Voltaje...)',
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                        prefixIcon: const Icon(
+                          Icons.list_alt_outlined,
+                          size: 20,
+                        ),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (validAttrId != null)
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Limpiar selección',
+                                icon: const Icon(Icons.clear, size: 18),
+                                onPressed: () {
+                                  setState(() {
+                                    _selectedAttributeId = null;
+                                    _selectedUnitCode = '';
+                                    _newAttrKeyCtrl.clear();
+                                  });
+                                },
+                              ),
+                            const Padding(
+                              padding: EdgeInsets.only(right: 10),
+                              child: Icon(Icons.search, size: 19),
+                            ),
+                          ],
+                        ),
+                        isDense: true,
+                      ),
+                    );
+                  },
+                ),
+              ],
+              if (showCustomKeyInput) ...[
+                if (attributes.isNotEmpty) const SizedBox(height: 10),
+                TextField(
+                  controller: _newAttrKeyCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre del atributo',
+                    hintText: 'Ej: Factor de servicio',
+                    prefixIcon: Icon(Icons.edit_note_outlined, size: 20),
+                    isDense: true,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isNarrow = constraints.maxWidth < 500;
+
+                  final valueField = TextField(
+                    key: const ValueKey('asset_attr_value_input'),
+                    controller: _newAttrValueCtrl,
+                    onSubmitted: (_) => _addAttribute(),
+                    decoration: InputDecoration(
+                      labelText: 'Valor / Especificación',
+                      hintText: validUnitCode.isNotEmpty
+                          ? 'Ej: 150'
+                          : 'Ej: Trifásico (3F)',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      isDense: true,
+                    ),
+                  );
+
+                  String unitDisplay = 'Sin unidad';
+                  if (validUnitCode.isNotEmpty) {
+                    for (final u in units) {
+                      if (u.code == validUnitCode) {
+                        unitDisplay = '${u.code} (${u.name})';
+                        break;
+                      }
+                    }
+                  }
+                  if (_unitDisplayCtrl.text != unitDisplay) {
+                    _unitDisplayCtrl.value = TextEditingValue(
+                      text: unitDisplay,
+                    );
+                  }
+
+                  final unitField = TextField(
+                    key: const ValueKey('asset_attr_unit_dropdown'),
+                    controller: _unitDisplayCtrl,
+                    readOnly: true,
+                    mouseCursor: SystemMouseCursors.click,
+                    onTap: () async {
+                      final pickedUnit = await _UnitSearchDialog.show(
+                        context,
+                        units: units,
+                        selectedCode: validUnitCode,
+                      );
+                      if (pickedUnit != null) {
+                        setState(() => _selectedUnitCode = pickedUnit);
+                      }
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Unidad',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      suffixIcon: Icon(Icons.search, size: 18),
+                      isDense: true,
+                    ),
+                  );
+
+                  final addButton = FilledButton.icon(
+                    key: const ValueKey('asset_attr_add_button'),
+                    onPressed: _addAttribute,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Agregar'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(110, 44),
+                    ),
+                  );
+
+                  if (isNarrow) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        valueField,
+                        if (units.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          unitField,
+                        ],
+                        const SizedBox(height: 10),
+                        addButton,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(flex: 4, child: valueField),
+                      if (units.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Expanded(flex: 4, child: unitField),
+                      ],
+                      const SizedBox(width: 8),
+                      addButton,
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -762,6 +1288,544 @@ class _BrandSelectorFieldState extends State<_BrandSelectorField> {
               ),
             );
           },
+    );
+  }
+}
+
+/// Diálogo modal con buscador en tiempo real para seleccionar un Atributo Técnico.
+class _AttributeSearchDialog extends StatefulWidget {
+  const _AttributeSearchDialog({
+    required this.attributes,
+    required this.selectedId,
+    required this.assignedKeys,
+    required this.customOptionId,
+  });
+
+  final List<AssetAttributeDefinition> attributes;
+  final int? selectedId;
+  final Set<String> assignedKeys;
+  final int customOptionId;
+
+  static Future<int?> show(
+    BuildContext context, {
+    required List<AssetAttributeDefinition> attributes,
+    required int? selectedId,
+    required Set<String> assignedKeys,
+    required int customOptionId,
+  }) {
+    return showDialog<int>(
+      context: context,
+      builder: (_) => _AttributeSearchDialog(
+        attributes: attributes,
+        selectedId: selectedId,
+        assignedKeys: assignedKeys,
+        customOptionId: customOptionId,
+      ),
+    );
+  }
+
+  @override
+  State<_AttributeSearchDialog> createState() => _AttributeSearchDialogState();
+}
+
+class _AttributeSearchDialogState extends State<_AttributeSearchDialog> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl.addListener(() {
+      setState(() => _query = _searchCtrl.text.trim().toLowerCase());
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final media = MediaQuery.of(context);
+    final availableHeight = math.max(
+      260.0,
+      (media.size.height - media.viewInsets.bottom) * 0.85,
+    );
+
+    final filtered = widget.attributes.where((a) {
+      if (_query.isEmpty) return true;
+      final name = a.name.toLowerCase();
+      final unit = (a.defaultUnitCode ?? '').toLowerCase();
+      final desc = (a.description ?? '').toLowerCase();
+      return name.contains(_query) ||
+          unit.contains(_query) ||
+          desc.contains(_query);
+    }).toList();
+
+    final isCustomSelected = widget.selectedId == widget.customOptionId;
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 480,
+          maxHeight: math.min(540.0, availableHeight),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.list_alt_outlined,
+                    size: 22,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Seleccionar Atributo Técnico',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: 'Cerrar',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: appColors.neutralBorder),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: TextField(
+                key: const ValueKey('attr_catalog_search_input'),
+                controller: _searchCtrl,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Buscar por nombre o unidad (ej: Potencia, kW)...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () => _searchCtrl.clear(),
+                        )
+                      : null,
+                  isDense: true,
+                ),
+              ),
+            ),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.search_off,
+                              size: 34,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'No se encontraron atributos para "$_query".',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, color: appColors.neutralBorder),
+                      itemBuilder: (context, index) {
+                        final attr = filtered[index];
+                        final isSelected = widget.selectedId == attr.id;
+                        final isAssigned = widget.assignedKeys.contains(
+                          attr.name,
+                        );
+                        return InkWell(
+                          onTap: () => Navigator.of(context).pop(attr.id),
+                          child: Container(
+                            color: isSelected
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.08,
+                                  )
+                                : Colors.transparent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 11,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        attr.name,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: isSelected
+                                                  ? theme.colorScheme.primary
+                                                  : null,
+                                            ),
+                                      ),
+                                      if (attr.description != null &&
+                                          attr.description!
+                                              .trim()
+                                              .isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          attr.description!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (attr.defaultUnitCode != null &&
+                                    attr.defaultUnitCode!.isNotEmpty) ...[
+                                  const SizedBox(width: 8),
+                                  AppBadge(
+                                    label: attr.defaultUnitCode!,
+                                    tone: AppBadgeTone.neutral,
+                                    compact: true,
+                                  ),
+                                ],
+                                if (isAssigned) ...[
+                                  const SizedBox(width: 6),
+                                  const AppBadge(
+                                    label: 'Asignado',
+                                    tone: AppBadgeTone.primary,
+                                    compact: true,
+                                  ),
+                                ],
+                                if (isSelected) ...[
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.check_circle,
+                                    size: 18,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            Divider(height: 1, color: appColors.neutralBorder),
+            InkWell(
+              onTap: () => Navigator.of(context).pop(widget.customOptionId),
+              child: Container(
+                color: isCustomSelected
+                    ? theme.colorScheme.primary.withValues(alpha: 0.08)
+                    : appColors.neutralSurface,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.edit_note_outlined,
+                      size: 20,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Otro atributo personalizado...',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    if (isCustomSelected)
+                      Icon(
+                        Icons.check_circle,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Diálogo modal con buscador en tiempo real para seleccionar Unidad de Medida.
+class _UnitSearchDialog extends StatefulWidget {
+  const _UnitSearchDialog({
+    required this.units,
+    required this.selectedCode,
+  });
+
+  final List<UnitOfMeasure> units;
+  final String selectedCode;
+
+  static Future<String?> show(
+    BuildContext context, {
+    required List<UnitOfMeasure> units,
+    required String selectedCode,
+  }) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _UnitSearchDialog(
+        units: units,
+        selectedCode: selectedCode,
+      ),
+    );
+  }
+
+  @override
+  State<_UnitSearchDialog> createState() => _UnitSearchDialogState();
+}
+
+class _UnitSearchDialogState extends State<_UnitSearchDialog> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl.addListener(() {
+      setState(() => _query = _searchCtrl.text.trim().toLowerCase());
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final media = MediaQuery.of(context);
+    final availableHeight = math.max(
+      260.0,
+      (media.size.height - media.viewInsets.bottom) * 0.85,
+    );
+
+    final filtered = widget.units.where((u) {
+      if (_query.isEmpty) return true;
+      return u.code.toLowerCase().contains(_query) ||
+          u.name.toLowerCase().contains(_query);
+    }).toList();
+
+    final isNoneSelected = widget.selectedCode.isEmpty;
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 440,
+          maxHeight: math.min(520.0, availableHeight),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.straighten_outlined,
+                    size: 22,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Seleccionar Unidad de Medida',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: 'Cerrar',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: appColors.neutralBorder),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: TextField(
+                key: const ValueKey('unit_catalog_search_input'),
+                controller: _searchCtrl,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Buscar símbolo o nombre (ej: kW, PSI, °C)...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () => _searchCtrl.clear(),
+                        )
+                      : null,
+                  isDense: true,
+                ),
+              ),
+            ),
+            if (_query.isEmpty) ...[
+              InkWell(
+                onTap: () => Navigator.of(context).pop(''),
+                child: Container(
+                  color: isNoneSelected
+                      ? theme.colorScheme.primary.withValues(alpha: 0.08)
+                      : Colors.transparent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 11,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Sin unidad',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: isNoneSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isNoneSelected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      if (isNoneSelected)
+                        Icon(
+                          Icons.check_circle,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(height: 1, color: appColors.neutralBorder),
+            ],
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'No se encontraron unidades para "$_query".',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, color: appColors.neutralBorder),
+                      itemBuilder: (context, index) {
+                        final unit = filtered[index];
+                        final isSelected = widget.selectedCode == unit.code;
+                        return InkWell(
+                          onTap: () => Navigator.of(context).pop(unit.code),
+                          child: Container(
+                            color: isSelected
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.08,
+                                  )
+                                : Colors.transparent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              children: [
+                                AppBadge(
+                                  label: unit.code,
+                                  tone: isSelected
+                                      ? AppBadgeTone.primary
+                                      : AppBadgeTone.neutral,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    unit.name,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                                if (isSelected)
+                                  Icon(
+                                    Icons.check_circle,
+                                    size: 18,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/di/get_it.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/widgets/app_dialog.dart';
 import '../../../assets/domain/entities/area.dart';
 import '../../../assets/domain/entities/asset.dart';
@@ -658,15 +659,17 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
+                    color: context.appColors.warningContainer,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+                    border: Border.all(
+                      color: context.appColors.warning.withValues(alpha: 0.4),
+                    ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'No se encontraron equipos registrados en esta área.',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF92400E),
+                      color: context.appColors.onWarningContainer,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -691,24 +694,24 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                   return Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: context.appColors.warningContainer,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFF59E0B)),
+                      border: Border.all(color: context.appColors.warning),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFB45309)),
+                            Icon(Icons.warning_amber_rounded, size: 16, color: context.appColors.warning),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 'Orden de trabajo activa en este activo (${pendingWo?.id ?? ""})',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
-                                  color: Color(0xFF92400E),
+                                  color: context.appColors.onWarningContainer,
                                 ),
                               ),
                             ),
@@ -718,7 +721,7 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                         Text(
                           'Este equipo ya cuenta con la orden de trabajo ${pendingWo?.id ?? ""} en estado "$statusLabel". '
                           'Por norma operativa de mantenimiento, no se permite crear una nueva orden de trabajo sobre el mismo equipo hasta que la actual sea completada o cancelada.',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF78350F), height: 1.3),
+                          style: TextStyle(fontSize: 12, color: context.appColors.onWarningContainer, height: 1.3),
                         ),
                       ],
                     ),
@@ -1219,14 +1222,14 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                           avatar: Icon(
                             Icons.badge_outlined,
                             size: 16,
-                            color: !vm.esPersonalExterno ? Colors.white : const Color(0xFF0055A5),
+                            color: !vm.esPersonalExterno ? Colors.white : theme.colorScheme.primary,
                           ),
                           label: Text(
                             'Personal Interno',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: !vm.esPersonalExterno ? Colors.white : const Color(0xFF334155),
+                              color: !vm.esPersonalExterno ? Colors.white : context.appColors.textSecondary,
                             ),
                           ),
                           selected: !vm.esPersonalExterno,
@@ -1245,14 +1248,14 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                           avatar: Icon(
                             Icons.business_center_outlined,
                             size: 16,
-                            color: vm.esPersonalExterno ? Colors.white : const Color(0xFF0055A5),
+                            color: vm.esPersonalExterno ? Colors.white : theme.colorScheme.primary,
                           ),
                           label: Text(
                             'Personal Externo / Contratista',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: vm.esPersonalExterno ? Colors.white : const Color(0xFF334155),
+                              color: vm.esPersonalExterno ? Colors.white : context.appColors.textSecondary,
                             ),
                           ),
                           selected: vm.esPersonalExterno,
@@ -1276,18 +1279,20 @@ class _WorkOrderCreateFormState extends State<_WorkOrderCreateForm> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3E8FF),
+                          color: context.appColors.infoContainer,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFC084FC)),
+                          border: Border.all(
+                            color: context.appColors.info.withValues(alpha: 0.35),
+                          ),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(Icons.info_outline, size: 16, color: Color(0xFF6D28D9)),
-                            SizedBox(width: 8),
+                            Icon(Icons.info_outline, size: 16, color: context.appColors.info),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Se registrará como trabajo realizado por Personal Externo (Contratista). No es necesario especificar nombre; conservará el flujo completo de seguimiento y doble firma.',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF5B21B6)),
+                                style: TextStyle(fontSize: 12, color: context.appColors.onInfoContainer),
                               ),
                             ),
                           ],
@@ -2621,24 +2626,24 @@ class _AssetSearchDialogState extends State<_AssetSearchDialog> {
                               margin: isNarrow ? EdgeInsets.zero : const EdgeInsets.only(right: 6),
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: context.appColors.warningContainer,
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFF59E0B)),
+                                border: Border.all(color: context.appColors.warning),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFB45309)),
+                                  Icon(Icons.warning_amber_rounded, size: 12, color: context.appColors.warning),
                                   const SizedBox(width: 3),
                                   Flexible(
                                     child: Text(
                                       'OT: ${openWo.id}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF92400E),
+                                        color: context.appColors.onWarningContainer,
                                       ),
                                     ),
                                   ),

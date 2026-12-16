@@ -610,7 +610,7 @@ class _AssetActionsCard extends StatelessWidget {
                   _ActionItemButton(
                     icon: Icons.description_outlined,
                     label: 'Ficha Técnica / Reporte',
-                    color: const Color(0xFF334155),
+                    color: context.appColors.textSecondary,
                     onPressed: onGenerateReport,
                     isWide: isWide,
                   ),
@@ -701,9 +701,10 @@ class _PendingDeletionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
 
     return Card(
-      color: Colors.grey.shade100,
+      color: appColors.surfaceElevated,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -711,7 +712,7 @@ class _PendingDeletionBanner extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.pending_actions, color: Colors.grey.shade700),
+                Icon(Icons.pending_actions, color: appColors.textMuted),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -781,18 +782,18 @@ class _DeactivatedBanner extends StatelessWidget {
               targetCode != null
                   ? 'Este registro se encuentra archivado y desactivado en esta área. Su ciclo de vida activo continúa bajo el código $targetCode en su nueva área de operación.'
                   : 'Este activo se encuentra desactivado por traspaso y su historial está archivado.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF334155),
+                color: appColors.textSecondary,
                 height: 1.35,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Si la máquina regresa a esta área en el futuro, realice una nueva transferencia desde el activo actual en su área destino.',
               style: TextStyle(
                 fontSize: 11.5,
-                color: Color(0xFF64748B),
+                color: appColors.textMuted,
               ),
             ),
           ],
@@ -810,9 +811,9 @@ class _AssetPhoto extends StatelessWidget {
   void _showFullImageDialog(BuildContext context, String imagePathOrBase64) {
     showDialog<void>(
       context: context,
-      builder: (context) => Dialog(
+      builder: (dialogCtx) => Dialog(
         insetPadding: const EdgeInsets.all(16),
-        backgroundColor: Colors.black87,
+        backgroundColor: dialogCtx.appColors.sidebarBackground,
         child: Stack(
           alignment: Alignment.topRight,
           children: [
@@ -1215,7 +1216,7 @@ class _StatusChip extends StatelessWidget {
       AssetStatus.active => appColors.success,
       AssetStatus.transferredDeactivated => appColors.warning,
       AssetStatus.inactive => appColors.danger,
-      AssetStatus.deleted => const Color(0xFF64748B),
+      AssetStatus.deleted => appColors.textMuted,
     };
 
     return Container(
@@ -1453,7 +1454,7 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                                 size: 18,
                                 color: asset.esEquipoProceso
                                     ? primary
-                                    : const Color(0xFF475569),
+                                    : appColors.textSecondary,
                               ),
                               const SizedBox(width: 8),
                               Flexible(
@@ -1465,8 +1466,8 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: asset.esEquipoProceso
-                                        ? const Color(0xFF0F172A)
-                                        : const Color(0xFF334155),
+                                        ? appColors.textPrimary
+                                        : appColors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1498,11 +1499,11 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                     ),
                     if (asset.esEquipoProceso) ...[
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Este equipo forma parte del flujo principal de planta. Requiere registro semanal de tiempos de operación y paros por turno/día.',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF334155),
+                          color: appColors.textSecondary,
                           height: 1.35,
                         ),
                       ),
@@ -1540,7 +1541,7 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               visualDensity: VisualDensity.compact,
-                              foregroundColor: const Color(0xFF334155),
+                              foregroundColor: appColors.textSecondary,
                               side: BorderSide(color: appColors.neutralBorder),
                             ),
                             onPressed: () {
@@ -1685,7 +1686,7 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                           '${p.endedAt != null ? "→ Hasta: ${_formatDate(p.endedAt!)}" : "(En curso)"}',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey.shade700,
+                            color: appColors.textSecondary,
                           ),
                         ),
                         if (p.reason != null && p.reason!.isNotEmpty) ...[
@@ -1704,7 +1705,7 @@ class _AssetAvailabilityCardState extends State<_AssetAvailabilityCard> {
                             'Registrado por: ${p.userName}',
                             style: TextStyle(
                               fontSize: 10,
-                              color: Colors.grey.shade600,
+                              color: appColors.textMuted,
                             ),
                           ),
                         ],
@@ -1754,7 +1755,10 @@ class _KpiBox extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: context.appColors.textSecondary,
+                  ),
                 ),
               ),
             ],

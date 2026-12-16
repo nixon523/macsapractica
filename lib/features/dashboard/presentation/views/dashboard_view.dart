@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:provider/provider.dart';
 
@@ -232,6 +233,8 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Cabecera con título corporativo, exportadores ejecutivos y actualización
   Widget _buildHeader(BuildContext context, DashboardViewModel vm) {
+    final appColors = context.appColors;
+
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -240,7 +243,7 @@ class _DashboardViewState extends State<DashboardView> {
       children: [
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -249,15 +252,15 @@ class _DashboardViewState extends State<DashboardView> {
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   letterSpacing: -0.4,
-                  color: Color(0xFF0F172A),
+                  color: appColors.textPrimary,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 'Monitoreo ejecutivo de activos padre, producción, confiabilidad y tiempos reales',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF64748B),
+                  color: appColors.textMuted,
                 ),
               ),
             ],
@@ -283,13 +286,13 @@ class _DashboardViewState extends State<DashboardView> {
                 icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
                 label: const Text('Exportar PDF'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF334155),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  foregroundColor: appColors.textSecondary,
+                  side: BorderSide(color: appColors.borderStrong),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  backgroundColor: Colors.white,
+                  backgroundColor: appColors.surfaceCard,
                 ),
               ),
               OutlinedButton.icon(
@@ -305,13 +308,13 @@ class _DashboardViewState extends State<DashboardView> {
                     : const Icon(Icons.table_view_outlined, size: 16),
                 label: const Text('Exportar Excel'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF334155),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  foregroundColor: appColors.textSecondary,
+                  side: BorderSide(color: appColors.borderStrong),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  backgroundColor: Colors.white,
+                  backgroundColor: appColors.surfaceCard,
                 ),
               ),
             ],
@@ -320,13 +323,13 @@ class _DashboardViewState extends State<DashboardView> {
               icon: const Icon(Icons.refresh, size: 16),
               label: const Text('Actualizar'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF334155),
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                foregroundColor: appColors.textSecondary,
+                side: BorderSide(color: appColors.borderStrong),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                backgroundColor: Colors.white,
+                backgroundColor: appColors.surfaceCard,
               ),
             ),
           ],
@@ -340,13 +343,16 @@ class _DashboardViewState extends State<DashboardView> {
     BuildContext context,
     DashboardViewModel vm,
   ) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appColors.surfaceCard,
         borderRadius: AppRadius.allMd,
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: appColors.neutralBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -366,34 +372,34 @@ class _DashboardViewState extends State<DashboardView> {
             spacing: 8,
             runSpacing: 6,
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_month_outlined,
                 size: 18,
-                color: Color(0xFF0055A5),
+                color: theme.colorScheme.primary,
               ),
-              const Text(
+              Text(
                 'Periodo activo:',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: appColors.textPrimary,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: appColors.infoContainer,
                   borderRadius: AppRadius.allMd,
                   border: Border.all(
-                    color: const Color(0xFF0055A5).withValues(alpha: 0.25),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Text(
                   vm.activePeriodDescription,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0055A5),
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ),
@@ -408,9 +414,9 @@ class _DashboardViewState extends State<DashboardView> {
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: appColors.surfaceElevated,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: appColors.neutralBorder),
             ),
             child: Wrap(
               spacing: 2,
@@ -445,7 +451,7 @@ class _DashboardViewState extends State<DashboardView> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : Colors.transparent,
+                      color: isSelected ? appColors.surfaceCard : Colors.transparent,
                       borderRadius: AppRadius.allSm,
                       boxShadow: isSelected
                           ? [
@@ -465,8 +471,8 @@ class _DashboardViewState extends State<DashboardView> {
                             Icons.date_range_outlined,
                             size: 13,
                             color: isSelected
-                                ? const Color(0xFF0055A5)
-                                : const Color(0xFF64748B),
+                                ? theme.colorScheme.primary
+                                : appColors.textMuted,
                           ),
                           const SizedBox(width: 4),
                         ],
@@ -477,8 +483,8 @@ class _DashboardViewState extends State<DashboardView> {
                             fontWeight:
                                 isSelected ? FontWeight.bold : FontWeight.w500,
                             color: isSelected
-                                ? const Color(0xFF0F172A)
-                                : const Color(0xFF64748B),
+                                ? appColors.textPrimary
+                                : appColors.textMuted,
                           ),
                         ),
                       ],
@@ -568,6 +574,8 @@ class _DashboardViewState extends State<DashboardView> {
           columns = 3;
         }
 
+        final appColors = context.appColors;
+        final theme = Theme.of(context);
         final itemWidth = (screenWidth - (spacing * (columns - 1))) / columns;
 
         final cards = [
@@ -576,7 +584,7 @@ class _DashboardViewState extends State<DashboardView> {
             value: '$activeParentAssets / $totalParentAssets',
             subtitle:
                 'Proceso: $processActive/$processTotal · Grals: $generalActive/$generalTotal (actual)',
-            valueColor: const Color(0xFF1F2937),
+            valueColor: appColors.textPrimary,
             onTap: () => widget.onNavigateToSection?.call('assets'),
           ),
           _buildKpiCard(
@@ -585,7 +593,7 @@ class _DashboardViewState extends State<DashboardView> {
             subtitle: inactiveParentAssets > 0
                 ? '$inactiveParentAssets padre inactivo(s) · Planta actual'
                 : 'Todos los equipos padre operativos',
-            valueColor: const Color(0xFF1F2937),
+            valueColor: appColors.textPrimary,
             onTap: () => widget.onNavigateToSection?.call('assets'),
           ),
           _buildKpiCard(
@@ -596,15 +604,15 @@ class _DashboardViewState extends State<DashboardView> {
                         ? totalBreakdownsPeriod
                         : openBreakdowns) >
                     0
-                ? const Color(0xFFDC2626)
-                : const Color(0xFF475569),
+                ? appColors.danger
+                : appColors.textSecondary,
             onTap: () => widget.onNavigateToSection?.call('breakdownReports'),
           ),
           _buildKpiCard(
             title: vm.isFilteredByDate ? 'OTs ABIERTAS (PERIODO)' : 'OTs ABIERTAS',
             value: '$pendingOrders',
             subtitle: openOrdersSubtitle,
-            valueColor: const Color(0xFF1F2937),
+            valueColor: appColors.textPrimary,
             onTap: () => widget.onNavigateToSection?.call('workOrders'),
           ),
           _buildKpiCard(
@@ -613,7 +621,7 @@ class _DashboardViewState extends State<DashboardView> {
                 : 'OTs COMPLETADAS',
             value: '$completedOrders',
             subtitle: completedSubtitle,
-            valueColor: const Color(0xFF1F2937),
+            valueColor: appColors.textPrimary,
             onTap: () => widget.onNavigateToSection?.call('workOrders'),
           ),
           _buildKpiCard(
@@ -621,8 +629,8 @@ class _DashboardViewState extends State<DashboardView> {
             value: '${complianceRate.toStringAsFixed(0)}%',
             subtitle: pmSubtitle,
             valueColor: overdueSchedules > 0
-                ? const Color(0xFFB45309)
-                : const Color(0xFF0055A5),
+                ? appColors.warning
+                : theme.colorScheme.primary,
             onTap: () => widget.onNavigateToSection?.call('preventive'),
           ),
         ];
@@ -636,7 +644,7 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  /// Tarjeta métrica individual con fondo blanco y tipografía ejecutiva
+  /// Tarjeta métrica individual con fondo adaptable y tipografía ejecutiva
   Widget _buildKpiCard({
     required String title,
     required String value,
@@ -644,18 +652,20 @@ class _DashboardViewState extends State<DashboardView> {
     required Color valueColor,
     VoidCallback? onTap,
   }) {
+    final appColors = context.appColors;
+
     return Material(
-      color: Colors.white,
+      color: appColors.surfaceCard,
       borderRadius: AppRadius.allMd,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.allMd,
-        hoverColor: const Color(0xFFF1F5F9),
+        hoverColor: appColors.surfaceElevated,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
             borderRadius: AppRadius.allMd,
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: appColors.neutralBorder),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -670,11 +680,11 @@ class _DashboardViewState extends State<DashboardView> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.5,
-                  color: Color(0xFF64748B),
+                  color: appColors.textMuted,
                 ),
               ),
               const SizedBox(height: 8),
@@ -690,9 +700,9 @@ class _DashboardViewState extends State<DashboardView> {
               const SizedBox(height: 6),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF94A3B8),
+                  color: appColors.textMuted,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -706,15 +716,17 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Panel principal para mostrar lo pendiente, priorizando OTs y Averías
   Widget _buildMainPendingPanel(BuildContext context, DashboardViewModel vm) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
     final pendingOrders = vm.pendingWorkOrders;
     final openBreakdowns = vm.openBreakdowns;
     final upcomingSchedules = vm.upcomingSchedules;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appColors.surfaceCard,
         borderRadius: AppRadius.allMd,
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: appColors.neutralBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -729,9 +741,9 @@ class _DashboardViewState extends State<DashboardView> {
           // Selector de pestaña de pendientes
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                bottom: BorderSide(color: appColors.neutralBorder),
               ),
             ),
             child: Wrap(
@@ -748,19 +760,19 @@ class _DashboardViewState extends State<DashboardView> {
                       index: 0,
                       label: 'Órdenes de Trabajo',
                       count: pendingOrders.length,
-                      badgeColor: const Color(0xFFB45309),
+                      badgeColor: appColors.warning,
                     ),
                     _buildPendingTabButton(
                       index: 1,
                       label: 'Averías Abiertas',
                       count: openBreakdowns.length,
-                      badgeColor: const Color(0xFFDC2626),
+                      badgeColor: appColors.danger,
                     ),
                     _buildPendingTabButton(
                       index: 2,
                       label: 'Agenda Preventiva',
                       count: upcomingSchedules.length,
-                      badgeColor: const Color(0xFF0055A5),
+                      badgeColor: theme.colorScheme.primary,
                     ),
                   ],
                 ),
@@ -790,8 +802,8 @@ class _DashboardViewState extends State<DashboardView> {
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0055A5),
-                          side: const BorderSide(color: Color(0xFF0055A5)),
+                          foregroundColor: theme.colorScheme.primary,
+                          side: BorderSide(color: theme.colorScheme.primary),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           shape: RoundedRectangleBorder(borderRadius: AppRadius.allSm),
                         ),
@@ -817,7 +829,7 @@ class _DashboardViewState extends State<DashboardView> {
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF0055A5),
+                        foregroundColor: theme.colorScheme.primary,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       ),
                     ),
@@ -848,10 +860,11 @@ class _DashboardViewState extends State<DashboardView> {
     required int count,
     required Color badgeColor,
   }) {
+    final appColors = context.appColors;
     final isSelected = _selectedPendingTab == index;
 
     return Material(
-      color: isSelected ? const Color(0xFFF1F5F9) : Colors.transparent,
+      color: isSelected ? appColors.surfaceElevated : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: () => setState(() => _selectedPendingTab = index),
@@ -861,7 +874,7 @@ class _DashboardViewState extends State<DashboardView> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: isSelected ? const Color(0xFFCBD5E1) : Colors.transparent,
+              color: isSelected ? appColors.borderStrong : Colors.transparent,
             ),
           ),
           child: Row(
@@ -873,8 +886,8 @@ class _DashboardViewState extends State<DashboardView> {
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFF64748B),
+                      ? appColors.textPrimary
+                      : appColors.textMuted,
                 ),
               ),
               const SizedBox(width: 8),
@@ -902,6 +915,8 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Tabla de Órdenes de Trabajo Pendientes (priorizando Alta > Media > Baja)
   Widget _buildWorkOrdersTable(BuildContext context, List<WorkOrder> orders) {
+    final appColors = context.appColors;
+
     if (orders.isEmpty) {
       return _buildEmptyState(
         icon: Icons.check_circle_outline,
@@ -917,15 +932,15 @@ class _DashboardViewState extends State<DashboardView> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: DataTable(
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
-              headingTextStyle: const TextStyle(
+              headingRowColor: WidgetStateProperty.all(appColors.neutralSurface),
+              headingTextStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: appColors.textMuted,
               ),
-              dataTextStyle: const TextStyle(
+              dataTextStyle: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF1E293B),
+                color: appColors.textPrimary,
               ),
               horizontalMargin: 12,
               columnSpacing: 20,
@@ -954,9 +969,9 @@ class _DashboardViewState extends State<DashboardView> {
                     DataCell(
                       Text(
                         order.displayCorrelative,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: appColors.textPrimary,
                         ),
                       ),
                     ),
@@ -989,8 +1004,8 @@ class _DashboardViewState extends State<DashboardView> {
                             : 'Sin asignar',
                         style: TextStyle(
                           color: order.assignedTo != null && order.assignedTo!.trim().isNotEmpty
-                              ? const Color(0xFF334155)
-                              : const Color(0xFF94A3B8),
+                              ? appColors.textSecondary
+                              : appColors.textMuted,
                         ),
                       ),
                     ),
@@ -1010,7 +1025,7 @@ class _DashboardViewState extends State<DashboardView> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           visualDensity: VisualDensity.compact,
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: BorderSide(color: appColors.borderStrong),
                           shape: RoundedRectangleBorder(borderRadius: AppRadius.allSm),
                         ),
                         child: const Text('Ver OT', style: TextStyle(fontSize: 11)),
@@ -1031,6 +1046,8 @@ class _DashboardViewState extends State<DashboardView> {
     BuildContext context,
     List<BreakdownReport> breakdowns,
   ) {
+    final appColors = context.appColors;
+
     if (breakdowns.isEmpty) {
       return _buildEmptyState(
         icon: Icons.check_circle_outline,
@@ -1046,15 +1063,15 @@ class _DashboardViewState extends State<DashboardView> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: DataTable(
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
-              headingTextStyle: const TextStyle(
+              headingRowColor: WidgetStateProperty.all(appColors.neutralSurface),
+              headingTextStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: appColors.textMuted,
               ),
-              dataTextStyle: const TextStyle(
+              dataTextStyle: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF1E293B),
+                color: appColors.textPrimary,
               ),
               horizontalMargin: 12,
               columnSpacing: 20,
@@ -1080,9 +1097,9 @@ class _DashboardViewState extends State<DashboardView> {
                     DataCell(
                       Text(
                         b.id,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: appColors.textPrimary,
                         ),
                       ),
                     ),
@@ -1114,7 +1131,7 @@ class _DashboardViewState extends State<DashboardView> {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           visualDensity: VisualDensity.compact,
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: BorderSide(color: appColors.borderStrong),
                           shape: RoundedRectangleBorder(borderRadius: AppRadius.allSm),
                         ),
                         child: const Text('Atender', style: TextStyle(fontSize: 11)),
@@ -1135,6 +1152,9 @@ class _DashboardViewState extends State<DashboardView> {
     BuildContext context,
     List<PreventiveSchedule> schedules,
   ) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
+
     if (schedules.isEmpty) {
       return _buildEmptyState(
         icon: Icons.event_available,
@@ -1150,15 +1170,15 @@ class _DashboardViewState extends State<DashboardView> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: DataTable(
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
-              headingTextStyle: const TextStyle(
+              headingRowColor: WidgetStateProperty.all(appColors.neutralSurface),
+              headingTextStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: appColors.textMuted,
               ),
-              dataTextStyle: const TextStyle(
+              dataTextStyle: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF1E293B),
+                color: appColors.textPrimary,
               ),
               horizontalMargin: 12,
               columnSpacing: 20,
@@ -1176,10 +1196,10 @@ class _DashboardViewState extends State<DashboardView> {
                 final alert = s.alertLevel;
 
                 final (badgeColor, badgeBg) = switch (alert) {
-                  PreventiveAlertLevel.overdue => (const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
-                  PreventiveAlertLevel.urgent => (const Color(0xFFB45309), const Color(0xFFFFFBEB)),
-                  PreventiveAlertLevel.upcoming => (const Color(0xFF0055A5), const Color(0xFFEFF6FF)),
-                  PreventiveAlertLevel.onSchedule => (const Color(0xFF15803D), const Color(0xFFF0FDF4)),
+                  PreventiveAlertLevel.overdue => (appColors.danger, appColors.dangerContainer),
+                  PreventiveAlertLevel.urgent => (appColors.warning, appColors.warningContainer),
+                  PreventiveAlertLevel.upcoming => (theme.colorScheme.primary, appColors.infoContainer),
+                  PreventiveAlertLevel.onSchedule => (appColors.success, appColors.successContainer),
                 };
 
                 return DataRow(
@@ -1210,7 +1230,7 @@ class _DashboardViewState extends State<DashboardView> {
                         s.createdByUserName != null && s.createdByUserName!.trim().isNotEmpty
                             ? s.createdByUserName!
                             : 'Mantenimiento General',
-                        style: const TextStyle(color: Color(0xFF475569)),
+                        style: TextStyle(color: appColors.textSecondary),
                       ),
                     ),
                     DataCell(
@@ -1243,23 +1263,25 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Badge de Prioridad de Orden de Trabajo
   Widget _buildOrderStatusBadge(WorkOrder order) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
     final (bg, fg) = switch (order.status) {
       WorkOrderStatus.completed =>
-        (const Color(0xFFF0FDF4), const Color(0xFF15803D)),
+        (appColors.successContainer, appColors.success),
       WorkOrderStatus.inProgress =>
-        (const Color(0xFFEFF6FF), const Color(0xFF0055A5)),
+        (appColors.infoContainer, theme.colorScheme.primary),
       WorkOrderStatus.paused =>
-        (const Color(0xFFFFFBEB), const Color(0xFFB45309)),
+        (appColors.warningContainer, appColors.warning),
       WorkOrderStatus.reviewPending =>
-        (const Color(0xFFEFF6FF), const Color(0xFF0055A5)),
+        (appColors.infoContainer, theme.colorScheme.primary),
       WorkOrderStatus.rescheduled =>
-        (const Color(0xFFFFFBEB), const Color(0xFFB45309)),
+        (appColors.warningContainer, appColors.warning),
       WorkOrderStatus.pending =>
-        (const Color(0xFFF1F5F9), const Color(0xFF475569)),
+        (appColors.surfaceElevated, appColors.textSecondary),
       WorkOrderStatus.cancelled =>
-        (const Color(0xFFFEF2F2), const Color(0xFFDC2626)),
+        (appColors.dangerContainer, appColors.danger),
       WorkOrderStatus.unfulfilled =>
-        (const Color(0xFFFEF2F2), const Color(0xFFDC2626)),
+        (appColors.dangerContainer, appColors.danger),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -1279,10 +1301,12 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   Widget _buildPriorityBadge(WorkOrderPriority priority) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
     final (label, color, bg) = switch (priority) {
-      WorkOrderPriority.high => ('Alta', const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
-      WorkOrderPriority.medium => ('Media', const Color(0xFFB45309), const Color(0xFFFFFBEB)),
-      WorkOrderPriority.low => ('Baja', const Color(0xFF0055A5), const Color(0xFFEFF6FF)),
+      WorkOrderPriority.high => ('Alta', appColors.danger, appColors.dangerContainer),
+      WorkOrderPriority.medium => ('Media', appColors.warning, appColors.warningContainer),
+      WorkOrderPriority.low => ('Baja', theme.colorScheme.primary, appColors.infoContainer),
     };
 
     return Container(
@@ -1301,10 +1325,11 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Badge de Severidad de Avería
   Widget _buildSeverityBadge(BreakdownSeverity severity) {
+    final appColors = context.appColors;
     final (label, color, bg) = switch (severity) {
-      BreakdownSeverity.high => ('Crítica', const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
-      BreakdownSeverity.medium => ('Media', const Color(0xFFB45309), const Color(0xFFFFFBEB)),
-      BreakdownSeverity.low => ('Baja', const Color(0xFF15803D), const Color(0xFFF0FDF4)),
+      BreakdownSeverity.high => ('Crítica', appColors.danger, appColors.dangerContainer),
+      BreakdownSeverity.medium => ('Media', appColors.warning, appColors.warningContainer),
+      BreakdownSeverity.low => ('Baja', appColors.success, appColors.successContainer),
     };
 
     return Container(
@@ -1334,13 +1359,16 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Tarjeta de Enlaces Rápidos y Seguridad Transaccional
   Widget _buildSecurityCard(BuildContext context) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appColors.surfaceCard,
         borderRadius: AppRadius.allMd,
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: appColors.neutralBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1352,29 +1380,29 @@ class _DashboardViewState extends State<DashboardView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.shield_outlined, size: 16, color: Color(0xFF0055A5)),
-              SizedBox(width: 8),
+              Icon(Icons.shield_outlined, size: 16, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Bitácora & Seguridad Transaccional',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: appColors.textPrimary,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Todas las órdenes de trabajo, averías y bajas de activos se auditan de forma inmutable en SQL Server.',
             style: TextStyle(
               fontSize: 11.5,
               height: 1.35,
-              color: Color(0xFF64748B),
+              color: appColors.textMuted,
             ),
           ),
           const SizedBox(height: 12),
@@ -1384,8 +1412,8 @@ class _DashboardViewState extends State<DashboardView> {
             label: const Text('Ver Kardex General', style: TextStyle(fontSize: 11.5)),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 34),
-              foregroundColor: const Color(0xFF334155),
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              foregroundColor: appColors.textSecondary,
+              side: BorderSide(color: appColors.borderStrong),
               shape: RoundedRectangleBorder(borderRadius: AppRadius.allSm),
             ),
           ),
@@ -1400,26 +1428,28 @@ class _DashboardViewState extends State<DashboardView> {
     required String title,
     required String message,
   }) {
+    final appColors = context.appColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 36, color: const Color(0xFF94A3B8)),
+            Icon(icon, size: 36, color: appColors.textMuted),
             const SizedBox(height: 8),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF334155),
+                color: appColors.textSecondary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               message,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: appColors.textMuted),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1430,16 +1460,18 @@ class _DashboardViewState extends State<DashboardView> {
 
   /// Tarjeta de error con botón de reintento
   Widget _buildErrorCard(BuildContext context, DashboardViewModel vm) {
+    final appColors = context.appColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
+            Icon(Icons.error_outline, size: 40, color: appColors.danger),
             const SizedBox(height: 8),
             Text(
               'Error al cargar el tablero: ${vm.errorMessage}',
-              style: const TextStyle(color: Color(0xFFDC2626)),
+              style: TextStyle(color: appColors.danger),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
@@ -1459,14 +1491,16 @@ class _DashboardViewState extends State<DashboardView> {
   // --------------------------------------------------------------------------
 
   Widget _buildCostCenterMaintenanceSection(BuildContext context, DashboardViewModel vm) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
     final stats = vm.costCenterStats;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appColors.surfaceCard,
         borderRadius: AppRadius.allMd,
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: appColors.neutralBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1490,13 +1524,13 @@ class _DashboardViewState extends State<DashboardView> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.analytics_outlined, color: Color(0xFF0055A5), size: 22),
+                      child: Icon(Icons.analytics_outlined, color: theme.colorScheme.primary, size: 22),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1505,13 +1539,13 @@ class _DashboardViewState extends State<DashboardView> {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: appColors.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Historial consolidado por Centro de Costo (CC) y tipos de intervención (Correctivo, Preventivo, Predictivo, Mejoras, Otros)',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 12, color: appColors.textMuted),
                           ),
                         ],
                       ),
@@ -1530,7 +1564,7 @@ class _DashboardViewState extends State<DashboardView> {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: vm.onlyWithMaintenance ? const Color(0xFF0055A5) : const Color(0xFF475569),
+                          color: vm.onlyWithMaintenance ? theme.colorScheme.primary : appColors.textSecondary,
                         ),
                       ),
                       selected: vm.onlyWithMaintenance,
@@ -1538,7 +1572,7 @@ class _DashboardViewState extends State<DashboardView> {
                       avatar: Icon(
                         vm.onlyWithMaintenance ? Icons.filter_alt : Icons.filter_alt_outlined,
                         size: 14,
-                        color: vm.onlyWithMaintenance ? const Color(0xFF0055A5) : const Color(0xFF64748B),
+                        color: vm.onlyWithMaintenance ? theme.colorScheme.primary : appColors.textMuted,
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -1592,36 +1626,36 @@ class _DashboardViewState extends State<DashboardView> {
                   _buildCostCenterMetricChip(
                     label: 'Total Trabajos',
                     value: '${vm.totalCostCenterMaintenance}',
-                    color: const Color(0xFF0F172A),
-                    bg: const Color(0xFFF1F5F9),
+                    color: appColors.textPrimary,
+                    bg: appColors.surfaceElevated,
                     icon: Icons.assignment_outlined,
                   ),
                   _buildCostCenterMetricChip(
                     label: 'Correctivos',
                     value: '${vm.totalCostCenterCorrective}',
-                    color: const Color(0xFFDC2626),
-                    bg: const Color(0xFFFEF2F2),
+                    color: appColors.danger,
+                    bg: appColors.dangerContainer,
                     icon: Icons.warning_amber_rounded,
                   ),
                   _buildCostCenterMetricChip(
                     label: 'Preventivos',
                     value: '${vm.totalCostCenterPreventive}',
-                    color: const Color(0xFF0055A5),
-                    bg: const Color(0xFFEFF6FF),
+                    color: theme.colorScheme.primary,
+                    bg: appColors.infoContainer,
                     icon: Icons.calendar_today_outlined,
                   ),
                   _buildCostCenterMetricChip(
                     label: 'Predictivos / Mejoras',
                     value: '${vm.totalCostCenterPredictive + vm.totalCostCenterImprovement}',
-                    color: const Color(0xFF0055A5),
-                    bg: const Color(0xFFEFF6FF),
+                    color: theme.colorScheme.primary,
+                    bg: appColors.infoContainer,
                     icon: Icons.trending_up_outlined,
                   ),
                   _buildCostCenterMetricChip(
                     label: 'Horas Reales',
                     value: '${vm.totalCostCenterHours.toStringAsFixed(1)} h',
-                    color: const Color(0xFF15803D),
-                    bg: const Color(0xFFF0FDF4),
+                    color: appColors.success,
+                    bg: appColors.successContainer,
                     icon: Icons.access_time_outlined,
                   ),
                 ];
@@ -1658,7 +1692,7 @@ class _DashboardViewState extends State<DashboardView> {
                   vm.onlyWithMaintenance
                       ? 'No hay registros de mantenimiento para los centros de costo con filtros actuales.'
                       : 'No se encontraron áreas ni centros de costo registrados.',
-                  style: const TextStyle(color: Color(0xFF64748B)),
+                  style: TextStyle(color: appColors.textMuted),
                 ),
               ),
             )
@@ -1719,6 +1753,9 @@ class _DashboardViewState extends State<DashboardView> {
     List<CostCenterMaintenanceStats> stats,
     DashboardViewModel vm,
   ) {
+    final appColors = context.appColors;
+    final theme = Theme.of(context);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -1726,15 +1763,15 @@ class _DashboardViewState extends State<DashboardView> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: DataTable(
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
-              headingTextStyle: const TextStyle(
+              headingRowColor: WidgetStateProperty.all(appColors.neutralSurface),
+              headingTextStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: appColors.textMuted,
               ),
-              dataTextStyle: const TextStyle(
+              dataTextStyle: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF1E293B),
+                color: appColors.textPrimary,
               ),
               horizontalMargin: 16,
               columnSpacing: 18,
@@ -1756,15 +1793,15 @@ class _DashboardViewState extends State<DashboardView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: appColors.surfaceElevated,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: appColors.borderStrong),
                         ),
                         child: Text(
                           item.costCenter.isNotEmpty ? item.costCenter : 'S/CC',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: appColors.textPrimary,
                           ),
                         ),
                       ),
@@ -1789,42 +1826,42 @@ class _DashboardViewState extends State<DashboardView> {
                           if (item.corrective > 0)
                             _buildMaintenanceTypeBadge(
                               'Correctivo: ${item.corrective}',
-                              const Color(0xFFDC2626),
-                              const Color(0xFFFEF2F2),
+                              appColors.danger,
+                              appColors.dangerContainer,
                             ),
                           if (item.preventive > 0)
                             _buildMaintenanceTypeBadge(
                               'Preventivo: ${item.preventive}',
-                              const Color(0xFF0055A5),
-                              const Color(0xFFEFF6FF),
+                              theme.colorScheme.primary,
+                              appColors.infoContainer,
                             ),
                           if (item.predictive > 0)
                             _buildMaintenanceTypeBadge(
                               'Predictivo: ${item.predictive}',
-                              const Color(0xFF0055A5),
-                              const Color(0xFFEFF6FF),
+                              theme.colorScheme.primary,
+                              appColors.infoContainer,
                             ),
                           if (item.improvement > 0)
                             _buildMaintenanceTypeBadge(
                               'Mejora: ${item.improvement}',
-                              const Color(0xFF0055A5),
-                              const Color(0xFFEFF6FF),
+                              theme.colorScheme.primary,
+                              appColors.infoContainer,
                             ),
                           if (item.otherTypes > 0)
                             _buildMaintenanceTypeBadge(
                               'Otros: ${item.otherTypes}',
-                              const Color(0xFF64748B),
-                              const Color(0xFFF1F5F9),
+                              appColors.textMuted,
+                              appColors.surfaceElevated,
                             ),
                           if (item.totalMaintenance == 0)
-                            const Text('—', style: TextStyle(color: const Color(0xFF64748B))),
+                            Text('—', style: TextStyle(color: appColors.textMuted)),
                         ],
                       ),
                     ),
                     DataCell(
                       Text(
                         '${item.completed} completadas · ${item.inProgress} en proceso',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                        style: TextStyle(fontSize: 11.5, color: appColors.textSecondary),
                       ),
                     ),
                     DataCell(
@@ -1835,7 +1872,7 @@ class _DashboardViewState extends State<DashboardView> {
                     ),
                     DataCell(
                       IconButton(
-                        icon: const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFF0055A5)),
+                        icon: Icon(Icons.visibility_outlined, size: 18, color: theme.colorScheme.primary),
                         tooltip: 'Ver órdenes de trabajo asociadas',
                         onPressed: item.totalMaintenance > 0
                             ? () => _showCostCenterDetailDialog(context, item, vm)
@@ -1888,6 +1925,8 @@ class _DashboardViewState extends State<DashboardView> {
           ),
           builder: (dialogCtx, snapshot) {
             final isCompact = MediaQuery.sizeOf(dialogCtx).width < 600;
+            final dialogColors = dialogCtx.appColors;
+            final dialogTheme = Theme.of(dialogCtx);
 
             return AppDialog(
               maxWidth: 720,
@@ -1895,12 +1934,12 @@ class _DashboardViewState extends State<DashboardView> {
               icon: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                  color: dialogTheme.colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.receipt_long_outlined,
-                  color: Color(0xFF0055A5),
+                  color: dialogTheme.colorScheme.primary,
                   size: 20,
                 ),
               ),
@@ -1917,7 +1956,7 @@ class _DashboardViewState extends State<DashboardView> {
                         ),
                         Text(
                           '${stat.totalMaintenance} órdenes de trabajo registradas',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 12, color: dialogColors.textMuted),
                         ),
                       ],
                     ),
@@ -1934,12 +1973,12 @@ class _DashboardViewState extends State<DashboardView> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   : (snapshot.data == null || snapshot.data!.isEmpty)
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 32),
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
                           child: Center(
                             child: Text(
                               'No se encontraron detalles para este centro de costo.',
-                              style: TextStyle(color: const Color(0xFF64748B)),
+                              style: TextStyle(color: dialogColors.textMuted),
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -1957,15 +1996,16 @@ class _DashboardViewState extends State<DashboardView> {
                             final idBadge = Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: dialogColors.surfaceElevated,
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: dialogColors.borderStrong),
                               ),
                               child: Text(
                                 d.workOrderId,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
+                                  color: dialogColors.textPrimary,
                                 ),
                               ),
                             );
@@ -1977,15 +2017,15 @@ class _DashboardViewState extends State<DashboardView> {
                                       ? 'Correctivo'
                                       : 'Otro'),
                               d.mainMaintenanceType == 'preventive'
-                                  ? const Color(0xFF0055A5)
+                                  ? dialogTheme.colorScheme.primary
                                   : (d.mainMaintenanceType == 'corrective'
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFF64748B)),
+                                      ? dialogColors.danger
+                                      : dialogColors.textMuted),
                               d.mainMaintenanceType == 'preventive'
-                                  ? const Color(0xFFEFF6FF)
+                                  ? dialogColors.infoContainer
                                   : (d.mainMaintenanceType == 'corrective'
-                                      ? const Color(0xFFFEF2F2)
-                                      : const Color(0xFFF1F5F9)),
+                                      ? dialogColors.dangerContainer
+                                      : dialogColors.surfaceElevated),
                             );
 
                             final metaWrap = Wrap(
@@ -1994,17 +2034,17 @@ class _DashboardViewState extends State<DashboardView> {
                               children: [
                                 Text(
                                   'Fecha: $dateStr',
-                                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                  style: TextStyle(fontSize: 11, color: dialogColors.textMuted),
                                 ),
                                 if (d.actualHours != null && d.actualHours! > 0)
                                   Text(
                                     '· Horas: ${d.actualHours!.toStringAsFixed(1)} h',
-                                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                    style: TextStyle(fontSize: 11, color: dialogColors.textMuted),
                                   ),
                                 if (d.assignedTo != null && d.assignedTo!.isNotEmpty)
                                   Text(
                                     '· Resp: ${d.assignedTo}',
-                                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                    style: TextStyle(fontSize: 11, color: dialogColors.textMuted),
                                   ),
                               ],
                             );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 import 'package:macsapractica/app/widgets/app_feedback.dart';
 import 'package:provider/provider.dart';
@@ -63,100 +64,107 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        scrollable: true,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-                borderRadius: AppRadius.allMd,
-              ),
-              child: Icon(
-                Icons.edit_note,
-                color: Theme.of(context).colorScheme.primary,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Editar Área: ${area.id}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+      builder: (ctx) {
+        final dialogColors = ctx.appColors;
+        final dialogTheme = Theme.of(ctx);
+        return AlertDialog(
+          scrollable: true,
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: dialogColors.infoContainer,
+                  borderRadius: AppRadius.allMd,
+                ),
+                child: Icon(
+                  Icons.edit_note,
+                  color: dialogTheme.colorScheme.primary,
+                  size: 22,
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Editar Área: ${area.id}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: responsiveDialogWidth(ctx, 440),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Modifica los datos del área. Todo cambio quedará registrado en el Kardex.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: dialogColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: nameCtrl,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [UpperCaseTextFormatter()],
+                    decoration: InputDecoration(
+                      labelText: 'Nombre del Área / Centro de Costo *',
+                      hintText: 'Ej: ALMACEN GENERAL',
+                      border: OutlineInputBorder(borderRadius: AppRadius.allMd),
+                      filled: true,
+                      fillColor: dialogColors.neutralSurface,
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'El nombre es obligatorio.'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: ccCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [UpperCaseTextFormatter()],
+                    decoration: InputDecoration(
+                      labelText: 'Centro de Costo (CC) *',
+                      hintText: 'Ej: CC-50',
+                      border: OutlineInputBorder(borderRadius: AppRadius.allMd),
+                      filled: true,
+                      fillColor: dialogColors.neutralSurface,
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'El centro de costo es obligatorio.'
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.of(ctx).pop(true);
+                }
+              },
+              icon: const Icon(Icons.save_outlined, size: 16),
+              label: const Text('Guardar Cambios'),
             ),
           ],
-        ),
-        content: SizedBox(
-          width: responsiveDialogWidth(ctx, 440),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Modifica los datos del área. Todo cambio quedará registrado en el Kardex.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: nameCtrl,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.characters,
-                  inputFormatters: [UpperCaseTextFormatter()],
-                  decoration: InputDecoration(
-                    labelText: 'Nombre del Área / Centro de Costo *',
-                    hintText: 'Ej: ALMACEN GENERAL',
-                    border: OutlineInputBorder(borderRadius: AppRadius.allMd),
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'El nombre es obligatorio.'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: ccCtrl,
-                  textCapitalization: TextCapitalization.characters,
-                  inputFormatters: [UpperCaseTextFormatter()],
-                  decoration: InputDecoration(
-                    labelText: 'Centro de Costo (CC) *',
-                    hintText: 'Ej: CC-50',
-                    border: OutlineInputBorder(borderRadius: AppRadius.allMd),
-                    filled: true,
-                    fillColor: Colors.grey.shade50,
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'El centro de costo es obligatorio.'
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton.icon(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.of(ctx).pop(true);
-              }
-            },
-            icon: const Icon(Icons.save_outlined, size: 16),
-            label: const Text('Guardar Cambios'),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (confirmed == true && mounted) {
@@ -191,96 +199,102 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
   Future<void> _deleteArea(Area area) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEE2E2),
-                borderRadius: AppRadius.allMd,
+      builder: (ctx) {
+        final dialogColors = ctx.appColors;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.allMd),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: dialogColors.dangerContainer,
+                  borderRadius: AppRadius.allMd,
+                ),
+                child: Icon(
+                  Icons.warning_amber_rounded,
+                  color: dialogColors.danger,
+                  size: 22,
+                ),
               ),
-              child: const Icon(
-                Icons.warning_amber_rounded,
-                color: Color(0xFFDC2626),
-                size: 22,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Eliminar Área: ${area.id}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Eliminar Área: ${area.id}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+            ],
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '¿Estás seguro de que deseas dar de baja o eliminar el área "${area.name}" (${area.id})?',
+                      style: const TextStyle(fontSize: 13, height: 1.3),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: dialogColors.warningContainer,
+                        borderRadius: AppRadius.allMd,
+                        border: Border.all(
+                          color: dialogColors.warning.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: dialogColors.warning,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Integridad: El sistema verificará que el área no contenga activos activos, planes preventivos u órdenes de trabajo en curso antes de proceder.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: dialogColors.onWarningContainer,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '¿Estás seguro de que deseas dar de baja o eliminar el área "${area.name}" (${area.id})?',
-                    style: const TextStyle(fontSize: 13, height: 1.3),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
-                      borderRadius: AppRadius.allMd,
-                      border: Border.all(color: const Color(0xFFFDE68A)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          size: 16,
-                          color: Color(0xFFD97706),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Integridad: El sistema verificará que el área no contenga activos activos, planes preventivos u órdenes de trabajo en curso antes de proceder.',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Colors.brown.shade800,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: dialogColors.danger,
+                foregroundColor: dialogColors.onDanger,
               ),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Confirmar Eliminación'),
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Confirmar Eliminación'),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
 
     if (confirmed == true && mounted) {
@@ -378,11 +392,11 @@ class _AreaSelectionViewState extends State<AreaSelectionView> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            const Text(
+                            Text(
                               'Crea un área para comenzar a registrar equipos y activos.',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey,
+                                color: context.appColors.textMuted,
                               ),
                             ),
                             if (canManage) ...[
@@ -832,6 +846,7 @@ class _ModernAreaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final accentColor = theme.colorScheme.primary;
     final isCompact = MediaQuery.sizeOf(context).width < 480;
 
@@ -906,16 +921,16 @@ class _ModernAreaCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: appColors.surfaceElevated,
                             borderRadius: AppRadius.allSm,
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: appColors.neutralBorder),
                           ),
                           child: Text(
                             costCenterFormatted,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF475569),
+                              color: appColors.textSecondary,
                             ),
                           ),
                         ),
@@ -980,7 +995,7 @@ class _ModernAreaCard extends StatelessWidget {
                           title: Text('Editar área'),
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: ListTile(
                           dense: true,
@@ -988,9 +1003,9 @@ class _ModernAreaCard extends StatelessWidget {
                           leading: Icon(
                             Icons.delete_outline,
                             size: 18,
-                            color: Color(0xFFDC2626),
+                            color: appColors.danger,
                           ),
-                          title: Text('Eliminar área'),
+                          title: const Text('Eliminar área'),
                         ),
                       ),
                     ],
@@ -1019,10 +1034,10 @@ class _ModernAreaCard extends StatelessWidget {
                             onPressed: onEdit,
                           ),
                           IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.delete_outline,
                               size: 18,
-                              color: Color(0xFFDC2626),
+                              color: appColors.danger,
                             ),
                             tooltip: 'Eliminar área',
                             onPressed: onDelete,
@@ -1030,10 +1045,10 @@ class _ModernAreaCard extends StatelessWidget {
                         ],
                       ],
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_ios,
                         size: 14,
-                        color: Colors.grey,
+                        color: appColors.textMuted,
                       ),
                     ],
                   ),

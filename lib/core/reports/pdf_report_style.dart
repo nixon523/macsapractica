@@ -13,14 +13,14 @@ class PdfReportStyle {
 
   static const PdfColor primaryBlue = PdfColor(0.012, 0.255, 0.651); // #0341A6
   static const PdfColor darkBlue = PdfColor(0.0, 0.15, 0.45); // #002673
-  static const PdfColor accentRed = PdfColor(0.753, 0.102, 0.102); // #C01A1A
+  static const PdfColor accentRed = PdfColor(0.600, 0.106, 0.106); // #991B1B
   static const PdfColor lightBlueBg = PdfColor(0.95, 0.97, 1.0); // #F2F6FC
   static const PdfColor zebraBg = PdfColor(0.97, 0.985, 1.0); // #F7FBFF
   static const PdfColor borderColor = PdfColor(0.80, 0.84, 0.90); // #CCD6E6
-  static const PdfColor emerald = PdfColor(0.086, 0.639, 0.290); // #16A34A
-  static const PdfColor amber = PdfColor(0.851, 0.467, 0.024); // #D97706
-  static const PdfColor purple = PdfColor(0.486, 0.227, 0.929); // #7C3AED
-  static const PdfColor slate = PdfColor(0.392, 0.455, 0.545); // #64748B
+  static const PdfColor emerald = PdfColor(0.086, 0.396, 0.204); // #166534
+  static const PdfColor amber = PdfColor(0.573, 0.251, 0.055); // #92400E
+  static const PdfColor purple = PdfColor(0.118, 0.227, 0.541); // #1E3A8A
+  static const PdfColor slate = PdfColor(0.278, 0.333, 0.412); // #475569
 
   /// Carga el logotipo oficial de Grupo Macsa si no fue inyectado.
   static Future<Uint8List?> loadLogoBytes({Uint8List? overrideBytes}) async {
@@ -350,27 +350,38 @@ class PdfReportStyle {
     );
   }
 
-  /// Chip de estado/criticidad compacto.
+  /// Indicador sobrio de estado/criticidad sin bloques de fondo saturados:
+  /// punto discreto + tipografía semántica oscura limpia.
   static pw.Widget buildStatusChip(
     String text,
     PdfColor color, {
     double fontSize = 6.5,
   }) {
-    return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: pw.BoxDecoration(
-        color: color,
-        borderRadius: pw.BorderRadius.circular(2),
-      ),
-      child: pw.Text(
-        clean(text),
-        textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(
-          color: PdfColors.white,
-          fontSize: fontSize,
-          fontWeight: pw.FontWeight.bold,
+    return pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.center,
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Container(
+          width: 3.8,
+          height: 3.8,
+          decoration: pw.BoxDecoration(
+            color: color,
+            shape: pw.BoxShape.circle,
+          ),
         ),
-      ),
+        pw.SizedBox(width: 3),
+        pw.Flexible(
+          child: pw.Text(
+            clean(text),
+            maxLines: 1,
+            style: pw.TextStyle(
+              color: color,
+              fontSize: fontSize,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -6,6 +6,7 @@ import 'config/app_constants.dart';
 import 'di/providers.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_viewmodel.dart';
 
 class MacsaApp extends StatelessWidget {
   const MacsaApp({super.key});
@@ -14,16 +15,20 @@ class MacsaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: appProviders,
-      child: MaterialApp(
-        title: AppConstants.appName,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.light,
-        onGenerateRoute: AppRouter.generateRoute,
-        initialRoute: SessionManager.instance.isAuthenticated
-            ? AppRouter.main
-            : AppRouter.login,
+      child: Consumer<ThemeViewModel>(
+        builder: (context, themeVm, _) {
+          return MaterialApp(
+            title: AppConstants.appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeVm.themeMode,
+            onGenerateRoute: AppRouter.generateRoute,
+            initialRoute: SessionManager.instance.isAuthenticated
+                ? AppRouter.main
+                : AppRouter.login,
+          );
+        },
       ),
     );
   }

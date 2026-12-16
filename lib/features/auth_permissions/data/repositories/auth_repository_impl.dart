@@ -1,5 +1,6 @@
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
+import '../../domain/entities/user_session_overview.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 
@@ -115,5 +116,23 @@ class AuthRepositoryImpl implements AuthRepository {
       username: username,
       details: details,
     );
+  }
+
+  @override
+  Future<SessionControlOverview> getSessionControlOverview({
+    DateTime? startDate,
+    DateTime? endDate,
+    int limit = 250,
+  }) {
+    return _remoteDataSource.getSessionControlOverview(
+      startDate: startDate,
+      endDate: endDate,
+      limit: limit,
+    );
+  }
+
+  @override
+  Future<bool> forceCloseSession(int sessionId) {
+    return _remoteDataSource.forceCloseSession(sessionId);
   }
 }

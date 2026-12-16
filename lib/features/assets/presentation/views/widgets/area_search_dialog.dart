@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:macsapractica/app/theme/app_colors.dart';
 import 'package:macsapractica/app/theme/app_radius.dart';
 
 import '../../../domain/entities/area.dart';
@@ -59,6 +60,9 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
           costCenter.contains(_query);
     }).toList();
 
+    final theme = Theme.of(context);
+    final appColors = context.appColors;
+    final primary = theme.colorScheme.primary;
     final media = MediaQuery.of(context);
     final availableHeight = math.max(
       240.0,
@@ -66,8 +70,13 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
     );
 
     return Dialog(
+      backgroundColor: appColors.surfaceCard,
+      surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.allLg),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.allLg,
+        side: BorderSide(color: appColors.neutralBorder),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -86,13 +95,13 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                 children: [
                   Expanded(
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.apartment_outlined,
                           size: 22,
-                          color: Color(0xFF0055A5),
+                          color: primary,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Flexible(
                           child: Text(
                             'Seleccionar Área',
@@ -101,7 +110,7 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: appColors.textPrimary,
                             ),
                           ),
                         ),
@@ -117,7 +126,7 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                 ],
               ),
             ),
-            const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+            Divider(height: 1, thickness: 1, color: appColors.neutralBorder),
 
             // Campo de búsqueda en vivo
             Padding(
@@ -127,14 +136,14 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'Buscar por nombre, código o centro de costo...',
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF94A3B8),
+                    color: appColors.textMuted,
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
                     size: 20,
-                    color: Color(0xFF64748B),
+                    color: appColors.textMuted,
                   ),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
@@ -143,23 +152,23 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                         )
                       : null,
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: appColors.neutralSurface,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 10,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: AppRadius.allMd,
-                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                    borderSide: BorderSide(color: appColors.borderStrong),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: AppRadius.allMd,
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: BorderSide(color: appColors.neutralBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: AppRadius.allMd,
-                    borderSide: const BorderSide(
-                      color: Color(0xFF0055A5),
+                    borderSide: BorderSide(
+                      color: primary,
                       width: 1.5,
                     ),
                   ),
@@ -175,7 +184,7 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                   color:
                       widget.currentAreaId == null ||
                           widget.currentAreaId!.isEmpty
-                      ? const Color(0xFFEFF6FF)
+                      ? appColors.infoContainer
                       : Colors.transparent,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -186,17 +195,17 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0055A5).withValues(alpha: 0.1),
+                          color: appColors.infoContainer,
                           borderRadius: AppRadius.allSm,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.domain_outlined,
                           size: 18,
-                          color: Color(0xFF0055A5),
+                          color: primary,
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -205,14 +214,14 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: appColors.textPrimary,
                               ),
                             ),
                             Text(
                               'Consolidado de toda la planta',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: Color(0xFF64748B),
+                                color: appColors.textMuted,
                               ),
                             ),
                           ],
@@ -220,16 +229,16 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                       ),
                       if (widget.currentAreaId == null ||
                           widget.currentAreaId!.isEmpty)
-                        const Icon(
+                        Icon(
                           Icons.check_circle,
                           size: 18,
-                          color: Color(0xFF0055A5),
+                          color: primary,
                         ),
                     ],
                   ),
                 ),
               ),
-              const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+              Divider(height: 1, thickness: 1, color: appColors.neutralBorder),
             ],
 
             // Lista filtrada de áreas
@@ -241,17 +250,17 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.search_off,
                               size: 36,
-                              color: Color(0xFF94A3B8),
+                              color: appColors.textMuted,
                             ),
                             const SizedBox(height: 8),
                             Text(
                               'No se encontró ningún área con "$_query"',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF64748B),
+                                color: appColors.textMuted,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -261,10 +270,10 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                     )
                   : ListView.separated(
                       itemCount: filtered.length,
-                      separatorBuilder: (context, index) => const Divider(
+                      separatorBuilder: (context, index) => Divider(
                         height: 1,
                         thickness: 1,
-                        color: Color(0xFFF1F5F9),
+                        color: appColors.neutralBorder,
                       ),
                       itemBuilder: (context, index) {
                         final area = filtered[index];
@@ -274,7 +283,7 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                           onTap: () => Navigator.of(context).pop(area.id),
                           child: Container(
                             color: isSelected
-                                ? const Color(0xFFEFF6FF)
+                                ? appColors.infoContainer
                                 : Colors.transparent,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
@@ -288,19 +297,19 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: appColors.surfaceElevated,
                                     borderRadius: AppRadius.allSm,
                                     border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: appColors.neutralBorder,
                                     ),
                                   ),
                                   child: Text(
                                     area.id,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'monospace',
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF475569),
+                                      color: appColors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -314,8 +323,8 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                                           ? FontWeight.w600
                                           : FontWeight.w500,
                                       color: isSelected
-                                          ? const Color(0xFF0055A5)
-                                          : const Color(0xFF1E293B),
+                                          ? primary
+                                          : appColors.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -326,24 +335,24 @@ class _AreaSearchDialogState extends State<AreaSearchDialog> {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: appColors.surfaceElevated,
                                     borderRadius: AppRadius.allSm,
                                   ),
                                   child: Text(
                                     '${area.assetCounter} eq.',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF64748B),
+                                      color: appColors.textMuted,
                                     ),
                                   ),
                                 ),
                                 if (isSelected) ...[
                                   const SizedBox(width: 8),
-                                  const Icon(
+                                  Icon(
                                     Icons.check_circle,
                                     size: 18,
-                                    color: Color(0xFF0055A5),
+                                    color: primary,
                                   ),
                                 ],
                               ],
