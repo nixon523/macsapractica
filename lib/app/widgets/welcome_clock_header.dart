@@ -143,21 +143,29 @@ class _WelcomeClockHeaderState extends State<WelcomeClockHeader> {
     final date = WelcomeClockHeader.formatDate(_now);
     final shortDate = WelcomeClockHeader.formatShortDate(_now);
 
+    final isDark = theme.brightness == Brightness.dark;
+    final sunColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+    final iconColor = day ? sunColor : theme.colorScheme.primary;
+
     final icon = Container(
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.08),
+        color: iconColor.withValues(alpha: day ? 0.14 : 0.08),
         shape: BoxShape.circle,
-        border: Border.all(color: appColors.neutralBorder),
+        border: Border.all(
+          color: day
+              ? sunColor.withValues(alpha: 0.35)
+              : appColors.neutralBorder,
+        ),
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 400),
         child: Icon(
-          day ? Icons.wb_sunny_outlined : Icons.nightlight_round,
+          day ? Icons.wb_sunny_rounded : Icons.nightlight_round,
           key: ValueKey(day ? 'welcome_sun' : 'welcome_moon'),
           size: 20,
-          color: theme.colorScheme.primary,
+          color: iconColor,
         ),
       ),
     );

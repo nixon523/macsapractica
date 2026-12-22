@@ -2186,7 +2186,8 @@ String _formatDateTime(DateTime? dt) {
   final d = local.day.toString().padLeft(2, '0');
   final m = local.month.toString().padLeft(2, '0');
   final y = local.year;
-  final hh = local.hour.toString().padLeft(2, '0');
+  final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final mm = local.minute.toString().padLeft(2, '0');
-  return '$d/$m/$y $hh:$mm';
+  final suffix = local.hour < 12 ? 'a. m.' : 'p. m.';
+  return '$d/$m/$y $h12:$mm $suffix';
 }

@@ -7,8 +7,8 @@ import 'package:flutter/widgets.dart';
 import '../../domain/entities/breakdown_report.dart';
 import '../../domain/repositories/breakdown_report_repository.dart';
 
-/// Resultado de un reporte del usuario: se generó OT o fue rechazado.
-enum ReportOutcomeKind { workOrderGenerated, rejected }
+/// Resultado de un reporte del usuario: se generó OT, fue devuelto, rechazado o completado.
+enum ReportOutcomeKind { workOrderGenerated, rejected, returned, completed }
 
 class ReportOutcome {
   const ReportOutcome({required this.report, required this.kind});
@@ -106,7 +106,22 @@ class MyReportsNotificationsViewModel extends ChangeNotifier {
                 kind: ReportOutcomeKind.rejected,
               );
             }
+          } else if (report.status == BreakdownReportStatus.returned) {
+            _unreadReportIds.add(report.id);
+            if (_latestOutcome == null) {
+              _latestOutcome = ReportOutcome(
+                report: report,
+                kind: ReportOutcomeKind.returned,
+              );
+            }
           }
+        } else if (previous == BreakdownReportStatus.inWorkOrder &&
+            report.status == BreakdownReportStatus.resolved) {
+          _unreadReportIds.add(report.id);
+          _latestOutcome ??= ReportOutcome(
+            report: report,
+            kind: ReportOutcomeKind.completed,
+          );
         }
       }
     }

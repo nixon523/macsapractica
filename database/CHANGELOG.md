@@ -4,6 +4,16 @@
 
 ---
 
+## [2026-12-17] update_produccion_2026-12-17.sql (Release v1.0.5+6)
+- Script consolidado 100 % idempotente (UTF-8 con BOM):
+  - Catálogos dinámicos (`UnidadMedida`, `AtributoCatalogo`, `Marca`), `PlantillaActivo` / `PlantillaActivoNodo` y `Activo.Observaciones`.
+  - Seguridad de sesiones (`dbo.SesionUsuario` con `CerradoEn`, `MotivoCierre`, concurrencia máx. 2 FIFO, cierre automático por inactividad > 60 min, `uspSesionControlPanelObtener`, `uspSesionForzarCierre`) y bloqueo por 5 intentos fallidos.
+  - Reportes de operación diaria (OEE / Disponibilidad / MTBF / MTTR).
+  - Doble aprobación independiente en OTs (`calidad` + `work_order.approve_quality`, `OrdenTrabajoPersonal`, tiempos/pausas).
+  - Matriz RBAC granular (36 permisos, 7 roles, `Usuario.PermisosPersonalizados`).
+  - Fixes en `SolicitudBaja` (`CantidadSubarbol`, rechazo, estados `reviewPending`/`rescheduled`) y actividades e insumos jerárquicos en `PlanPreventivo` (`PlanPreventivoActividad`, `PlanPreventivoMaterial`).
+  - Permisos `GRANT EXECUTE` para `[macsa_app]` en los 59 SPs actualizados.
+
 ## [2026-10-20] 2026-10-20_blindaje_ot_abierta_activo.sql
 - Actualiza `dbo.uspOrdenTrabajoCrear` con validación estricta de OT previa abierta por activo.
 - Rechaza creación de OT si el equipo tiene una orden en estado `pending`, `inProgress` o `paused`.

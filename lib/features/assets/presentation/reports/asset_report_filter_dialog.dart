@@ -254,7 +254,7 @@ class _AssetReportFilterDialogState extends State<AssetReportFilterDialog> {
     final List<Asset> result = [];
     for (final areaId in targetAreaIds) {
       final List<Asset> areaAssets = _includeSubComponents
-          ? await ds.getAllAssetsByArea(areaId)
+          ? await ds.getAllAssetsByArea(areaId, status: _statusFilter)
           : await ds.getAssetsByArea(areaId);
       result.addAll(areaAssets);
     }

@@ -6,14 +6,28 @@ import 'package:flutter/widgets.dart';
 import '../../domain/entities/work_order.dart';
 import '../../domain/repositories/work_order_repository.dart';
 
-/// Alerta en tiempo real de OTs pendientes o vencidas.
-///
-/// Polling REST periódico que detecta:
+enum WorkOrderAlertKind {
+  highPriorityNew,
+  assignedToMe,
+  rescheduledForMe,
+  reviewPending,
+}
+
+class WorkOrderLifecycleAlert {
+  const WorkOrderLifecycleAlert({
+    required this.order,
+    required this.kind,
+  });
+
+  final WorkOrder order;
+  final WorkOrderAlertKind kind;
+}
+
+/// Alerta en tiempo real de OTs en todo su ciclo:
 /// - OTs de **alta prioridad** nuevas (estado `pending`).
-/// - OTs con `scheduledDate` ya vencida y que siguen abiertas.
-/// - OTs que llevan abiertas más de N días sin completarse.
-///
-/// Expone [pendingHighPriorityCount], [overdueCount] y [latestAlert].
+/// - OTs asignadas o reprogramadas para el técnico actual.
+/// - OTs enviadas a revisión (`reviewPending`) para Jefe/Calidad.
+/// - OTs con `scheduledDate` ya vencida.
 class WorkOrderAlertsViewModel extends ChangeNotifier {
   WorkOrderAlertsViewModel({
     WorkOrderRepository? repository,
@@ -26,11 +40,47 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
 
   Timer? _timer;
   final Set<String> _knownOrderIds = {};
+  final Map<String, WorkOrderStatus> _knownStatuses = {};
+  final Map<String, String?> _knownAssignees = {};
   bool _initialized = false;
   int _pendingHighPriorityCount = 0;
   int _overdueCount = 0;
   int _totalOpenCount = 0;
   WorkOrder? _latestAlert;
+  WorkOrderLifecycleAlert? _latestLifecycleAlert;
+
+  String? _currentDisplayName;
+  String? _currentUsername;
+  bool _canReviewWorkOrders = false;
+  bool _canManageWorkOrders = false;
+
+  void configureUserContext({
+    String? displayName,
+    String? username,
+    bool canReviewWorkOrders = false,
+    bool canManageWorkOrders = false,
+  }) {
+    _currentDisplayName = displayName?.trim().toLowerCase();
+    _currentUsername = username?.trim().toLowerCase();
+    _canReviewWorkOrders = canReviewWorkOrders;
+    _canManageWorkOrders = canManageWorkOrders;
+  }
+
+  bool _isAssignedToCurrentUser(String? assignedTo) {
+    if (assignedTo == null || assignedTo.trim().isEmpty) return false;
+    final norm = assignedTo.trim().toLowerCase();
+    if (_currentDisplayName != null &&
+        _currentDisplayName!.isNotEmpty &&
+        (norm == _currentDisplayName || norm.contains(_currentDisplayName!))) {
+      return true;
+    }
+    if (_currentUsername != null &&
+        _currentUsername!.isNotEmpty &&
+        (norm == _currentUsername || norm.contains(_currentUsername!))) {
+      return true;
+    }
+    return false;
+  }
 
   /// OTs abiertas de alta prioridad.
   int get pendingHighPriorityCount => _pendingHighPriorityCount;
@@ -46,6 +96,9 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
 
   /// Alerta nueva sin consumir.
   WorkOrder? get latestAlert => _latestAlert;
+
+  /// Alerta de ciclo de vida de OT sin consumir.
+  WorkOrderLifecycleAlert? get latestLifecycleAlert => _latestLifecycleAlert;
 
   bool get isListening => _timer != null;
 
@@ -67,12 +120,15 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
   Future<void> _poll() async {
     try {
       final openOrders = await _repository?.getOpenWorkOrders() ?? [];
-      final open = openOrders
+      final tracked = openOrders
           .where((o) =>
               o.status == WorkOrderStatus.pending ||
-              o.status == WorkOrderStatus.inProgress)
+              o.status == WorkOrderStatus.inProgress ||
+              o.status == WorkOrderStatus.paused ||
+              o.status == WorkOrderStatus.reviewPending ||
+              o.status == WorkOrderStatus.rescheduled)
           .toList();
-      processSnapshot(open);
+      processSnapshot(tracked);
     } catch (error) {
       debugPrint('WorkOrderAlertsViewModel error: $error');
     }
@@ -83,11 +139,14 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     _knownOrderIds.clear();
+    _knownStatuses.clear();
+    _knownAssignees.clear();
     _initialized = false;
     _pendingHighPriorityCount = 0;
     _overdueCount = 0;
     _totalOpenCount = 0;
     _latestAlert = null;
+    _latestLifecycleAlert = null;
     _notifySafely();
   }
 
@@ -106,8 +165,14 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
       _knownOrderIds
         ..clear()
         ..addAll(ids);
+      _knownStatuses.clear();
+      _knownAssignees.clear();
+      for (final o in orders) {
+        _knownStatuses[o.id] = o.status;
+        _knownAssignees[o.id] = o.assignedTo;
+      }
     } else {
-      // Detecta OTs nuevas de alta prioridad
+      // Detecta OTs nuevas de alta prioridad (compatibilidad)
       final newHighPriority = orders
           .where(
             (o) =>
@@ -115,20 +180,72 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
                 o.priority == WorkOrderPriority.high,
           )
           .toList();
-      _knownOrderIds.addAll(ids);
 
       if (_latestAlert == null && newHighPriority.isNotEmpty) {
         _latestAlert = newHighPriority.first;
       }
+
+      // Detecta eventos del ciclo de vida
+      for (final o in orders) {
+        final isNew = !_knownOrderIds.contains(o.id);
+        final prevStatus = _knownStatuses[o.id];
+        final prevAssignee = _knownAssignees[o.id];
+        final assignedToMe = _isAssignedToCurrentUser(o.assignedTo);
+
+        if (_latestLifecycleAlert == null) {
+          if (assignedToMe &&
+              (isNew || prevAssignee != o.assignedTo) &&
+              (o.status == WorkOrderStatus.pending ||
+                  o.status == WorkOrderStatus.inProgress)) {
+            _latestLifecycleAlert = WorkOrderLifecycleAlert(
+              order: o,
+              kind: WorkOrderAlertKind.assignedToMe,
+            );
+          } else if (assignedToMe &&
+              prevStatus != WorkOrderStatus.rescheduled &&
+              o.status == WorkOrderStatus.rescheduled) {
+            _latestLifecycleAlert = WorkOrderLifecycleAlert(
+              order: o,
+              kind: WorkOrderAlertKind.rescheduledForMe,
+            );
+          } else if ((_canReviewWorkOrders || _canManageWorkOrders) &&
+              prevStatus != WorkOrderStatus.reviewPending &&
+              o.status == WorkOrderStatus.reviewPending) {
+            _latestLifecycleAlert = WorkOrderLifecycleAlert(
+              order: o,
+              kind: WorkOrderAlertKind.reviewPending,
+            );
+          } else if (_canManageWorkOrders &&
+              isNew &&
+              o.priority == WorkOrderPriority.high) {
+            _latestLifecycleAlert = WorkOrderLifecycleAlert(
+              order: o,
+              kind: WorkOrderAlertKind.highPriorityNew,
+            );
+          }
+        }
+
+        _knownStatuses[o.id] = o.status;
+        _knownAssignees[o.id] = o.assignedTo;
+      }
+
+      _knownOrderIds.addAll(ids);
     }
 
     // Conteo de alta prioridad abierta
     _pendingHighPriorityCount = orders
-        .where((o) => o.priority == WorkOrderPriority.high)
+        .where((o) =>
+            o.priority == WorkOrderPriority.high &&
+            (o.status == WorkOrderStatus.pending ||
+                o.status == WorkOrderStatus.inProgress))
         .length;
 
     // Conteo de OTs con fecha vencida (scheduledDate < hoy)
     _overdueCount = orders.where((o) {
+      if (o.status != WorkOrderStatus.pending &&
+          o.status != WorkOrderStatus.inProgress) {
+        return false;
+      }
       final scheduled = o.scheduledDate;
       if (scheduled == null) return false;
       final scheduledDay =
@@ -136,7 +253,11 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
       return scheduledDay.isBefore(today);
     }).length;
 
-    _totalOpenCount = orders.length;
+    _totalOpenCount = orders
+        .where((o) =>
+            o.status == WorkOrderStatus.pending ||
+            o.status == WorkOrderStatus.inProgress)
+        .length;
 
     _notifySafely();
   }
@@ -161,6 +282,13 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
     final order = _latestAlert;
     _latestAlert = null;
     return order;
+  }
+
+  /// Consume la alerta de ciclo de vida pendiente.
+  WorkOrderLifecycleAlert? consumeLatestLifecycleAlert() {
+    final alert = _latestLifecycleAlert;
+    _latestLifecycleAlert = null;
+    return alert;
   }
 
   @override

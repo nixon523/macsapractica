@@ -1064,18 +1064,22 @@ class _CleanWorkOrderCard extends StatelessWidget {
 
   String _formatTimestamp(DateTime? dt) {
     if (dt == null) return '—';
+    final local = dt.toLocal();
     final now = DateTime.now();
-    final dayStr = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
-    final timeStr = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    final dayStr = '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
+    final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final mm = local.minute.toString().padLeft(2, '0');
+    final suffix = local.hour < 12 ? 'a. m.' : 'p. m.';
+    final timeStr = '$h12:$mm $suffix';
 
-    final diff = now.difference(dt);
+    final diff = now.difference(local);
     if (diff.inMinutes < 1) {
       return 'Hace un momento';
     } else if (diff.inMinutes < 60) {
       return 'Hace ${diff.inMinutes} min';
-    } else if (diff.inHours < 24 && dt.day == now.day) {
+    } else if (diff.inHours < 24 && local.day == now.day) {
       return 'Hoy a las $timeStr';
-    } else if (diff.inDays == 1 || (diff.inHours < 48 && dt.day == now.subtract(const Duration(days: 1)).day)) {
+    } else if (diff.inDays == 1 || (diff.inHours < 48 && local.day == now.subtract(const Duration(days: 1)).day)) {
       return 'Ayer a las $timeStr';
     }
     return '$dayStr $timeStr';

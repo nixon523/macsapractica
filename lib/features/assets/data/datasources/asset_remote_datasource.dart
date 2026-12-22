@@ -19,22 +19,36 @@ class AssetRemoteDataSource {
           .whereType<Map<String, dynamic>>()
           .map((json) => AssetModel.fromJson(json))
           .where((asset) =>
-              asset.parentAssetId == null && asset.status != AssetStatus.deleted)
+              asset.parentAssetId == null &&
+              asset.status != AssetStatus.deleted &&
+              asset.status != AssetStatus.transferredDeactivated)
           .toList();
     }
     return [];
   }
 
-  Future<List<Asset>> getAllAssetsByArea(String areaId) async {
+  Future<List<Asset>> getAllAssetsByArea(
+    String areaId, {
+    AssetStatus? status,
+  }) async {
     final response = await _apiClient.get(
       ApiEndpoints.assetsByArea(areaId),
-      queryParameters: {'all': 'true'},
+      queryParameters: {
+        'all': 'true',
+        if (status != null) 'status': status.name,
+      },
     );
     if (response is List) {
       return response
           .whereType<Map<String, dynamic>>()
           .map((json) => AssetModel.fromJson(json))
-          .where((asset) => asset.status != AssetStatus.deleted)
+          .where((asset) {
+            if (asset.status == AssetStatus.deleted) return false;
+            if (status == null) {
+              return asset.status != AssetStatus.transferredDeactivated;
+            }
+            return asset.status == status;
+          })
           .toList();
     }
     return [];
@@ -75,11 +89,7 @@ class AssetRemoteDataSource {
     // Si no hay tokens, obtener todos los activos del área
     // en vez de llamar al endpoint de búsqueda que requiere mínimo 2 caracteres
     if (query.trim().isEmpty) {
-      final allAssets = await getAllAssetsByArea(areaId);
-      if (status != null) {
-        return allAssets.where((a) => a.status == status).toList();
-      }
-      return allAssets;
+      return getAllAssetsByArea(areaId, status: status);
     }
 
     final response = await _apiClient.get(

@@ -6,8 +6,9 @@ import '../../../assets/presentation/views/widgets/asset_image_widget.dart';
 import '../../../auth_permissions/presentation/viewmodels/auth_viewmodel.dart';
 import '../../domain/entities/breakdown_report.dart';
 import '../viewmodels/my_reports_viewmodel.dart';
+import 'report_breakdown_view.dart';
 
-enum _MyReportTab { all, open, inWorkOrder, resolved, rejected }
+enum _MyReportTab { all, open, returned, inWorkOrder, resolved, rejected }
 
 /// Vista ejecutiva, ultra-limpia y responsive de "Mis Reportes de Avería".
 /// Diseñada bajo principios de diseño minimalista industrial (SaaS moderno)
@@ -134,6 +135,7 @@ class _MyReportsViewState extends State<MyReportsView> {
     filtered = switch (_tab) {
       _MyReportTab.all => filtered,
       _MyReportTab.open => filtered.where((r) => r.status == BreakdownReportStatus.reported).toList(),
+      _MyReportTab.returned => filtered.where((r) => r.status == BreakdownReportStatus.returned).toList(),
       _MyReportTab.inWorkOrder => filtered.where((r) => r.status == BreakdownReportStatus.inWorkOrder).toList(),
       _MyReportTab.resolved => filtered.where((r) => r.status == BreakdownReportStatus.resolved).toList(),
       _MyReportTab.rejected => filtered.where((r) => r.status == BreakdownReportStatus.rejected).toList(),
@@ -204,6 +206,7 @@ class _MyReportsViewState extends State<MyReportsView> {
         : allReports;
 
     final openCount = dateFilteredReports.where((r) => r.status == BreakdownReportStatus.reported).length;
+    final returnedCount = dateFilteredReports.where((r) => r.status == BreakdownReportStatus.returned).length;
     final inOtCount = dateFilteredReports.where((r) => r.status == BreakdownReportStatus.inWorkOrder).length;
     final resolvedCount = dateFilteredReports.where((r) => r.status == BreakdownReportStatus.resolved).length;
     final rejectedCount = dateFilteredReports.where((r) => r.status == BreakdownReportStatus.rejected).length;
@@ -226,6 +229,7 @@ class _MyReportsViewState extends State<MyReportsView> {
                 borderColor: borderColor,
                 totalCount: dateFilteredReports.length,
                 openCount: openCount,
+                returnedCount: returnedCount,
                 inOtCount: inOtCount,
                 resolvedCount: resolvedCount,
                 rejectedCount: rejectedCount,
@@ -338,12 +342,29 @@ class _MyReportsViewState extends State<MyReportsView> {
                               vertical: 14,
                             ),
                             itemCount: filteredReports.length,
-                            itemBuilder: (context, index) => _CleanMyReportCard(
-                              report: filteredReports[index],
-                              isDark: isDark,
-                              borderColor: borderColor,
-                              isMobile: isMobile,
-                            ),
+                            itemBuilder: (context, index) {
+                              final report = filteredReports[index];
+                              return _CleanMyReportCard(
+                                report: report,
+                                isDark: isDark,
+                                borderColor: borderColor,
+                                isMobile: isMobile,
+                                onEditReturned: report.status == BreakdownReportStatus.returned
+                                    ? () async {
+                                        final updated = await Navigator.of(context).push<bool>(
+                                          MaterialPageRoute(
+                                            builder: (_) => ReportBreakdownView(
+                                              editingReport: report,
+                                            ),
+                                          ),
+                                        );
+                                        if (updated == true && mounted) {
+                                          _loadData();
+                                        }
+                                      }
+                                    : null,
+                              );
+                            },
                           ),
                         ),
                 },
@@ -362,6 +383,7 @@ class _MyReportsViewState extends State<MyReportsView> {
     required Color borderColor,
     required int totalCount,
     required int openCount,
+    required int returnedCount,
     required int inOtCount,
     required int resolvedCount,
     required int rejectedCount,
@@ -433,6 +455,12 @@ class _MyReportsViewState extends State<MyReportsView> {
                   tab: _MyReportTab.open,
                   label: 'En Revisión',
                   count: openCount,
+                  isDark: isDark,
+                ),
+                _buildCleanTab(
+                  tab: _MyReportTab.returned,
+                  label: 'Devueltos',
+                  count: returnedCount,
                   isDark: isDark,
                 ),
                 _buildCleanTab(
@@ -641,12 +669,14 @@ class _CleanMyReportCard extends StatelessWidget {
     required this.isDark,
     required this.borderColor,
     required this.isMobile,
+    this.onEditReturned,
   });
 
   final BreakdownReport report;
   final bool isDark;
   final Color borderColor;
   final bool isMobile;
+  final VoidCallback? onEditReturned;
 
   String _formatTimestamp(DateTime? dt) {
     if (dt == null) return '—';
@@ -724,6 +754,11 @@ class _CleanMyReportCard extends StatelessWidget {
           'En Revisión',
           appColors.warning,
           appColors.warningContainer,
+        ),
+      BreakdownReportStatus.returned => (
+          'Por Corregir',
+          appColors.info,
+          appColors.infoContainer,
         ),
       BreakdownReportStatus.inWorkOrder => (
           report.workOrderId != null ? 'OT Asignada: ${report.workOrderId}' : 'En Orden de Trabajo',
@@ -943,6 +978,55 @@ class _CleanMyReportCard extends StatelessWidget {
                         color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155),
                       ),
                     ),
+
+                    // Motivo de devolución + botón de edición (solo cuando mantenimiento lo devolvió)
+                    if (report.status == BreakdownReportStatus.returned) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: appColors.infoContainer,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: appColors.info.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (report.returnReason != null &&
+                                report.returnReason!.isNotEmpty)
+                              Text(
+                                'Observación de mantenimiento: ${report.returnReason}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: appColors.textPrimary,
+                                ),
+                              ),
+                            if (onEditReturned != null) ...[
+                              const SizedBox(height: 8),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                onPressed: onEditReturned,
+                                icon: const Icon(Icons.edit_outlined, size: 15),
+                                label: const Text(
+                                  'Editar y reenviar',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
 
                     // Motivo de rechazo si aplica
                     if (report.status == BreakdownReportStatus.rejected &&

@@ -3,8 +3,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 /// Versión actual de la aplicación (consultada en tiempo de ejecución desde Android / Web).
 abstract final class AppVersion {
-  static String _current = '1.0.3';
-  static String _build = '4';
+  static String _current = '1.0.5';
+  static String _build = '6';
 
   static String get current => _current;
   static String get build => _build;

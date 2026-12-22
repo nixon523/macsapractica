@@ -370,6 +370,7 @@ class BreakdownReportPdfBuilder {
   }) {
     final (label, color) = switch (status) {
       BreakdownReportStatus.reported => ('Reportada', PdfReportStyle.amber),
+      BreakdownReportStatus.returned => ('Devuelta', PdfReportStyle.primaryBlue),
       BreakdownReportStatus.inWorkOrder => ('En OT', PdfReportStyle.primaryBlue),
       BreakdownReportStatus.resolved => ('Resuelta', PdfReportStyle.emerald),
       BreakdownReportStatus.rejected => ('Rechazada', PdfReportStyle.slate),

@@ -955,6 +955,27 @@ class _ModernDeletionRequestCard extends StatelessWidget {
                     const SizedBox(height: 8),
 
                     // Motivo de la solicitud
+                    if (request.reason.startsWith('[Registro Transferido]')) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: appColors.infoContainer,
+                          borderRadius: AppRadius.allSm,
+                        ),
+                        child: Text(
+                          'Depuración de registro histórico transferido (no afecta al equipo activo en su área actual)',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: appColors.info,
+                          ),
+                        ),
+                      ),
+                    ],
                     Text(
                       'Motivo: ${request.reason}',
                       style: theme.textTheme.bodyMedium?.copyWith(

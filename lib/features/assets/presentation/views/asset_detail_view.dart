@@ -219,20 +219,43 @@ class _AssetDetailViewState extends State<AssetDetailView> {
     if (user == null) return;
 
     final reasonCtrl = TextEditingController();
+    final isTransferred = _isDeactivated;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        title: const Text('Solicitar eliminación'),
+        title: Text(
+          isTransferred
+              ? 'Eliminar registro transferido'
+              : 'Solicitar eliminación',
+        ),
         content: SingleChildScrollView(
-          child: TextField(
-            controller: reasonCtrl,
-            autofocus: true,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Motivo de la baja *',
-              hintText: 'Ej: Obsolescencia, reemplazo por nuevo equipo…',
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isTransferred) ...[
+                Text(
+                  'Esta solicitud requiere autorización de Gerencia y eliminará únicamente el registro histórico de esta área (y sus subcomponentes desactivados). '
+                  'El equipo activo${_asset.transferredToId != null ? ' (${_asset.transferredToId})' : ''} en su área actual NO se verá afectado.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextField(
+                controller: reasonCtrl,
+                autofocus: true,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: isTransferred
+                      ? 'Motivo de depuración / eliminación *'
+                      : 'Motivo de la baja *',
+                  hintText: isTransferred
+                      ? 'Ej: Depuración de registro histórico ya consolidado en su área actual…'
+                      : 'Ej: Obsolescencia, reemplazo por nuevo equipo…',
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
@@ -474,7 +497,7 @@ class _AssetDetailViewState extends State<AssetDetailView> {
                       return const SizedBox.shrink();
                     },
                   ),
-                  if (!_isDeactivated)
+                  if (!_isDeactivated || (canRequestDeletion && _isEquipment))
                     Consumer<AssetDeletionRequestViewModel>(
                       builder: (context, deletionVm, _) {
                         return _AssetActionsCard(
@@ -484,6 +507,7 @@ class _AssetDetailViewState extends State<AssetDetailView> {
                           canRequestDeletion:
                               canRequestDeletion &&
                               deletionVm.pendingRequest == null,
+                          isTransferredDeactivated: _isDeactivated,
                           isRequestingDeletion: deletionVm.isRequesting,
                           onEdit: _openEdit,
                           onTransfer: _openTransfer,
@@ -513,6 +537,7 @@ class _AssetActionsCard extends StatelessWidget {
     required this.canTransfer,
     required this.canCloneTree,
     required this.canRequestDeletion,
+    this.isTransferredDeactivated = false,
     required this.isRequestingDeletion,
     required this.onEdit,
     required this.onTransfer,
@@ -525,6 +550,7 @@ class _AssetActionsCard extends StatelessWidget {
   final bool canTransfer;
   final bool canCloneTree;
   final bool canRequestDeletion;
+  final bool isTransferredDeactivated;
   final bool isRequestingDeletion;
   final VoidCallback? onEdit;
   final VoidCallback? onTransfer;
@@ -646,7 +672,11 @@ class _AssetActionsCard extends StatelessWidget {
                   ),
                   onPressed: isRequestingDeletion ? null : onRequestDeletion,
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('Solicitar baja / eliminación'),
+                  label: Text(
+                    isTransferredDeactivated
+                        ? 'Solicitar eliminación de registro transferido'
+                        : 'Solicitar baja / eliminación',
+                  ),
                 ),
               ),
             ],
@@ -790,7 +820,7 @@ class _DeactivatedBanner extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Si la máquina regresa a esta área en el futuro, realice una nueva transferencia desde el activo actual en su área destino.',
+              'Si la máquina regresa a esta área en el futuro, se generará un nuevo código consecutivo al transferirla desde su área actual. Si deseas depurar este registro histórico, puedes solicitar su eliminación con autorización de Gerencia sin afectar al equipo vigente.',
               style: TextStyle(
                 fontSize: 11.5,
                 color: appColors.textMuted,

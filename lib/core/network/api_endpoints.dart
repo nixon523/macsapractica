@@ -76,6 +76,10 @@ abstract final class ApiEndpoints {
       '/reportes-averia/$id/resolver';
   static String rejectBreakdownReport(dynamic id) =>
       '/reportes-averia/$id/rechazar';
+  static String returnBreakdownReport(dynamic id) =>
+      '/reportes-averia/$id/devolver';
+  static String updateBreakdownReport(dynamic id) =>
+      '/reportes-averia/$id';
 
   // Planes Preventivos
   static const String preventiveSchedules = '/planes-preventivos';

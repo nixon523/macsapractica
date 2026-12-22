@@ -97,4 +97,42 @@ class BreakdownReportRepositoryImpl implements BreakdownReportRepository {
       rejectedByUserName: rejectedByUserName,
     );
   }
+
+  @override
+  Future<void> returnReport({
+    required String reportId,
+    required String reason,
+    required String returnedByUserId,
+    required String returnedByUserName,
+  }) {
+    return remoteDataSource.returnReport(
+      reportId: reportId,
+      reason: reason,
+      returnedByUserId: returnedByUserId,
+      returnedByUserName: returnedByUserName,
+    );
+  }
+
+  @override
+  Future<void> updateAndResubmitReport({
+    required String reportId,
+    required String assetId,
+    required String assetName,
+    required String areaId,
+    required String description,
+    required BreakdownSeverity severity,
+    String? imageData,
+    bool clearImage = false,
+  }) {
+    return remoteDataSource.updateAndResubmitReport(
+      reportId: reportId,
+      assetId: assetId,
+      assetName: assetName,
+      areaId: areaId,
+      description: description,
+      severity: severity,
+      imageData: imageData,
+      clearImage: clearImage,
+    );
+  }
 }

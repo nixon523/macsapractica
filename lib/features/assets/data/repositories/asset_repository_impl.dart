@@ -26,8 +26,9 @@ class AssetRepositoryImpl implements AssetRepository {
   Future<List<Asset>> getAllAssetsByArea(
     String areaId, {
     bool forceRefresh = false,
+    AssetStatus? status,
   }) async {
-    return remoteDataSource.getAllAssetsByArea(areaId);
+    return remoteDataSource.getAllAssetsByArea(areaId, status: status);
   }
 
   @override

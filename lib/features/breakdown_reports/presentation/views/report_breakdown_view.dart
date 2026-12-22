@@ -20,7 +20,9 @@ import '../viewmodels/report_breakdown_viewmodel.dart';
 /// Formulario ejecutivo y sofisticado para reportar averías e incidencias operativas.
 /// Incluye buscador modal de áreas y equipos, diseño corporativo sobrio y trazabilidad.
 class ReportBreakdownView extends StatefulWidget {
-  const ReportBreakdownView({super.key});
+  const ReportBreakdownView({super.key, this.editingReport});
+
+  final BreakdownReport? editingReport;
 
   @override
   State<ReportBreakdownView> createState() => _ReportBreakdownViewState();
@@ -42,9 +44,18 @@ class _ReportBreakdownViewState extends State<ReportBreakdownView> {
   @override
   void initState() {
     super.initState();
+    final editing = widget.editingReport;
+    if (editing != null) {
+      _descCtrl.text = editing.description;
+      _imageData = editing.imageData;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _viewModel.loadAreas();
+      if (editing != null) {
+        _viewModel.initForEdit(editing);
+      } else {
+        _viewModel.loadAreas();
+      }
     });
   }
 
@@ -123,6 +134,7 @@ class _ReportBreakdownViewState extends State<ReportBreakdownView> {
     if (!mounted) return;
 
     if (ok) {
+      final isEditing = widget.editingReport != null;
       _descCtrl.clear();
       _removeImage();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -130,20 +142,25 @@ class _ReportBreakdownViewState extends State<ReportBreakdownView> {
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           backgroundColor: const Color(0xFF0055A5),
-          content: const Row(
+          content: Row(
             children: [
-              Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
-              SizedBox(width: 12),
+              const Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Avería registrada exitosamente. Notificación enviada al panel de mantenimiento.',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                  isEditing
+                      ? 'Reporte actualizado y reenviado a mantenimiento.'
+                      : 'Avería registrada exitosamente. Notificación enviada al panel de mantenimiento.',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
                 ),
               ),
             ],
           ),
         ),
       );
+      if (isEditing) {
+        Navigator.of(context).pop(true);
+      }
     } else if (_viewModel.errorMessage.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -337,6 +354,52 @@ class _ReportForm extends StatelessWidget {
               ),
 
               const SizedBox(height: 20),
+
+              if (vm.editingReport != null &&
+                  (vm.editingReport!.returnReason?.isNotEmpty ?? false)) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: appColors.infoContainer,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: appColors.info.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.reply_rounded, size: 18, color: appColors.info),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Reporte #${vm.editingReport!.id} devuelto para corrección',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: appColors.info,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Observación de mantenimiento: ${vm.editingReport!.returnReason}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: appColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               // Contenedor Principal del Formulario
               Container(

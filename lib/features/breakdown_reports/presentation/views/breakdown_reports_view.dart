@@ -9,7 +9,7 @@ import '../../domain/entities/breakdown_report.dart';
 import '../reports/breakdown_report_filter_dialog.dart';
 import '../viewmodels/breakdown_reports_viewmodel.dart';
 
-enum _ReportTab { open, resolved, rejected, all }
+enum _ReportTab { open, returned, inWorkOrder, resolved, rejected, all }
 
 /// Vista ejecutiva, ultra-limpia y responsive de la Bandeja de Averías.
 /// Diseñada bajo principios de diseño minimalista industrial (SaaS moderno)
@@ -167,10 +167,85 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
     );
   }
 
+  Future<void> _confirmReturn(BreakdownReport report) async {
+    final user = context.read<AuthViewModel>().currentUser;
+    if (user == null) return;
+
+    final reasonCtrl = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Regresar reporte para edición'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'El reporte #${report.id} (${report.assetName}) se devolverá a ${report.reportedByUserName} para que pueda editarlo y reenviarlo.',
+              style: Theme.of(dialogCtx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonCtrl,
+              autofocus: true,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Observación obligatoria *',
+                hintText: 'Ej: El equipo seleccionado no coincide con la foto o falta detalle de la falla…',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final text = reasonCtrl.text.trim();
+              if (text.isEmpty) return;
+              Navigator.of(dialogCtx).pop(text);
+            },
+            child: const Text('Regresar reporte'),
+          ),
+        ],
+      ),
+    );
+    reasonCtrl.dispose();
+    if (reason == null || !mounted) return;
+
+    final viewModel = context.read<BreakdownReportsViewModel>();
+    final ok = await viewModel.returnForEdit(
+      report: report,
+      reason: reason,
+      returnedByUserId: user.userId,
+      returnedByUserName: user.username,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        backgroundColor: ok ? const Color(0xFF0055A5) : const Color(0xFFB91C1C),
+        content: Text(
+          ok
+              ? 'Reporte devuelto al reportador para corrección.'
+              : 'Error: ${viewModel.errorMessage}',
+          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
   List<BreakdownReport> _filterReports(List<BreakdownReport> list) {
     var filtered = switch (_tab) {
       _ReportTab.open => list.where((r) => r.status == BreakdownReportStatus.reported).toList(),
-      _ReportTab.resolved => list.where((r) => r.status == BreakdownReportStatus.resolved || r.status == BreakdownReportStatus.inWorkOrder).toList(),
+      _ReportTab.returned => list.where((r) => r.status == BreakdownReportStatus.returned).toList(),
+      _ReportTab.inWorkOrder => list.where((r) => r.status == BreakdownReportStatus.inWorkOrder).toList(),
+      _ReportTab.resolved => list.where((r) => r.status == BreakdownReportStatus.resolved).toList(),
       _ReportTab.rejected => list.where((r) => r.status == BreakdownReportStatus.rejected).toList(),
       _ReportTab.all => list,
     };
@@ -228,8 +303,14 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
     final primary = theme.colorScheme.primary;
     final isDark = theme.brightness == Brightness.dark;
 
-    final allReports = [...vm.openReports, ...vm.resolvedReports, ...vm.rejectedReports];
+    final allReports = vm.reports;
     final filteredReports = _filterReports(allReports);
+
+    final pendingCount = allReports.where((r) => r.status == BreakdownReportStatus.reported).length;
+    final returnedCount = allReports.where((r) => r.status == BreakdownReportStatus.returned).length;
+    final inWorkOrderCount = allReports.where((r) => r.status == BreakdownReportStatus.inWorkOrder).length;
+    final resolvedCount = allReports.where((r) => r.status == BreakdownReportStatus.resolved).length;
+    final rejectedCount = allReports.where((r) => r.status == BreakdownReportStatus.rejected).length;
 
     final bgMain = theme.scaffoldBackgroundColor;
     final borderColor = appColors.neutralBorder;
@@ -247,9 +328,11 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                 isMobile: isMobile,
                 isDark: isDark,
                 borderColor: borderColor,
-                openCount: vm.openReports.length,
-                resolvedCount: vm.resolvedReports.length,
-                rejectedCount: vm.rejectedReports.length,
+                openCount: pendingCount,
+                returnedCount: returnedCount,
+                inWorkOrderCount: inWorkOrderCount,
+                resolvedCount: resolvedCount,
+                rejectedCount: rejectedCount,
                 totalCount: allReports.length,
               ),
 
@@ -347,6 +430,7 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                                 canGenerateOt: canManage,
                                 canReject: canManage,
                                 onGenerateOt: () => _generateWorkOrder(report),
+                                onReturn: () => _confirmReturn(report),
                                 onReject: () => _confirmReject(report),
                                 isDark: isDark,
                                 borderColor: borderColor,
@@ -370,6 +454,8 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
     required bool isDark,
     required Color borderColor,
     required int openCount,
+    required int returnedCount,
+    required int inWorkOrderCount,
     required int resolvedCount,
     required int rejectedCount,
     required int totalCount,
@@ -468,6 +554,18 @@ class _BreakdownReportsViewState extends State<BreakdownReportsView> {
                   tab: _ReportTab.open,
                   label: 'Pendientes',
                   count: openCount,
+                  isDark: isDark,
+                ),
+                _buildCleanTab(
+                  tab: _ReportTab.returned,
+                  label: 'Devueltas',
+                  count: returnedCount,
+                  isDark: isDark,
+                ),
+                _buildCleanTab(
+                  tab: _ReportTab.inWorkOrder,
+                  label: 'En OT',
+                  count: inWorkOrderCount,
                   isDark: isDark,
                 ),
                 _buildCleanTab(
@@ -688,6 +786,7 @@ class _CleanReportCard extends StatelessWidget {
     required this.canGenerateOt,
     required this.canReject,
     required this.onGenerateOt,
+    required this.onReturn,
     required this.onReject,
     required this.isDark,
     required this.borderColor,
@@ -699,6 +798,7 @@ class _CleanReportCard extends StatelessWidget {
   final bool canGenerateOt;
   final bool canReject;
   final VoidCallback onGenerateOt;
+  final VoidCallback onReturn;
   final VoidCallback onReject;
   final bool isDark;
   final Color borderColor;
@@ -784,6 +884,11 @@ class _CleanReportCard extends StatelessWidget {
           'En Revisión',
           appColors.warning,
           appColors.warningContainer,
+        ),
+      BreakdownReportStatus.returned => (
+          'Devuelta',
+          appColors.info,
+          appColors.infoContainer,
         ),
       BreakdownReportStatus.inWorkOrder => (
           report.workOrderId != null ? 'En OT ${report.workOrderId}' : 'En OT',
@@ -1109,6 +1214,7 @@ class _CleanReportCard extends StatelessWidget {
                                 spacing: 8,
                                 runSpacing: 8,
                                 children: [
+                                  if (canReject) _buildReturnButton(appColors),
                                   if (canReject) _buildRejectButton(appColors),
                                   if (canGenerateOt) _buildGenerateOtButton(),
                                 ],
@@ -1126,6 +1232,8 @@ class _CleanReportCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (canReject) ...[
+                                  _buildReturnButton(appColors),
+                                  const SizedBox(width: 6),
                                   _buildRejectButton(appColors),
                                   const SizedBox(width: 8),
                                 ],
@@ -1185,6 +1293,21 @@ class _CleanReportCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildReturnButton(AppColors appColors) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: appColors.info,
+        side: BorderSide(color: appColors.info.withValues(alpha: 0.45)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      onPressed: isProcessing ? null : onReturn,
+      icon: const Icon(Icons.reply_rounded, size: 14),
+      label: const Text('Regresar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
     );
   }
 

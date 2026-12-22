@@ -3,6 +3,8 @@ import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'web_notification_helper.dart';
+
 /// Servicio centralizado de notificaciones locales para Android / iOS / Web.
 ///
 /// Configura canales de alta prioridad para:
@@ -30,6 +32,11 @@ class LocalNotificationService {
   static const String generalChannelId = 'macsa_general_channel';
   static const String generalChannelName = 'General';
   static const String generalChannelDesc = 'Notificaciones generales del sistema';
+
+  static const String preventiveChannelId = 'macsa_preventive_channel';
+  static const String preventiveChannelName = 'Mantenimiento Preventivo';
+  static const String preventiveChannelDesc =
+      'Recordatorios de planes preventivos próximos (7 días) y vencidos';
 
   /// Inicializa el plugin y crea los canales de Android.
   Future<void> initialize({
@@ -96,6 +103,17 @@ class LocalNotificationService {
             playSound: true,
           ),
         );
+
+        await androidPlugin.createNotificationChannel(
+          const AndroidNotificationChannel(
+            preventiveChannelId,
+            preventiveChannelName,
+            description: preventiveChannelDesc,
+            importance: Importance.high,
+            playSound: true,
+            enableVibration: true,
+          ),
+        );
       }
 
       _isInitialized = true;
@@ -104,10 +122,12 @@ class LocalNotificationService {
     }
   }
 
-  /// Solicita permisos de notificación al usuario (especialmente Android 13+ e iOS).
+  /// Solicita permisos de notificación al usuario (Web, Android 13+ e iOS).
   Future<bool?> requestPermissions() async {
     try {
-      if (kIsWeb) return null;
+      if (kIsWeb) {
+        return await WebNotificationHelper.requestPermission();
+      }
 
       final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
@@ -142,7 +162,10 @@ class LocalNotificationService {
     Importance importance = Importance.defaultImportance,
     Priority priority = Priority.defaultPriority,
   }) async {
-    if (kIsWeb) return;
+    if (kIsWeb) {
+      WebNotificationHelper.show(title: title, body: body, tag: payload);
+      return;
+    }
 
     final androidDetails = AndroidNotificationDetails(
       channelId,
@@ -230,18 +253,31 @@ class LocalNotificationService {
     );
   }
 
-  /// Dispara notificación nativa para el reportador cuando su avería fue atendida/rechazada.
+  /// Dispara notificación nativa para el reportador cuando su avería fue atendida/devuelta/rechazada/completada.
   Future<void> showReportOutcomeNotification({
     required String reportId,
     required String assetId,
     required bool isAccepted,
+    bool isReturned = false,
+    bool isCompleted = false,
     String? workOrderId,
     String? rejectionReason,
+    String? returnReason,
   }) async {
-    final title = isAccepted ? '✅ Reporte Atendido' : '❌ Reporte Rechazado';
-    final body = isAccepted
-        ? 'Tu reporte de $assetId fue atendido (OT ${workOrderId ?? ''}).'
-        : 'Tu reporte de $assetId fue rechazado. Motivo: ${rejectionReason ?? '—'}';
+    final title = isCompleted
+        ? '🏁 Avería Completada'
+        : isAccepted
+            ? '✅ Reporte Atendido'
+            : isReturned
+                ? '↩️ Reporte Devuelto para Corrección'
+                : '❌ Reporte Rechazado';
+    final body = isCompleted
+        ? 'La OT ${workOrderId ?? ''} de tu reporte en $assetId fue completada.'
+        : isAccepted
+            ? 'Tu reporte de $assetId fue atendido (OT ${workOrderId ?? ''}).'
+            : isReturned
+                ? 'Tu reporte de $assetId fue devuelto. Observación: ${returnReason ?? '—'}'
+                : 'Tu reporte de $assetId fue rechazado. Motivo: ${rejectionReason ?? '—'}';
     final id = reportId.hashCode.abs() % 100000;
 
     await showNotification(
@@ -272,6 +308,67 @@ class LocalNotificationService {
       title: title,
       body: body,
       payload: 'password_reset:$username',
+      channelId: generalChannelId,
+      channelName: generalChannelName,
+      channelDescription: generalChannelDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+  }
+
+  /// Dispara notificación para eventos del ciclo de vida de OTs (asignación,
+  /// reprogramación, revisión pendiente o cierre).
+  Future<void> showWorkOrderLifecycleNotification({
+    required String orderId,
+    required String title,
+    required String body,
+  }) async {
+    final id = ('wo_life_$orderId').hashCode.abs() % 100000;
+    await showNotification(
+      id: id,
+      title: title,
+      body: body,
+      payload: 'work_order:$orderId',
+      channelId: workOrderChannelId,
+      channelName: workOrderChannelName,
+      channelDescription: workOrderChannelDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+  }
+
+  /// Dispara recordatorio de mantenimiento preventivo (7 días antes o vencido).
+  Future<void> showPreventiveReminderNotification({
+    required String scheduleId,
+    required String title,
+    required String body,
+  }) async {
+    final id = ('pm_rem_$scheduleId').hashCode.abs() % 100000;
+    await showNotification(
+      id: id,
+      title: title,
+      body: body,
+      payload: 'preventive:$scheduleId',
+      channelId: preventiveChannelId,
+      channelName: preventiveChannelName,
+      channelDescription: preventiveChannelDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+  }
+
+  /// Dispara notificación a Gerencia cuando hay una solicitud de baja pendiente.
+  Future<void> showAssetDeletionRequestNotification({
+    required String requestId,
+    required String assetCode,
+    required String assetName,
+  }) async {
+    final id = ('del_req_$requestId').hashCode.abs() % 100000;
+    await showNotification(
+      id: id,
+      title: '📋 Solicitud de Baja de Activo',
+      body: '$assetCode — $assetName requiere autorización de Gerencia.',
+      payload: 'deletion_request:$requestId',
       channelId: generalChannelId,
       channelName: generalChannelName,
       channelDescription: generalChannelDesc,

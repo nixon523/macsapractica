@@ -11,6 +11,7 @@ abstract class AssetRepository {
   Future<List<Asset>> getAllAssetsByArea(
     String areaId, {
     bool forceRefresh = false,
+    AssetStatus? status,
   });
 
   /// Devuelve los activos hijos de un padre (o los equipos raíz del área

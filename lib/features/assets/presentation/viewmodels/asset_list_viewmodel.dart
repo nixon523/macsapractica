@@ -93,12 +93,16 @@ class AssetListViewModel extends ChangeNotifier {
 
     try {
       var assets = await _getAllAssetsByAreaUseCase(
-        GetAllAssetsByAreaParams(areaId: areaId),
+        GetAllAssetsByAreaParams(areaId: areaId, status: status),
       );
 
-      // Filtrar por estado si se especifica
+      // Filtrar por estado (excluye transferidos salvo que se pidan explícitamente)
       if (status != null) {
         assets = assets.where((a) => a.status == status).toList();
+      } else {
+        assets = assets
+            .where((a) => a.status != AssetStatus.transferredDeactivated)
+            .toList();
       }
 
       final sorted = sortHierarchically(assets);
@@ -160,10 +164,12 @@ class AssetListViewModel extends ChangeNotifier {
         ),
       );
 
-      // Aplicar filtro de estado localmente (el API no lo soporta)
+      // Aplicar filtro de estado localmente (excluye transferidos salvo que se pidan)
       final filteredAssets = status != null
           ? rawAssets.where((a) => a.status == status).toList()
-          : rawAssets;
+          : rawAssets
+              .where((a) => a.status != AssetStatus.transferredDeactivated)
+              .toList();
 
       final assets = sortHierarchically(filteredAssets);
 

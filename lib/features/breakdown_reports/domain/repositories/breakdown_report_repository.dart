@@ -44,4 +44,24 @@ abstract class BreakdownReportRepository {
     required String rejectedByUserId,
     required String rejectedByUserName,
   });
+
+  /// Devuelve un reporte pendiente al usuario que lo creó para corrección.
+  Future<void> returnReport({
+    required String reportId,
+    required String reason,
+    required String returnedByUserId,
+    required String returnedByUserName,
+  });
+
+  /// Edita y reenvía un reporte devuelto (solo cuando está en estado returned).
+  Future<void> updateAndResubmitReport({
+    required String reportId,
+    required String assetId,
+    required String assetName,
+    required String areaId,
+    required String description,
+    required BreakdownSeverity severity,
+    String? imageData,
+    bool clearImage = false,
+  });
 }

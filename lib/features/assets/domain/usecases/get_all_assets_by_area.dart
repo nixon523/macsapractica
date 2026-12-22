@@ -6,10 +6,12 @@ class GetAllAssetsByAreaParams {
   const GetAllAssetsByAreaParams({
     required this.areaId,
     this.forceRefresh = false,
+    this.status,
   });
 
   final String areaId;
   final bool forceRefresh;
+  final AssetStatus? status;
 }
 
 /// Devuelve TODOS los activos de un área (padres e hijos, excluyendo eliminados).
@@ -25,6 +27,7 @@ class GetAllAssetsByAreaUseCase
     return _repository.getAllAssetsByArea(
       params.areaId,
       forceRefresh: params.forceRefresh,
+      status: params.status,
     );
   }
 }

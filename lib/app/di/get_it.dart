@@ -61,6 +61,7 @@ import '../../features/asset_deletion/domain/usecases/get_pending_deletion_reque
 import '../../features/asset_deletion/domain/usecases/reject_asset_deletion.dart';
 import '../../features/asset_deletion/domain/usecases/request_asset_deletion.dart';
 import '../../features/asset_deletion/presentation/viewmodels/asset_deletion_request_viewmodel.dart';
+import '../../features/asset_deletion/presentation/viewmodels/asset_deletion_alerts_viewmodel.dart';
 import '../../features/asset_deletion/presentation/viewmodels/deletion_requests_viewmodel.dart';
 import '../../features/auth_permissions/data/datasources/auth_remote_datasource.dart';
 import '../../features/auth_permissions/data/repositories/auth_repository_impl.dart';
@@ -89,6 +90,8 @@ import '../../features/breakdown_reports/domain/usecases/get_open_breakdown_repo
 import '../../features/breakdown_reports/domain/usecases/link_breakdown_to_work_order.dart';
 import '../../features/breakdown_reports/domain/usecases/reject_breakdown_report.dart';
 import '../../features/breakdown_reports/domain/usecases/resolve_breakdown_report.dart';
+import '../../features/breakdown_reports/domain/usecases/return_breakdown_report.dart';
+import '../../features/breakdown_reports/domain/usecases/update_and_resubmit_breakdown_report.dart';
 import '../../features/breakdown_reports/presentation/viewmodels/breakdown_alerts_viewmodel.dart';
 import '../../features/breakdown_reports/presentation/viewmodels/breakdown_reports_viewmodel.dart';
 import '../../features/breakdown_reports/presentation/viewmodels/my_reports_notifications_viewmodel.dart';
@@ -115,6 +118,7 @@ import '../../features/preventive_schedules/data/datasources/preventive_schedule
 import '../../features/preventive_schedules/data/repositories/preventive_schedule_repository_impl.dart';
 import '../../features/preventive_schedules/domain/repositories/preventive_schedule_repository.dart';
 import '../../features/preventive_schedules/domain/usecases/get_all_active_schedules.dart';
+import '../../features/preventive_schedules/presentation/viewmodels/preventive_alerts_viewmodel.dart';
 import '../../features/preventive_schedules/presentation/viewmodels/preventive_schedule_viewmodel.dart';
 import '../../features/work_orders/data/datasources/work_order_remote_datasource.dart';
 import '../../features/work_orders/data/repositories/work_order_repository_impl.dart';
@@ -414,6 +418,14 @@ Future<void> configureDependencies() async {
     () => RejectBreakdownReportUseCase(getIt<BreakdownReportRepository>()),
   );
   getIt.registerLazySingleton(
+    () => ReturnBreakdownReportUseCase(getIt<BreakdownReportRepository>()),
+  );
+  getIt.registerLazySingleton(
+    () => UpdateAndResubmitBreakdownReportUseCase(
+      getIt<BreakdownReportRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton(
     () => UpdateWorkOrderStatusUseCase(getIt<WorkOrderRepository>()),
   );
   getIt.registerLazySingleton(
@@ -548,6 +560,8 @@ Future<void> configureDependencies() async {
       getAssetsByAreaUseCase: getIt<GetAssetsByAreaUseCase>(),
       createBreakdownReportUseCase: getIt<CreateBreakdownReportUseCase>(),
       getOpenBreakdownReportsUseCase: getIt<GetOpenBreakdownReportsUseCase>(),
+      updateAndResubmitUseCase:
+          getIt<UpdateAndResubmitBreakdownReportUseCase>(),
     ),
   );
   getIt.registerLazySingleton<MyReportsViewModel>(
@@ -560,6 +574,7 @@ Future<void> configureDependencies() async {
       getAllReportsUseCase: getIt<GetAllBreakdownReportsUseCase>(),
       resolveReportUseCase: getIt<ResolveBreakdownReportUseCase>(),
       rejectReportUseCase: getIt<RejectBreakdownReportUseCase>(),
+      returnReportUseCase: getIt<ReturnBreakdownReportUseCase>(),
     ),
   );
   getIt.registerLazySingleton<BreakdownAlertsViewModel>(
@@ -589,6 +604,16 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<WorkOrderAlertsViewModel>(
     () => WorkOrderAlertsViewModel(
       repository: getIt<WorkOrderRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<PreventiveAlertsViewModel>(
+    () => PreventiveAlertsViewModel(
+      repository: getIt<PreventiveScheduleRepository>(),
+    ),
+  );
+  getIt.registerLazySingleton<AssetDeletionAlertsViewModel>(
+    () => AssetDeletionAlertsViewModel(
+      repository: getIt<AssetDeleteRepository>(),
     ),
   );
   getIt.registerLazySingleton<KardexListViewModel>(

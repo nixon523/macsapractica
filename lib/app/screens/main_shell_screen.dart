@@ -14,7 +14,9 @@ import '../../features/preventive_schedules/presentation/views/preventive_schedu
 import '../../features/kardex/presentation/views/kardex_list_view.dart';
 import '../../features/auth_permissions/presentation/views/user_list_view.dart';
 import '../../features/auth_permissions/presentation/views/session_control_view.dart';
+import '../../features/asset_deletion/presentation/viewmodels/asset_deletion_alerts_viewmodel.dart';
 import '../../features/asset_deletion/presentation/views/deletion_requests_view.dart';
+import '../../features/preventive_schedules/presentation/viewmodels/preventive_alerts_viewmodel.dart';
 import '../../features/employees/presentation/views/employee_list_view.dart';
 import '../../features/breakdown_reports/presentation/views/report_breakdown_view.dart';
 import '../../features/breakdown_reports/presentation/views/my_reports_view.dart';
@@ -102,6 +104,12 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     }
     if (getIt.isRegistered<WorkOrderAlertsViewModel>()) {
       getIt<WorkOrderAlertsViewModel>().stop();
+    }
+    if (getIt.isRegistered<PreventiveAlertsViewModel>()) {
+      getIt<PreventiveAlertsViewModel>().stop();
+    }
+    if (getIt.isRegistered<AssetDeletionAlertsViewModel>()) {
+      getIt<AssetDeletionAlertsViewModel>().stop();
     }
     if (getIt.isRegistered<NotificationQueue>()) {
       getIt<NotificationQueue>().clear();
@@ -232,13 +240,33 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     if (user.hasPermission(AppPermissions.breakdownReport)) {
       getIt<MyReportsNotificationsViewModel>().start(user.userId);
     }
-    // Alerta de OTs pendientes/vencidas para usuarios con acceso a OTs
+    // Alerta de OTs en todo su ciclo para usuarios con acceso a OTs
     if (user.hasPermission(AppPermissions.workOrderView) ||
         user.hasPermission(AppPermissions.workOrderCreate) ||
         user.hasPermission(AppPermissions.workOrderExecute) ||
         user.hasPermission(AppPermissions.workOrderApprove) ||
         user.hasPermission(AppPermissions.workOrderApproveQuality)) {
-      getIt<WorkOrderAlertsViewModel>().start();
+      getIt<WorkOrderAlertsViewModel>()
+        ..configureUserContext(
+          displayName: user.displayName,
+          username: user.username,
+          canReviewWorkOrders: user.hasPermission(AppPermissions.workOrderApprove) ||
+              user.hasPermission(AppPermissions.workOrderApproveQuality),
+          canManageWorkOrders: user.hasPermission(AppPermissions.workOrderCreate) ||
+              user.hasPermission(AppPermissions.workOrderApprove),
+        )
+        ..start();
+    }
+
+    // Alertas preventivas (7 días antes y vencidos) para encargados/jefe
+    if (user.hasPermission(AppPermissions.preventiveView) ||
+        user.hasPermission(AppPermissions.preventiveManage)) {
+      getIt<PreventiveAlertsViewModel>().start();
+    }
+
+    // Alertas de solicitudes de baja de activos para Gerencia
+    if (user.hasPermission(AppPermissions.assetDeleteApprove)) {
+      getIt<AssetDeletionAlertsViewModel>().start();
     }
 
     // Monitoreo continuo de actualizaciones en Android para todos los roles
@@ -580,14 +608,19 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
 
       final report = outcome.report;
       final isAccepted = outcome.kind == ReportOutcomeKind.workOrderGenerated;
+      final isReturned = outcome.kind == ReportOutcomeKind.returned;
+      final isCompleted = outcome.kind == ReportOutcomeKind.completed;
 
-      // 1. Notificación local en la barra del sistema Android
+      // 1. Notificación local en la barra del sistema Android / Web
       getIt<LocalNotificationService>().showReportOutcomeNotification(
         reportId: report.id,
         assetId: report.assetId,
         isAccepted: isAccepted,
+        isReturned: isReturned,
+        isCompleted: isCompleted,
         workOrderId: report.workOrderId,
         rejectionReason: report.rejectionReason,
+        returnReason: report.returnReason,
       );
 
       final message = switch (outcome.kind) {
@@ -597,6 +630,12 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         ReportOutcomeKind.rejected =>
           'Tu reporte de ${report.assetId} fue rechazado. '
           'Motivo: ${report.rejectionReason ?? '—'}',
+        ReportOutcomeKind.returned =>
+          'Tu reporte de ${report.assetId} fue devuelto para corrección. '
+          'Observación: ${report.returnReason ?? '—'}',
+        ReportOutcomeKind.completed =>
+          'La OT ${report.workOrderId ?? ''} de tu reporte en ${report.assetId} '
+          'fue completada.',
       };
 
       // 2. Alerta flotante in-app (SnackBar en cola)
@@ -604,8 +643,16 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       queue.enqueue(
         context,
         NotificationItem(
-          icon: isAccepted ? Icons.check_circle_outline : Icons.cancel_outlined,
-          iconColor: isAccepted ? context.appColors.success : context.appColors.danger,
+          icon: (isAccepted || isCompleted)
+              ? Icons.check_circle_outline
+              : isReturned
+                  ? Icons.reply_rounded
+                  : Icons.cancel_outlined,
+          iconColor: (isAccepted || isCompleted)
+              ? context.appColors.success
+              : isReturned
+                  ? context.appColors.info
+                  : context.appColors.danger,
           message: message,
           actionLabel: 'Ver',
           onAction: () => _navigateToSection(_ShellSection.myReports, user),
@@ -650,19 +697,70 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     });
   }
 
-  /// Muestra el aviso cuando se detecta una OT nueva de alta prioridad.
+  /// Muestra alertas del ciclo de vida de OTs (asignación, reprogramación, revisión y alta prioridad).
   void _showWorkOrderAlert(
     WorkOrderAlertsViewModel woAlertsVm,
     AppUser user,
   ) {
-    if (woAlertsVm.latestAlert == null) return;
+    final hasLifecycle = woAlertsVm.latestLifecycleAlert != null;
+    if (!hasLifecycle && woAlertsVm.latestAlert == null) return;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final lifecycle = woAlertsVm.consumeLatestLifecycleAlert();
+      if (lifecycle != null) {
+        woAlertsVm.consumeLatestAlert();
+        final order = lifecycle.order;
+        final (title, body, icon, color) = switch (lifecycle.kind) {
+          WorkOrderAlertKind.assignedToMe => (
+              '🛠️ OT Asignada: ${order.displayCorrelative}',
+              'Se te asignó la OT ${order.displayCorrelative} en ${order.assetName}.',
+              Icons.assignment_ind_outlined,
+              context.appColors.info,
+            ),
+          WorkOrderAlertKind.rescheduledForMe => (
+              '📅 OT Reprogramada: ${order.displayCorrelative}',
+              'La OT ${order.displayCorrelative} (${order.assetName}) fue reprogramada.',
+              Icons.event_repeat_outlined,
+              context.appColors.warning,
+            ),
+          WorkOrderAlertKind.reviewPending => (
+              '✍️ OT Pendiente de Revisión: ${order.displayCorrelative}',
+              '${order.assetName} lista para revisión y firma de Mantenimiento/Calidad.',
+              Icons.fact_check_outlined,
+              context.appColors.warning,
+            ),
+          WorkOrderAlertKind.highPriorityNew => (
+              '⚠️ OT Alta Prioridad: ${order.displayCorrelative}',
+              '${order.assetName} — ${order.description}',
+              Icons.priority_high,
+              context.appColors.danger,
+            ),
+        };
+
+        getIt<LocalNotificationService>().showWorkOrderLifecycleNotification(
+          orderId: order.id,
+          title: title,
+          body: body,
+        );
+
+        getIt<NotificationQueue>().enqueue(
+          context,
+          NotificationItem(
+            icon: icon,
+            iconColor: color,
+            message: body,
+            actionLabel: 'Ver',
+            onAction: () => _navigateToSection(_ShellSection.workOrders, user),
+            soundCallback: () => getIt<NotificationSound>().play(),
+          ),
+        );
+        return;
+      }
+
       final order = woAlertsVm.consumeLatestAlert();
       if (order == null) return;
 
-      // 1. Notificación local en la barra del sistema Android
       getIt<LocalNotificationService>().showWorkOrderNotification(
         orderId: order.id,
         correlative: order.displayCorrelative,
@@ -670,9 +768,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         description: order.description,
       );
 
-      // 2. Alerta flotante in-app (SnackBar en cola)
-      final queue = getIt<NotificationQueue>();
-      queue.enqueue(
+      getIt<NotificationQueue>().enqueue(
         context,
         NotificationItem(
           icon: Icons.priority_high,
@@ -683,6 +779,79 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
           actionLabel: 'Ver',
           onAction: () => _navigateToSection(_ShellSection.workOrders, user),
           soundCallback: () => getIt<NotificationSound>().play(),
+        ),
+      );
+    });
+  }
+
+  /// Muestra recordatorio preventivo (7 días antes o vencido/hoy).
+  void _showPreventiveAlert(
+    PreventiveAlertsViewModel pmAlertsVm,
+    AppUser user,
+  ) {
+    if (pmAlertsVm.latestAlert == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final alert = pmAlertsVm.consumeLatestAlert();
+      if (alert == null) return;
+
+      final s = alert.schedule;
+      final isUpcoming = alert.kind == PreventiveAlertKind.dueIn7Days;
+      final title = isUpcoming
+          ? '📅 Preventivo en ${alert.daysRemaining} día(s): ${s.id}'
+          : alert.daysRemaining == 0
+              ? '⏰ Preventivo Vence Hoy: ${s.id}'
+              : '🚨 Preventivo Vencido: ${s.id}';
+      final body = isUpcoming
+          ? '${s.title} (${s.assetName}) programado en ${alert.daysRemaining} día(s).'
+          : '${s.title} (${s.assetName}) requiere atención inmediata.';
+
+      getIt<LocalNotificationService>().showPreventiveReminderNotification(
+        scheduleId: s.id,
+        title: title,
+        body: body,
+      );
+
+      getIt<NotificationQueue>().enqueue(
+        context,
+        NotificationItem(
+          icon: isUpcoming ? Icons.event_available_outlined : Icons.warning_amber_rounded,
+          iconColor: isUpcoming ? context.appColors.info : context.appColors.danger,
+          message: body,
+          actionLabel: 'Ver',
+          onAction: () => _navigateToSection(_ShellSection.preventive, user),
+        ),
+      );
+    });
+  }
+
+  /// Muestra alerta a Gerencia cuando ingresa una solicitud de baja de activo.
+  void _showAssetDeletionAlert(
+    AssetDeletionAlertsViewModel delAlertsVm,
+    AppUser user,
+  ) {
+    if (delAlertsVm.latestRequest == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final req = delAlertsVm.consumeLatestRequest();
+      if (req == null) return;
+
+      getIt<LocalNotificationService>().showAssetDeletionRequestNotification(
+        requestId: req.id,
+        assetCode: req.assetId,
+        assetName: req.assetName,
+      );
+
+      getIt<NotificationQueue>().enqueue(
+        context,
+        NotificationItem(
+          icon: Icons.delete_sweep_outlined,
+          iconColor: context.appColors.warning,
+          message: 'Nueva solicitud de baja: ${req.assetId} — ${req.assetName}.',
+          actionLabel: 'Revisar',
+          onAction: () => _navigateToSection(_ShellSection.deletionRequests, user),
         ),
       );
     });
@@ -743,6 +912,17 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       _showWorkOrderAlert(woAlertsVm, user);
     }
 
+    final pmAlertsVm = context.watch<PreventiveAlertsViewModel>();
+    if (user.hasPermission(AppPermissions.preventiveView) ||
+        user.hasPermission(AppPermissions.preventiveManage)) {
+      _showPreventiveAlert(pmAlertsVm, user);
+    }
+
+    final delAlertsVm = context.watch<AssetDeletionAlertsViewModel>();
+    if (user.hasPermission(AppPermissions.assetDeleteApprove)) {
+      _showAssetDeletionAlert(delAlertsVm, user);
+    }
+
     final sections = _sectionsFor(user);
     final safeIndex =
         _selectedIndex >= sections.length ? 0 : _selectedIndex;
@@ -762,7 +942,9 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
                           ? preventiveVm.urgentAndOverdueCount
                           : section == _ShellSection.workOrders
                               ? woAlertsVm.badgeCount
-                              : 0,
+                              : section == _ShellSection.deletionRequests
+                                  ? delAlertsVm.pendingCount
+                                  : 0,
         ),
     ];
 

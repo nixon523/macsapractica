@@ -15,6 +15,8 @@ import '../../features/breakdown_reports/presentation/viewmodels/my_reports_noti
 import '../../features/breakdown_reports/presentation/viewmodels/my_reports_viewmodel.dart';
 import '../../features/dashboard/presentation/viewmodels/dashboard_viewmodel.dart';
 import '../../features/kardex/presentation/viewmodels/kardex_list_viewmodel.dart';
+import '../../features/asset_deletion/presentation/viewmodels/asset_deletion_alerts_viewmodel.dart';
+import '../../features/preventive_schedules/presentation/viewmodels/preventive_alerts_viewmodel.dart';
 import '../../features/preventive_schedules/presentation/viewmodels/preventive_schedule_viewmodel.dart';
 import '../../features/work_orders/presentation/viewmodels/work_order_list_viewmodel.dart';
 import '../../features/work_orders/presentation/viewmodels/work_order_alerts_viewmodel.dart';
@@ -80,6 +82,12 @@ final List<SingleChildWidget> appProviders = [
   ),
   ChangeNotifierProvider<WorkOrderAlertsViewModel>(
     create: (_) => getIt<WorkOrderAlertsViewModel>(),
+  ),
+  ChangeNotifierProvider<PreventiveAlertsViewModel>(
+    create: (_) => getIt<PreventiveAlertsViewModel>(),
+  ),
+  ChangeNotifierProvider<AssetDeletionAlertsViewModel>(
+    create: (_) => getIt<AssetDeletionAlertsViewModel>(),
   ),
   ChangeNotifierProvider<EmployeeListViewModel>(
     create: (_) => getIt<EmployeeListViewModel>(),

@@ -1,4 +1,4 @@
-enum BreakdownReportStatus { reported, inWorkOrder, resolved, rejected }
+enum BreakdownReportStatus { reported, returned, inWorkOrder, resolved, rejected }
 
 enum BreakdownSeverity { low, medium, high }
 
@@ -22,6 +22,11 @@ class BreakdownReport {
     this.rejectedByUserId,
     this.rejectedByUserName,
     this.rejectedAt,
+    this.returnReason,
+    this.returnedByUserId,
+    this.returnedByUserName,
+    this.returnedAt,
+    this.editedAt,
     this.imageData,
   });
 
@@ -53,6 +58,13 @@ class BreakdownReport {
   final String? rejectedByUserName;
   final DateTime? rejectedAt;
 
+  /// Observación obligatoria cuando mantenimiento devuelve el reporte.
+  final String? returnReason;
+  final String? returnedByUserId;
+  final String? returnedByUserName;
+  final DateTime? returnedAt;
+  final DateTime? editedAt;
+
   bool get isOpen =>
       status == BreakdownReportStatus.reported ||
       status == BreakdownReportStatus.inWorkOrder;
@@ -65,6 +77,7 @@ class BreakdownReport {
 
   String get statusLabel => switch (status) {
         BreakdownReportStatus.reported => 'Reportada',
+        BreakdownReportStatus.returned => 'Devuelta',
         BreakdownReportStatus.inWorkOrder => 'En OT',
         BreakdownReportStatus.resolved => 'Resuelta',
         BreakdownReportStatus.rejected => 'Rechazada',

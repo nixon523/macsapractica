@@ -37,18 +37,23 @@ class AssetExcelBuilder {
     final now = DateTime.now();
     final issuedAt = ExcelReportHelper.formatDateTime(now);
 
-    // Métricas KPI globales
-    final totalAssets = assets.length;
+    // Métricas KPI globales a nivel de Activo Padre (excluye hijos/subcomponentes)
+    final parentAssets = assets
+        .where((a) => a.parentAssetId == null || a.level == AssetLevel.equipment)
+        .toList();
+    final totalAssets = parentAssets.length;
     final activeCount =
-        assets.where((a) => a.status == AssetStatus.active).length;
+        parentAssets.where((a) => a.status == AssetStatus.active).length;
     final inactiveCount =
-        assets.where((a) => a.status == AssetStatus.inactive).length;
-    final processCount = assets.where((a) => a.esEquipoProceso).length;
+        parentAssets.where((a) => a.status == AssetStatus.inactive).length;
+    final processCount = parentAssets.where((a) => a.esEquipoProceso).length;
     final avgAvail = totalAssets > 0
-        ? assets.map((a) => a.availabilityPercentage).reduce((a, b) => a + b) /
+        ? parentAssets
+                .map((a) => a.availabilityPercentage)
+                .reduce((a, b) => a + b) /
             totalAssets
         : 100.0;
-    final areaIds = assets.map((a) => a.areaId).toSet();
+    final areaIds = parentAssets.map((a) => a.areaId).toSet();
 
     const headers = [
       'Código Activo',

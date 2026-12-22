@@ -168,4 +168,47 @@ class BreakdownReportRemoteDataSource {
       },
     );
   }
+
+  Future<void> returnReport({
+    required String reportId,
+    required String reason,
+    required String returnedByUserId,
+    required String returnedByUserName,
+  }) async {
+    await _apiClient.post(
+      ApiEndpoints.returnBreakdownReport(reportId),
+      body: {
+        'reason': reason.trim(),
+      },
+    );
+  }
+
+  Future<void> updateAndResubmitReport({
+    required String reportId,
+    required String assetId,
+    required String assetName,
+    required String areaId,
+    required String description,
+    required BreakdownSeverity severity,
+    String? imageData,
+    bool clearImage = false,
+  }) async {
+    await _apiClient.put(
+      ApiEndpoints.updateBreakdownReport(reportId),
+      body: {
+        'assetCode': assetId,
+        'assetName': assetName,
+        'areaId': areaId,
+        'description': description,
+        'severity': severity.name,
+        if (clearImage) 'clearImage': true,
+        if (!clearImage && imageData != null && imageData.isNotEmpty) ...{
+          'imageData': imageData,
+          'imagenUrl': imageData,
+          'imageUrl': imageData,
+          'imagen': imageData,
+        },
+      },
+    );
+  }
 }

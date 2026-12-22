@@ -461,6 +461,7 @@ class BreakdownReportExcelBuilder {
   static String _statusTextColor(BreakdownReportStatus status) {
     return switch (status) {
       BreakdownReportStatus.reported => '#92400E',
+      BreakdownReportStatus.returned => '#1E40AF',
       BreakdownReportStatus.inWorkOrder => '#1E40AF',
       BreakdownReportStatus.resolved => '#166534',
       BreakdownReportStatus.rejected => '#475569',

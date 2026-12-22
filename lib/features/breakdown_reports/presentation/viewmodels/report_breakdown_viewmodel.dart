@@ -9,6 +9,7 @@ import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/breakdown_report.dart';
 import '../../domain/usecases/create_breakdown_report.dart';
 import '../../domain/usecases/get_open_breakdown_reports.dart';
+import '../../domain/usecases/update_and_resubmit_breakdown_report.dart';
 import 'breakdown_alerts_viewmodel.dart';
 import 'my_reports_notifications_viewmodel.dart';
 
@@ -20,24 +21,41 @@ class ReportBreakdownViewModel extends ChangeNotifier {
     required GetAssetsByAreaUseCase getAssetsByAreaUseCase,
     required CreateBreakdownReportUseCase createBreakdownReportUseCase,
     GetOpenBreakdownReportsUseCase? getOpenBreakdownReportsUseCase,
+    UpdateAndResubmitBreakdownReportUseCase? updateAndResubmitUseCase,
   })  : _getAreasUseCase = getAreasUseCase,
         _getAssetsByAreaUseCase = getAssetsByAreaUseCase,
         _createBreakdownReportUseCase = createBreakdownReportUseCase,
         _getOpenBreakdownReportsUseCase = getOpenBreakdownReportsUseCase ??
             (getIt.isRegistered<GetOpenBreakdownReportsUseCase>()
                 ? getIt<GetOpenBreakdownReportsUseCase>()
+                : null),
+        _updateAndResubmitUseCase = updateAndResubmitUseCase ??
+            (getIt.isRegistered<UpdateAndResubmitBreakdownReportUseCase>()
+                ? getIt<UpdateAndResubmitBreakdownReportUseCase>()
                 : null);
 
   final GetAreasUseCase _getAreasUseCase;
   final GetAssetsByAreaUseCase _getAssetsByAreaUseCase;
   final CreateBreakdownReportUseCase _createBreakdownReportUseCase;
   final GetOpenBreakdownReportsUseCase? _getOpenBreakdownReportsUseCase;
+  final UpdateAndResubmitBreakdownReportUseCase? _updateAndResubmitUseCase;
+
+  BreakdownReport? _editingReport;
+  BreakdownReport? get editingReport => _editingReport;
+  bool get isEditing => _editingReport != null;
 
   List<BreakdownReport> _openReports = const [];
   List<BreakdownReport> get openReports => _openReports;
 
   BreakdownReport? getOpenReportForAsset(String assetId) {
-    return _openReports.where((r) => r.assetId == assetId && r.isOpen).firstOrNull;
+    return _openReports
+        .where(
+          (r) =>
+              r.assetId == assetId &&
+              r.isOpen &&
+              r.id != _editingReport?.id,
+        )
+        .firstOrNull;
   }
 
   bool isAssetPending(String assetId) => getOpenReportForAsset(assetId) != null;
@@ -88,6 +106,19 @@ class ReportBreakdownViewModel extends ChangeNotifier {
       _isLoadingAreas = false;
       notifyListeners();
     }
+  }
+
+  /// Precarga el formulario con los datos de un reporte devuelto para edición.
+  Future<void> initForEdit(BreakdownReport report) async {
+    _editingReport = report;
+    _description = report.description;
+    _severity = report.severity;
+    _selectedAreaId = report.areaId;
+    _selectedAssetId = report.assetId;
+    await loadAreas();
+    await selectArea(report.areaId);
+    _selectedAssetId = report.assetId;
+    notifyListeners();
   }
 
   Future<void> selectArea(String areaId) async {
@@ -175,19 +206,41 @@ class ReportBreakdownViewModel extends ChangeNotifier {
     _isSubmitting = true;
     notifyListeners();
     try {
-      await _createBreakdownReportUseCase(
-        CreateBreakdownReportParams(
-          assetId: asset.id,
-          assetName: asset.name,
-          areaId: asset.areaId,
-          description: _description.trim(),
-          severity: _severity,
-          reportedByUserId: userId,
-          reportedByUserName: userName,
-          imageData: imageData,
-        ),
-      );
-      _reset();
+      if (_editingReport != null) {
+        final updateUseCase = _updateAndResubmitUseCase;
+        if (updateUseCase == null) {
+          throw StateError(
+            'UpdateAndResubmitBreakdownReportUseCase no configurado.',
+          );
+        }
+        await updateUseCase(
+          UpdateAndResubmitBreakdownParams(
+            reportId: _editingReport!.id,
+            assetId: asset.id,
+            assetName: asset.name,
+            areaId: asset.areaId,
+            description: _description.trim(),
+            severity: _severity,
+            imageData: imageData,
+            clearImage: imageData == null &&
+                (_editingReport!.imageData?.isNotEmpty ?? false),
+          ),
+        );
+      } else {
+        await _createBreakdownReportUseCase(
+          CreateBreakdownReportParams(
+            assetId: asset.id,
+            assetName: asset.name,
+            areaId: asset.areaId,
+            description: _description.trim(),
+            severity: _severity,
+            reportedByUserId: userId,
+            reportedByUserName: userName,
+            imageData: imageData,
+          ),
+        );
+        _reset();
+      }
 
       // Refrescar inmediatamente las alertas
       try {
@@ -210,6 +263,7 @@ class ReportBreakdownViewModel extends ChangeNotifier {
   }
 
   void _reset() {
+    _editingReport = null;
     _selectedAreaId = null;
     _selectedAssetId = null;
     _assets = const [];

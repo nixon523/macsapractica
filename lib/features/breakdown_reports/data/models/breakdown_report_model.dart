@@ -21,6 +21,11 @@ class BreakdownReportModel extends BreakdownReport {
     super.rejectedByUserId,
     super.rejectedByUserName,
     super.rejectedAt,
+    super.returnReason,
+    super.returnedByUserId,
+    super.returnedByUserName,
+    super.returnedAt,
+    super.editedAt,
     super.imageData,
   });
 
@@ -131,6 +136,22 @@ class BreakdownReportModel extends BreakdownReport {
           ?.toString(),
       rejectedAt: parseDate(
           map['rejectedAt'] ?? map['RejectedAt'] ?? map['RechazadoEn']),
+      returnReason: (map['returnReason'] ??
+              map['ReturnReason'] ??
+              map['MotivoDevolucion'])
+          ?.toString(),
+      returnedByUserId: (map['returnedByUserId'] ??
+              map['ReturnedByUserId'] ??
+              map['DevueltoPorUsuarioId'])
+          ?.toString(),
+      returnedByUserName: (map['returnedByUserName'] ??
+              map['ReturnedByUserName'] ??
+              map['DevueltoPorNombreUsuario'])
+          ?.toString(),
+      returnedAt: parseDate(
+          map['returnedAt'] ?? map['ReturnedAt'] ?? map['DevueltoEn']),
+      editedAt: parseDate(
+          map['editedAt'] ?? map['EditedAt'] ?? map['EditadoEn']),
       imageData: (map['imageData'] ??
               map['ImageData'] ??
               map['ImagenUrl'] ??

@@ -631,6 +631,7 @@ class _BreakdownReportFilterDialogState extends State<BreakdownReportFilterDialo
     final statuses = [
       (null, 'Todos los Estados'),
       (BreakdownReportStatus.reported, 'Reportada (Pendiente)'),
+      (BreakdownReportStatus.returned, 'Devuelta para corrección'),
       (BreakdownReportStatus.inWorkOrder, 'En Orden de Trabajo'),
       (BreakdownReportStatus.resolved, 'Resuelta'),
       (BreakdownReportStatus.rejected, 'Rechazada'),
