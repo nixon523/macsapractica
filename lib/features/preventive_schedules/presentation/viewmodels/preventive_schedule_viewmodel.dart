@@ -24,14 +24,20 @@ class PreventiveScheduleViewModel extends ChangeNotifier {
   List<WorkOrder> _openWorkOrders = const [];
   List<WorkOrder> get openWorkOrders => _openWorkOrders;
 
-  WorkOrder? getActiveWorkOrder(String scheduleId) {
+  List<WorkOrder> getActiveWorkOrdersForPlan(String scheduleId) {
     return _openWorkOrders.where((wo) {
       final matchesPlan = wo.preventiveScheduleId == scheduleId;
       final isOpen = wo.status == WorkOrderStatus.pending ||
-          wo.status == WorkOrderStatus.inProgress;
+          wo.status == WorkOrderStatus.inProgress ||
+          wo.status == WorkOrderStatus.paused ||
+          wo.status == WorkOrderStatus.reviewPending ||
+          wo.status == WorkOrderStatus.rescheduled;
       return matchesPlan && isOpen;
-    }).firstOrNull;
+    }).toList();
   }
+
+  WorkOrder? getActiveWorkOrder(String scheduleId) =>
+      getActiveWorkOrdersForPlan(scheduleId).firstOrNull;
 
   bool hasActiveWorkOrder(String scheduleId) =>
       getActiveWorkOrder(scheduleId) != null;
@@ -199,10 +205,12 @@ class PreventiveScheduleViewModel extends ChangeNotifier {
     int? year,
     int? month,
   }) async {
+    final schedule = _state.schedules.where((s) => s.id == scheduleId).firstOrNull;
+    final isGlobalPlan = schedule?.activities.isEmpty ?? true;
     final activeOt = getActiveWorkOrder(scheduleId);
-    if (activeOt != null) {
+    if (isGlobalPlan && activeOt != null) {
       _errorMessage =
-          'Ya existe la Orden de Trabajo activa ${activeOt.id} para este plan preventivo.';
+          'Ya existe la Orden de Trabajo activa ${activeOt.id} (${activeOt.statusLabel}) para este plan preventivo.';
       notifyListeners();
       return null;
     }

@@ -4,6 +4,35 @@ Registro oficial de versiones desplegadas en el servidor de producción (Fronten
 
 ---
 
+## v1.0.6+7 — `2026-12-28` (Actualización Consolidada)
+
+### 1. Base de Datos (`SQL Server`)
+- **Script a ejecutar:** `database/update_produccion_2026-12-28.sql` (100 % idempotente, UTF-8 con BOM).
+- **Contenido:**
+  - **Traspasos, bajas y vistas limpias (12-18):** `dbo.HistorialTraspasoActivo`, código nuevo consecutivo en traspasos en cadena (`A → B → C`), actualización de punteros históricos, traslado automático de `PlanPreventivo` y sus actividades hijas al nuevo código/área, exclusión de `transferredDeactivated` en vista principal de áreas, y eliminación de registros transferidos con aprobación de Gerencia.
+  - **Devolución y edición de averías (12-21):** estado `returned` en `dbo.ReporteAveria`, `uspReporteAveriaDevolver` (observación obligatoria) y `uspReporteAveriaActualizarYReenviar` (edición completa por el reportador).
+  - **Ciclo de OTs preventivas (12-22):** `dbo.OrdenTrabajoActividadPreventiva`, `dbo.fnCalcularSiguienteFechaPreventiva`, control por actividad para evitar duplicados, ventana de generación anticipada de 7 días y avance automático del ciclo al completar doble firma en `uspOrdenTrabajoActualizarEstado` (`uspPlanPreventivoCompletarDesdeOT`).
+
+### 2. API Node.js (`macsa-api`)
+- **Commit de referencia:** `1cca9d4` (cambios desde `7c225b7`).
+- **Archivos modificados a actualizar en el servidor (5 archivos):**
+  - `src/controllers/asset.controller.js`
+  - `src/controllers/breakdown.controller.js`
+  - `src/routes/breakdown.routes.js`
+  - `src/services/asset.service.js`
+  - `src/services/breakdown.service.js`
+- **EXCLUIR SIEMPRE:** `src/image/`, `.env`, `node_modules/`, y `files/apk/` (salvo al subir un APK nuevo).
+
+### 3. Frontend Flutter (`macsapracticaSQL`)
+- **Versión (`pubspec.yaml` / `AppVersion`):** `1.0.6+7`
+- **Novedades incluidas:**
+  - Traspasos múltiples consistentes, filtro separado de "Transferidos", eliminación de transferidos con autorización de Gerencia y KPIs de reportes estrictamente a nivel de Activo Padre.
+  - Flujo de devolución, edición completa y reenvío de averías + conteo exacto de pestañas en *Reportes de Averías*.
+  - Notificaciones nativas Web (`Web Notification API`), segundo plano en Android con `WorkManager` (LAN e Internet), ciclo completo de OTs, recordatorios preventivos (7 días antes / vencidos, silenciados si ya hay OT en curso) y alertas de bajas para Gerencia.
+  - Generación preventiva controlada por actividad, confirmación en generación anticipada (≤ 7 días) y actualización automática de ciclo al completar doble firma.
+
+---
+
 ## v1.0.5+6 — `2026-12-17` (Actualización Consolidada)
 
 ### 1. Base de Datos (`SQL Server`)

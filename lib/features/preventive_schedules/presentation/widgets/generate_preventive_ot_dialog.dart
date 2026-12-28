@@ -59,13 +59,49 @@ class _GeneratePreventiveOtDialogState
 
   Future<void> _handleGenerate() async {
     final vm = context.read<PreventiveScheduleViewModel>();
-    final activeOt = vm.getActiveWorkOrder(widget.schedule.id);
-    if (activeOt != null) {
+    final schedule = widget.schedule;
+    final activeOt = vm.getActiveWorkOrder(schedule.id);
+
+    if (schedule.activities.isEmpty && activeOt != null) {
       AppFeedback.showWarning(
         context,
         'El plan preventivo ya tiene la orden ${activeOt.id} activa (${activeOt.statusLabel}).',
       );
       return;
+    }
+
+    final daysRemaining = schedule.daysRemaining;
+    if (schedule.activities.isEmpty && daysRemaining > 7) {
+      AppFeedback.showWarning(
+        context,
+        'Faltan $daysRemaining días. Solo se puede generar dentro de los 7 días previos a la fecha programada.',
+      );
+      return;
+    }
+
+    // Si se genera de forma anticipada (1 a 7 días antes), pedir confirmación explícita
+    if (daysRemaining > 0 && daysRemaining <= 7) {
+      final confirmEarly = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Generación anticipada'),
+          content: Text(
+            'Este mantenimiento preventivo está programado para dentro de $daysRemaining día(s). '
+            '¿Confirmas generar la Orden de Trabajo de forma anticipada?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Sí, generar OT'),
+            ),
+          ],
+        ),
+      );
+      if (confirmEarly != true || !mounted) return;
     }
 
     setState(() => _isGenerating = true);
@@ -128,10 +164,15 @@ class _GeneratePreventiveOtDialogState
       includedMaterials.addAll(schedule.materials);
     }
 
-    final bool canGenerate = schedule.activities.isNotEmpty
-        ? includedActs.isNotEmpty
-        : (schedule.nextDate.year == _selectedYear &&
-            schedule.nextDate.month == _selectedMonth);
+    final bool isGlobalBlocked =
+        schedule.activities.isEmpty && activeOt != null;
+    final bool canGenerate = !isGlobalBlocked &&
+        (schedule.activities.isNotEmpty
+            ? (includedActs.isNotEmpty || schedule.daysRemaining <= 7)
+            : (schedule.daysRemaining <= 7 ||
+                (schedule.nextDate.year == _selectedYear &&
+                    schedule.nextDate.month == _selectedMonth &&
+                    schedule.daysRemaining <= 7)));
 
     final currentYear = DateTime.now().year;
     final years = [currentYear - 1, currentYear, currentYear + 1, currentYear + 2];

@@ -736,6 +736,12 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
               Icons.priority_high,
               context.appColors.danger,
             ),
+          WorkOrderAlertKind.preventiveCreated => (
+              '🗓️ Nueva OT Preventiva: ${order.displayCorrelative}',
+              'Plan ${order.preventiveScheduleId ?? ''} · ${order.assetName} lista para atención.',
+              Icons.event_note_outlined,
+              context.appColors.info,
+            ),
         };
 
         getIt<LocalNotificationService>().showWorkOrderLifecycleNotification(

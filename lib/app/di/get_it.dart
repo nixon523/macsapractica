@@ -609,6 +609,7 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<PreventiveAlertsViewModel>(
     () => PreventiveAlertsViewModel(
       repository: getIt<PreventiveScheduleRepository>(),
+      workOrderRepository: getIt<WorkOrderRepository>(),
     ),
   );
   getIt.registerLazySingleton<AssetDeletionAlertsViewModel>(

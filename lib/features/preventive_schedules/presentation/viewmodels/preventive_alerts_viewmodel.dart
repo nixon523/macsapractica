@@ -4,6 +4,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../work_orders/domain/entities/work_order.dart';
+import '../../../work_orders/domain/repositories/work_order_repository.dart';
 import '../../domain/entities/preventive_schedule.dart';
 import '../../domain/repositories/preventive_schedule_repository.dart';
 
@@ -26,11 +28,14 @@ class PreventiveAlert {
 class PreventiveAlertsViewModel extends ChangeNotifier {
   PreventiveAlertsViewModel({
     PreventiveScheduleRepository? repository,
+    WorkOrderRepository? workOrderRepository,
     Duration pollInterval = const Duration(minutes: 5),
   })  : _repository = repository,
+        _workOrderRepository = workOrderRepository,
         _pollInterval = pollInterval;
 
   final PreventiveScheduleRepository? _repository;
+  final WorkOrderRepository? _workOrderRepository;
   final Duration _pollInterval;
 
   Timer? _timer;
@@ -54,7 +59,24 @@ class PreventiveAlertsViewModel extends ChangeNotifier {
     _isChecking = true;
     try {
       final schedules = await _repository.getAllSchedules();
-      await _evaluateSchedules(schedules);
+      final plansWithOpenOt = <String>{};
+      if (_workOrderRepository != null) {
+        try {
+          final openOts = await _workOrderRepository.getOpenWorkOrders();
+          for (final wo in openOts) {
+            final planId = wo.preventiveScheduleId;
+            final isOpen = wo.status == WorkOrderStatus.pending ||
+                wo.status == WorkOrderStatus.inProgress ||
+                wo.status == WorkOrderStatus.paused ||
+                wo.status == WorkOrderStatus.reviewPending ||
+                wo.status == WorkOrderStatus.rescheduled;
+            if (planId != null && planId.isNotEmpty && isOpen) {
+              plansWithOpenOt.add(planId);
+            }
+          }
+        } catch (_) {}
+      }
+      await _evaluateSchedules(schedules, plansWithOpenOt: plansWithOpenOt);
     } catch (e) {
       debugPrint('PreventiveAlertsViewModel error: $e');
     } finally {
@@ -62,7 +84,10 @@ class PreventiveAlertsViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> _evaluateSchedules(List<PreventiveSchedule> schedules) async {
+  Future<void> _evaluateSchedules(
+    List<PreventiveSchedule> schedules, {
+    Set<String> plansWithOpenOt = const {},
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -72,6 +97,8 @@ class PreventiveAlertsViewModel extends ChangeNotifier {
     bool added = false;
     for (final s in schedules) {
       if (s.status != ScheduleStatus.active) continue;
+      // Si ya se generó una OT preventiva en curso, detener el recordatorio
+      if (plansWithOpenOt.contains(s.id)) continue;
 
       final dueDay = DateTime(
         s.nextDate.year,

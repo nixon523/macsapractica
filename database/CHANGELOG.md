@@ -4,6 +4,15 @@
 
 ---
 
+## [2026-12-28] update_produccion_2026-12-28.sql (Release v1.0.6+7)
+- Script consolidado 100 % idempotente (UTF-8 con BOM) que reúne los parches del `18/12`, `21/12` y `22/12`:
+  - Traspasos en cadena (`dbo.HistorialTraspasoActivo`), traslado de `PlanPreventivo` y actividades al nuevo código/área, vistas limpias sin `transferredDeactivated` por defecto y eliminación lógica de transferidos aprobada por Gerencia.
+  - Devolución de averías para corrección (`Estado = 'returned'`, `uspReporteAveriaDevolver`, `uspReporteAveriaActualizarYReenviar`).
+  - Ciclo preventivo por actividad (`dbo.OrdenTrabajoActividadPreventiva`, `dbo.fnCalcularSiguienteFechaPreventiva`, ventana de 7 días y avance automático al completar doble firma en `uspOrdenTrabajoActualizarEstado` / `uspPlanPreventivoCompletarDesdeOT`).
+  - Permisos `GRANT EXECUTE` para `[macsa_app]`.
+
+---
+
 ## [2026-12-17] update_produccion_2026-12-17.sql (Release v1.0.5+6)
 - Script consolidado 100 % idempotente (UTF-8 con BOM):
   - Catálogos dinámicos (`UnidadMedida`, `AtributoCatalogo`, `Marca`), `PlantillaActivo` / `PlantillaActivoNodo` y `Activo.Observaciones`.

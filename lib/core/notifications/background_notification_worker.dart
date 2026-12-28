@@ -184,6 +184,21 @@ Future<void> _checkPreventives(
   LocalNotificationService notifications,
 ) async {
   final rows = await _getList(baseUrl, ApiEndpoints.preventiveSchedules, headers);
+  final openOts = await _getList(baseUrl, ApiEndpoints.openWorkOrders, headers);
+  final plansWithOpenOt = <String>{};
+  for (final wo in openOts) {
+    final planId = (wo['PlanPreventivoId'] ?? wo['preventiveScheduleId'] ?? '').toString();
+    final st = (wo['Estado'] ?? wo['Status'] ?? wo['status'] ?? '').toString();
+    if (planId.isNotEmpty &&
+        (st == 'pending' ||
+            st == 'inProgress' ||
+            st == 'paused' ||
+            st == 'reviewPending' ||
+            st == 'rescheduled')) {
+      plansWithOpenOt.add(planId);
+    }
+  }
+
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final todayKey =
@@ -193,7 +208,7 @@ Future<void> _checkPreventives(
     final status = (s['Estado'] ?? s['Status'] ?? s['status'] ?? '').toString();
     if (status != 'active') continue;
     final id = (s['PlanId'] ?? s['id'] ?? '').toString();
-    if (id.isEmpty) continue;
+    if (id.isEmpty || plansWithOpenOt.contains(id)) continue;
     final dueRaw = (s['ProximaFecha'] ?? s['NextDueDate'] ?? s['nextDueDate'])?.toString();
     final due = dueRaw != null ? DateTime.tryParse(dueRaw) : null;
     if (due == null) continue;

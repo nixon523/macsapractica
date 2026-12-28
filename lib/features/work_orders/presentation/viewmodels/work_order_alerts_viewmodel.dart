@@ -11,6 +11,7 @@ enum WorkOrderAlertKind {
   assignedToMe,
   rescheduledForMe,
   reviewPending,
+  preventiveCreated,
 }
 
 class WorkOrderLifecycleAlert {
@@ -214,6 +215,14 @@ class WorkOrderAlertsViewModel extends ChangeNotifier {
             _latestLifecycleAlert = WorkOrderLifecycleAlert(
               order: o,
               kind: WorkOrderAlertKind.reviewPending,
+            );
+          } else if (_canManageWorkOrders &&
+              isNew &&
+              o.preventiveScheduleId != null &&
+              o.preventiveScheduleId!.isNotEmpty) {
+            _latestLifecycleAlert = WorkOrderLifecycleAlert(
+              order: o,
+              kind: WorkOrderAlertKind.preventiveCreated,
             );
           } else if (_canManageWorkOrders &&
               isNew &&
